@@ -25,14 +25,14 @@
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
     <PackageReference Include="LibVLCSharp.WinForms" Version="3.10.2" />
     <PackageReference Include="Mtf.Controls" Version="1.1.55" />
-    <PackageReference Include="Mtf.Controls.Video" Version="1.0.86" />
+    <PackageReference Include="Mtf.Controls.Video" Version="1.0.87" />
     <PackageReference Include="Mtf.Controls.Video.ActiveX" Version="1.0.49" />
     <PackageReference Include="Mtf.Controls.Video.FFmpeg" Version="1.0.42" />
     <PackageReference Include="Mtf.Controls.Video.OpenCvSharp" Version="1.0.47" />
     <PackageReference Include="Mtf.Controls.Video.Sunell.IPR66" Version="1.0.50" />
     <PackageReference Include="Mtf.Controls.Video.Sunell.IPR67" Version="1.0.51" />
     <PackageReference Include="Mtf.Controls.Video.VLC" Version="1.0.47" />
-    <PackageReference Include="Mtf.Network" Version="2.0.21" />
+    <PackageReference Include="Mtf.Network" Version="2.0.22" />
     <PackageReference Include="Mtf.Windows.Forms.LanguageService" Version="3.1.23" />
     <PackageReference Include="System.Memory" Version="4.6.3" />
   </ItemGroup>
