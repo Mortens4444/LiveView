@@ -74,6 +74,7 @@ public class InMemoryRepository<TModel, TKey> : IRepository<TModel, TKey>
             if (index >= 0)
             {
                 Items[index] = InMemoryStore<TModel>.Clone(model);
+                Persist();
             }
         }
     }
@@ -244,6 +245,7 @@ public class InMemoryRepository<TModel, TKey> : IRepository<TModel, TKey>
 
             OnInserting(item);
             Items.Add(item);
+            Persist();
             return item.Id;
         }
     }
@@ -254,6 +256,23 @@ public class InMemoryRepository<TModel, TKey> : IRepository<TModel, TKey>
         {
             Items.Remove(item);
             OnDeleted(item);
+        }
+
+        if (toRemove.Count > 0)
+        {
+            Persist();
+        }
+    }
+
+    /// <summary>
+    /// Saves the table to its file when it is one of the persisted ones (see <see cref="InMemoryPersistence"/>). Callers must hold <see cref="SyncRoot"/>.
+    /// Subclasses that change a stored row in place (not through Insert/Update/Delete) must call it themselves.
+    /// </summary>
+    protected static void Persist()
+    {
+        if (InMemoryPersistence.IsPersisted(typeof(TModel)))
+        {
+            InMemoryPersistence.Save();
         }
     }
 

@@ -6,12 +6,16 @@ using LiveView.Forms;
 using LiveView.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mtf.MessageBoxes;
 using Mtf.MessageBoxes.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using Mtf.LanguageService;
 using Database.Services;
 using Mtf.Extensions;
 using LiveView.Core.Interfaces;
@@ -30,6 +34,7 @@ namespace LiveView
         {
             ExceptionHandler.CatchUnhandledExceptions();
             ExceptionHandler.ShowDebugInfo(AppConfig.GetBoolean(Database.Constants.ShowDebugInfo));
+            PreloadSlowStartupParts();
             //CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("hu-HU");
             //CultureInfo.DefaultThreadCurrentCulture = new CultureInfo("hu-HU");
 
@@ -54,17 +59,31 @@ namespace LiveView
 
                 ExceptionHandler.SetLogger(exceptionLogger);
 
-                FillOrUpdateDisplaysTable(serviceProvider);
-                FillOperationsTable(serviceProvider);
+                StartupDataInitializer.Initialize(serviceProvider);
 
                 var mainForm = serviceProvider.GetRequiredService<MainForm>();
                 if (DatabaseInitializer.IsInMemoryStorage)
                 {
-                    mainForm.Text += " - IN-MEMORY MODE (data is not saved)";
+                    mainForm.Text += " - IN-MEMORY MODE (only cameras and settings are saved)";
                 }
 
                 Application.Run(mainForm);
             }
+        }
+
+        /// <summary>
+        /// The two slowest parts of the start are independent of the database, so they run in the background
+        /// while the database is checked (and its warning is read), instead of one after the other on the UI thread:
+        /// the hardware key lookup in the static constructor of <see cref="MainForm"/> (about 8 seconds when there is no key)
+        /// and the parsing of the language file (Languages.ods, about 3-4 seconds).
+        /// Both are thread safe: the runtime runs a static constructor only once (other threads wait for it, a failure is rethrown
+        /// to every user of the type) and <see cref="Lng.AllLanguageElements"/> loads under a lock.
+        /// When a preload fails, the same error occurs again where the part is used first, exactly as without preloading.
+        /// </summary>
+        private static void PreloadSlowStartupParts()
+        {
+            Task.Run(() => RuntimeHelpers.RunClassConstructor(typeof(MainForm).TypeHandle));
+            Task.Run(() => Lng.AllLanguageElements);
         }
 
         /// <summary>
@@ -90,72 +109,21 @@ namespace LiveView
                 reason = ex.GetBaseException().Message;
             }
 
-            MessageBox.Show(
+            // Closes itself after DatabaseWarningTimeoutInMs (the countdown is on the OK button, the pin keeps it open),
+            // so an unattended start (e.g. after a power failure) does not stop here.
+            InfoBox.Show(
+                "Database not available",
                 $"The database is not available:{Environment.NewLine}{reason}{Environment.NewLine}{Environment.NewLine}" +
-                "The application starts with temporary in-memory storage. Everything you create or change (users, cameras, grids, options, logs) " +
+                "The application starts with temporary in-memory storage. Video servers, cameras, options, window positions and display settings are saved to:" + Environment.NewLine +
+                DatabaseInitializer.InMemoryStorageFilePath + Environment.NewLine + Environment.NewLine +
+                "Everything else you create or change (users, groups, grids, sequences, logs) " +
                 "is kept only while the application is running and is lost when it is closed." + Environment.NewLine + Environment.NewLine +
                 "To use the database, fix the connection strings (or start the SQL Server) and restart the application.",
-                "LiveView - Database not available",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+                DatabaseWarningTimeoutInMs);
             return false;
         }
 
-        private static void FillOrUpdateDisplaysTable(IServiceProvider serviceProvider)
-        {
-            var displayRepository = serviceProvider.GetRequiredService<IDisplayRepository>();
-            var displays = displayRepository.SelectAll();
-
-            var displayManager = serviceProvider.GetRequiredService<IDisplayManager>();
-            var currentDisplays = displayManager.GetAll();
-
-            //DeleteDisplaysFromRepository(displayRepository, displays, currentDisplays);
-            InsertOrUpdateDisplay(displayRepository, displays, currentDisplays);
-        }
-
-        private static void FillOperationsTable(IServiceProvider serviceProvider)
-        {
-            var operationRepository = serviceProvider.GetRequiredService<IOperationRepository>();
-            var permissionRepository = serviceProvider.GetRequiredService<IPermissionRepository>();
-            if (!operationRepository.HasAnyRow())
-            {
-                var enums = PermissionEnumProviders.Get();
-                foreach (var enumType in enums)
-                {
-                    foreach (var value in EnumExtensions.GetIndividualValues(enumType))
-                    {
-                        var valueStr = value.ToString();
-                        var operation = new Operation
-                        {
-                            Id = UniqueIdGenerator.Get(String.Concat(enumType.Name, valueStr)),
-                            PermissionGroup = enumType.Name,
-                            PermissionValue = valueStr
-                        };
-                        operationRepository.Insert(operation);
-                        permissionRepository.Insert(new Permission
-                        {
-                            OperationId = operation.Id,
-                            GroupId = 1,
-                            UserEventId = 1,
-                        });
-                        permissionRepository.Insert(new Permission
-                        {
-                            OperationId = operation.Id,
-                            GroupId = 2,
-                            UserEventId = 1,
-                        });
-                    }
-                }
-            }
-        }
-
-        private static void InsertOrUpdateDisplay(IDisplayRepository displayRepository, ReadOnlyCollection<Display> displays, List<DisplayDto> currentDisplays)
-        {
-            foreach (var display in currentDisplays)
-            {
-                displayRepository.Insert(display.ToModel());
-            }
-        }
+        private const int DatabaseWarningTimeoutInMs = 10000;
 
         private static void DeleteDisplaysFromRepository(IDisplayRepository displayRepository, ReadOnlyCollection<Display> displays, List<DisplayDto> currentDisplays)
         {

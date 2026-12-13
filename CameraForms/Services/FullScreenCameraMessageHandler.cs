@@ -100,12 +100,33 @@ namespace CameraForms.Services
 
         public void Exit()
         {
-            client.Send($"{NetworkCommand.UnregisterCamera}", true);
+            SendOnExit($"{NetworkCommand.UnregisterCamera}");
         }
 
         public void ExitVideoSource()
         {
-            client.Send($"{NetworkCommand.UnregisterVideoSource}", true);
+            SendOnExit($"{NetworkCommand.UnregisterVideoSource}");
+        }
+
+        /// <summary>
+        /// The client is null when the LiveView server could not be reached at start (see <see cref="CameraRegister"/>),
+        /// then there is nothing to unregister. Closing the window must not fail because LiveView is already gone either.
+        /// </summary>
+        private void SendOnExit(string message)
+        {
+            if (client == null)
+            {
+                return;
+            }
+
+            try
+            {
+                client.Send(message, true);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"'{message}' cannot be sent to the LiveView server on exit: {ex}");
+            }
         }
 
         private void ClientDataArrivedEventHandler(object sender, DataArrivedEventArgs e)

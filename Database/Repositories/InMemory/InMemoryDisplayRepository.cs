@@ -46,6 +46,7 @@ public sealed class InMemoryDisplayRepository : InMemoryRepository<Display, int>
             existing.IsPrimary = model.IsPrimary;
             existing.Removable = model.Removable;
             existing.AttachedToDesktop = model.AttachedToDesktop;
+            Persist();
         }
     }
 }

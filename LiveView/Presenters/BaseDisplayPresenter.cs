@@ -126,6 +126,55 @@ namespace LiveView.Presenters
             return result;
         }
 
+        /// <summary>
+        /// Close buttons of the full screen cameras shown on this display. A camera window is known when it registered itself
+        /// on the LiveView server (see RegisterCameraCommand). Only the displays of this machine are handled.
+        /// </summary>
+        public List<Button> GetFullscreenCameraCloseButtons(DisplayDto display)
+        {
+            var result = new List<Button>();
+            if (display == null || display.IsRemote)
+            {
+                return result;
+            }
+
+            foreach (var cameraProcess in Globals.CameraProcessInfo)
+            {
+                var cameraProcessInfo = cameraProcess.Value;
+                var isOnDisplay = cameraProcessInfo.DisplayId.HasValue ? cameraProcessInfo.DisplayId.Value == display.GetId() : display.Fullscreen;
+                if (!isOnDisplay)
+                {
+                    continue;
+                }
+
+                var cameraSocket = cameraProcess.Key;
+                var closeButton = new Button
+                {
+                    Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                    BackColor = SystemColors.Control,
+                    Image = Properties.Resources.btn_CloseSequenceApplications_Image,
+                    Margin = new Padding(4, 3, 4, 3),
+                    Name = GetFullscreenCameraCloseButtonName(cameraProcessInfo.ProcessId, display.Id),
+                    Size = new Size(21, 21),
+                    TabIndex = 0,
+                    UseVisualStyleBackColor = false
+                };
+                closeButton.Click += (object sender, EventArgs e) =>
+                {
+                    ControlCenterPresenter.CloseFullScreenCamera(cameraSocket, cameraProcessInfo);
+                    var button = sender as Button;
+                    button.SafeDispose();
+                };
+                result.Add(closeButton);
+            }
+            return result;
+        }
+
+        public static string GetFullscreenCameraCloseButtonName(int processId, string displayId)
+        {
+            return $"btnCloseCamera{processId}OnDisplay{displayId}";
+        }
+
         public (Pen, SolidBrush) GetDrawingTools(DisplayDto display, DisplayDrawingTools displayDrawingTools)
         {
             if (display.IsRemote)

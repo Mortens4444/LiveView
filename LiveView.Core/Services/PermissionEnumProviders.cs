@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace LiveView.Services
+namespace LiveView.Core.Services
 {
     public static class PermissionEnumProviders
     {

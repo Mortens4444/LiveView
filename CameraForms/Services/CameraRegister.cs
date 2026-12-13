@@ -49,6 +49,8 @@ namespace CameraForms.Services
             }
             catch (Exception ex)
             {
+                // Without the connection the Control Center cannot control (PTZ, close) this window, but the video still works.
+                Console.Error.WriteLine($"The LiveView server ({ip}:{port}, see {Database.Constants.LiveViewServerIpAddress} in the config) cannot be reached: {ex}");
                 DebugErrorBox.Show(ex);
                 return null;
             }

@@ -1,5 +1,6 @@
 ﻿using Database.Interfaces;
 using Database.Models;
+using Database.Services;
 using LiveView.Core.Dependencies;
 using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
@@ -53,7 +54,10 @@ namespace LiveView.Core.Services
             var operationIds = groupPermissions.Select(gp => gp.OperationId).ToList();
             var allowedCameraIds = groupCameraPermissions.Select(gcp => gcp.CameraId).ToList();
             var operations = operationRepository.SelectWhere(new { Ids = operationIds });
-            var cameras = cameraRepository.SelectAll().Where(c => allowedCameraIds.Contains(c.Id));
+            // In in-memory mode (no database) camera permissions are not used: every group may view every camera.
+            var cameras = DatabaseInitializer.IsInMemoryStorage
+                ? cameraRepository.SelectAll()
+                : cameraRepository.SelectAll().Where(c => allowedCameraIds.Contains(c.Id));
             var permissionType = typeof(CameraManagementPermissions);
             var assembly = permissionType.Assembly;
 

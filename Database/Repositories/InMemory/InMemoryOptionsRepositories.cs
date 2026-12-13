@@ -34,6 +34,7 @@ public sealed class InMemoryGeneralOptionsRepository : InMemoryRepository<Genera
             if (setting != null)
             {
                 setting.Value = stringValue;
+                Persist();
                 return;
             }
 
@@ -80,6 +81,7 @@ public sealed class InMemoryPersonalOptionsRepository : InMemoryRepository<Perso
             if (setting != null)
             {
                 setting.Value = stringValue;
+                Persist();
                 return;
             }
 

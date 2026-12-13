@@ -2,7 +2,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace LiveView.Services
+namespace LiveView.Core.Services
 {
     public static class UniqueIdGenerator
     {

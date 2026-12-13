@@ -32,6 +32,8 @@ namespace LiveView.Presenters
     {
         private const string StreamUrlFormatErrorMessage = "Stream URL should be in this format: '[IP address]|[Video source name]', example: '192.168.0.1|0'";
         private const string SelectDisplayFirst = "Select a display first.";
+        private const string ChooseFullscreenDisplayFirst = "Choose a full screen display in the display settings, or select a display.";
+        private const string NoDisplayToOpenCamera = "Enable opening cameras on the selected or on the full screen display in the general options.";
 
         private IControlCenterView view;
         private SequenceProcessInfo selectedSequenceProcess;
@@ -43,6 +45,7 @@ namespace LiveView.Presenters
         private readonly TemplateStarter templateStarter;
         private readonly ISequenceRepository sequenceRepository;
         private readonly ICameraRepository cameraRepository;
+        private readonly IDisplayRepository displayRepository;
         private readonly PermissionManager<User> permissionManager;
         private readonly ILogger<ControlCenter> logger;
 
@@ -59,6 +62,7 @@ namespace LiveView.Presenters
             templateRepository = dependencies.TemplateRepository;
             sequenceRepository = dependencies.SequenceRepository;
             cameraRepository = dependencies.CameraRepository;
+            displayRepository = dependencies.DisplayRepository;
             permissionManager = dependencies.PermissionManager;
             logger = dependencies.Logger;
             templateStarter = new TemplateStarter(permissionManager, dependencies.AgentRepository, dependencies.TemplateProcessRepository, logger);
@@ -98,6 +102,20 @@ namespace LiveView.Presenters
                     MainPresenter.SentToClient(remoteCameraProcess.Key, NetworkCommand.Kill, Database.Constants.CameraAppExe, remoteCameraProcess.Value);
                     Globals.CameraProcesses.Remove(remoteCameraProcess.Key);
                 }
+            }
+        }
+
+        /// <summary>Closes one full screen camera window (the X on its display in the Control Center).</summary>
+        public static void CloseFullScreenCamera(Socket cameraSocket, CameraProcessInfo cameraProcessInfo)
+        {
+            Globals.CameraProcessInfo.TryRemove(cameraSocket, out _);
+            Globals.Server?.SendMessageToClient(cameraSocket, NetworkCommand.Close.ToString());
+
+            var cameraProcess = CameraProcess;
+            if (cameraProcess != null && cameraProcess.Id == cameraProcessInfo.ProcessId)
+            {
+                ProcessUtils.Kill(cameraProcess);
+                CameraProcess = null;
             }
         }
 
@@ -291,6 +309,9 @@ namespace LiveView.Presenters
                 return false;
             }
 
+            var description = $"camera '{camera.CameraName}' (id: {camera.Id}, full screen mode: {camera.FullscreenMode})";
+            logger.LogInformation($"Opening {description} from the Control Center.");
+
             if (camera.FullscreenMode == CameraMode.VideoSource)
             {
                 var videoCaptureSourceParts = camera.StreamUrl.Split('|');
@@ -326,7 +347,7 @@ namespace LiveView.Presenters
                 ((int)camera.FullscreenMode).ToString()
             };
 
-            return StartCameraAppInternal(parameters);
+            return StartCameraAppInternal(parameters, description);
         }
 
         public bool StartCameraApp(VideoSourceDto videoSource)
@@ -344,62 +365,155 @@ namespace LiveView.Presenters
                 ((int)CameraMode.VideoSource).ToString()
             };
 
-            return StartCameraAppInternal(parameters);
+            return StartCameraAppInternal(parameters, $"video source '{videoSource.Name}' ({videoSource.EndPoint})");
         }
 
         public Process StartCamera(List<string> protectedParameters)
         {
             protectedParameters.Insert(0, "0"); // Add 0 as agent Id for local agent.
-            return AppStarter.Start(Database.Constants.CameraAppExe, String.Join(" ", protectedParameters), logger);
+            var arguments = String.Join(" ", protectedParameters);
+            logger.LogInformation($"Starting {Database.Constants.CameraAppExe} with arguments: {arguments}");
+            var process = AppStarter.Start(Database.Constants.CameraAppExe, arguments, logger);
+            if (process != null)
+            {
+                WatchCameraProcess(process, arguments);
+            }
+            return process;
         }
 
-        private bool StartCameraAppInternal(string[] parameters)
+        /// <summary>
+        /// CameraApp shows its own errors, but they are not in this log: they are reported back (see <see cref="ChildProcessErrorReport"/>)
+        /// and logged here when the process stops with an error. A crash without a report is shown here, because nobody showed it.
+        /// </summary>
+        private void WatchCameraProcess(Process process, string arguments)
+        {
+            int processId;
+            try
+            {
+                processId = process.Id;
+                process.EnableRaisingEvents = true;
+            }
+            catch (InvalidOperationException ex)
+            {
+                logger.LogError(ex, $"{Database.Constants.CameraAppExe} cannot be watched (arguments: {arguments}).");
+                return;
+            }
+
+            logger.LogInformation($"{Database.Constants.CameraAppExe} started (process id: {processId}).");
+            process.Exited += (sender, e) => OnCameraProcessExited(process, processId, arguments);
+        }
+
+        private void OnCameraProcessExited(Process process, int processId, string arguments)
+        {
+            int exitCode;
+            try
+            {
+                exitCode = process.ExitCode;
+            }
+            catch (InvalidOperationException)
+            {
+                return;
+            }
+
+            // A window that crashed or was killed could not unregister itself: its close button must disappear from the Control Center.
+            foreach (var registeredCamera in Globals.CameraProcessInfo.Where(cameraProcessInfo => cameraProcessInfo.Value.ProcessId == processId).ToList())
+            {
+                Globals.CameraProcessInfo.TryRemove(registeredCamera.Key, out _);
+            }
+
+            var report = ChildProcessErrorReport.TryRead(processId);
+            if (report == null && (exitCode == 0 || exitCode == ChildProcessErrorReport.KilledExitCode))
+            {
+                logger.LogInformation($"{Database.Constants.CameraAppExe} (process id: {processId}) exited with code {exitCode}.");
+                return;
+            }
+
+            logger.LogError($"{Database.Constants.CameraAppExe} (process id: {processId}, arguments: {arguments}) stopped with exit code {exitCode}.{Environment.NewLine}" +
+                (report ?? "It stopped before it could report the reason."));
+
+            if (report == null)
+            {
+                try
+                {
+                    view.InvokeAction(() => ShowError($"The camera window stopped unexpectedly (exit code: {exitCode}). See the log for details."));
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is ObjectDisposedException)
+                {
+                    Console.Error.WriteLine(ex);
+                }
+            }
+        }
+
+        private bool StartCameraAppInternal(string[] parameters, string description)
         {
             ProcessUtils.Kill(CameraProcess);
             foreach (var cameraProcess in Globals.CameraProcessInfo.Keys)
             {
                 Globals.Server.SendMessageToClient(cameraProcess, $"{NetworkCommand.KillAll}|{Database.Constants.CameraAppExe}");
             }
-            
+
             CameraProcess = null;
 
             var protectedParameters = parameters.Select(p => p.Contains(' ') ? $"\"{p}\"" : p).ToList();
+            var selectedDisplay = view.CachedDisplays?.FirstOrDefault(d => d.Selected);
             if (generalOptionsRepository.Get<bool>(Setting.ShowOnSelectedDisplayWhenOpenedFromControlCenter))
             {
-                var selectedDisplay = view.CachedDisplays?.FirstOrDefault(d => d.Selected);
-                if (selectedDisplay != null)
+                if (selectedDisplay == null)
                 {
-                    var displayId = selectedDisplay.Host != null ? selectedDisplay.Id.ToString().Remove(selectedDisplay.Host) : selectedDisplay.Id.ToString();
-                    protectedParameters.Insert(protectedParameters.Count - 1, displayId);
-                    StartCameraApp(protectedParameters);
-                }
-                else
-                {
+                    logger.LogWarning($"The {description} is not opened: no display is selected in the Control Center.");
                     ShowError(SelectDisplayFirst);
                     return false;
                 }
+
+                var displayId = selectedDisplay.Host != null ? selectedDisplay.Id.ToString().Remove(selectedDisplay.Host) : selectedDisplay.Id.ToString();
+                protectedParameters.Insert(protectedParameters.Count - 1, displayId);
+                return StartCameraApp(protectedParameters, selectedDisplay, $"{description} on the selected display {selectedDisplay}");
             }
-            else
+
+            if (!generalOptionsRepository.Get(Setting.ShowOnFullscreenDisplayWhenOpenedFromControlCenter, true))
             {
-                if (generalOptionsRepository.Get(Setting.ShowOnFullscreenDisplayWhenOpenedFromControlCenter, true))
-                {
-                    StartCameraApp(protectedParameters);
-                }
+                logger.LogWarning($"The {description} is not opened: neither '{Setting.ShowOnSelectedDisplayWhenOpenedFromControlCenter}' nor '{Setting.ShowOnFullscreenDisplayWhenOpenedFromControlCenter}' is enabled in the general options.");
+                ShowError(NoDisplayToOpenCamera);
+                return false;
             }
-            return true;
+
+            if (selectedDisplay?.AgentId != null)
+            {
+                // The agent opens it on the full screen display of its own machine.
+                return StartCameraApp(protectedParameters, selectedDisplay, $"{description} on the full screen display of the agent");
+            }
+
+            // The display id is always passed to CameraApp, because in in-memory mode it cannot see the display settings of LiveView.
+            var fullscreenDisplay = displayRepository.GetFullscreenDisplay();
+            if (fullscreenDisplay != null)
+            {
+                protectedParameters.Insert(protectedParameters.Count - 1, fullscreenDisplay.Id.ToString());
+                return StartCameraApp(protectedParameters, null, $"{description} on the full screen display {fullscreenDisplay.SziltechId} ({fullscreenDisplay.Id})");
+            }
+
+            if (selectedDisplay != null)
+            {
+                protectedParameters.Insert(protectedParameters.Count - 1, selectedDisplay.GetId().ToString());
+                return StartCameraApp(protectedParameters, null, $"{description} on the selected display {selectedDisplay} (no full screen display is chosen)");
+            }
+
+            logger.LogWarning($"The {description} is not opened: no full screen display is chosen and no display is selected in the Control Center.");
+            ShowError(ChooseFullscreenDisplayFirst);
+            return false;
         }
 
-        private void StartCameraApp(List<string> protectedParameters)
+        private bool StartCameraApp(List<string> protectedParameters, Core.Dto.DisplayDto agentDisplay, string description)
         {
-            var selectedDisplay = view.CachedDisplays.FirstOrDefault(d => d.Selected);
-            if (selectedDisplay.AgentId == null)
+            if (agentDisplay?.AgentId != null)
             {
-                CameraProcess = StartCamera(protectedParameters);
+                logger.LogInformation($"Opening {description} by the agent {agentDisplay.AgentHostInfo}.");
+                MainPresenter.SentToClient(agentDisplay.AgentHostInfo, Database.Constants.CameraAppExe, agentDisplay.AgentId, protectedParameters.ToArray());
+                return true;
             }
-            else
-            {
-                MainPresenter.SentToClient(selectedDisplay.AgentHostInfo, Database.Constants.CameraAppExe, selectedDisplay.AgentId, protectedParameters.ToArray());
-            }
+
+            logger.LogInformation($"Opening {description}.");
+            CameraProcess = StartCamera(protectedParameters);
+            return CameraProcess != null;
         }
 
         public Process StartSequence(long sequenceId, string selectedDisplayId, bool isMdi)

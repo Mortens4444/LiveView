@@ -22,13 +22,35 @@ namespace Database.Services
 
         /// <summary>
         /// Switches to in-memory repositories and loads the built-in data (users, groups, ...) that a new database would contain.
+        /// The video servers and cameras (with their permissions and functions), the general and personal options (window positions too)
+        /// and the display settings are kept in <see cref="InMemoryStorageFilePath"/>, so they survive a restart.
         /// Call it before the service provider is created, because the repositories are registered based on <see cref="IsInMemoryStorage"/>.
         /// </summary>
-        public static void UseInMemoryStorage()
+        /// <param name="readOnly">
+        /// True for the applications started by LiveView (see <see cref="IsInMemoryStorageRequested"/>):
+        /// they read the cameras from <see cref="InMemoryStorageFilePath"/>, but only LiveView writes the file.
+        /// </param>
+        public static void UseInMemoryStorage(bool readOnly = false)
         {
             IsInMemoryStorage = true;
+            InMemoryPersistence.Enable(InMemoryPersistence.DefaultFilePath, readOnly);
             InMemoryDataSeeder.Seed();
+
+            // Inherited by every process started from now on (CameraApp, Sequence...), so they do not try to reach the database either.
+            Environment.SetEnvironmentVariable(InMemoryStorageEnvironmentVariable, "1");
         }
+
+        /// <summary>Set by <see cref="UseInMemoryStorage"/> for the child processes of an application that runs without a database.</summary>
+        public const string InMemoryStorageEnvironmentVariable = "LIVEVIEW_IN_MEMORY_STORAGE";
+
+        /// <summary>
+        /// True when this process was started by an application (LiveView) that runs in in-memory mode.
+        /// Such a process must use the in-memory storage too, the database is not available (or not the one the parent uses).
+        /// </summary>
+        public static bool IsInMemoryStorageRequested => Environment.GetEnvironmentVariable(InMemoryStorageEnvironmentVariable) == "1";
+
+        /// <summary>The file that stores the cameras and the settings in in-memory mode.</summary>
+        public static string InMemoryStorageFilePath => InMemoryPersistence.DefaultFilePath;
 
         public static bool Initialize(string connectionStringName)
         {

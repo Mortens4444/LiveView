@@ -22,6 +22,7 @@ namespace LiveView.Forms
         private Timer mouseUpdateTimer;
         private IDisplayPresenter displayPresenter;
         private static readonly Regex ButtonNameRegex = new Regex(@"btnCloseSequence(\d+)OnDisplay(.+)", RegexOptions.Compiled);
+        private static readonly Regex CameraButtonNameRegex = new Regex(@"btnCloseCamera(\d+)OnDisplay(.+)", RegexOptions.Compiled);
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public List<DisplayDto> CachedDisplays { get; set; }
@@ -166,13 +167,43 @@ namespace LiveView.Forms
                 sequenceEnvironment.CloseButton.Location = location;
                 sequenceEnvironment.CloseButton.Refresh();
             }
+
+            // The close buttons of the full screen cameras are placed left of the sequence close button.
+            var right = adjustedBounds.Right - (sequenceEnvironments.Count > 0 ? sequenceEnvironments[0].CloseButton.Width + delta : 0);
+            foreach (var cameraCloseButton in displayPresenter.GetFullscreenCameraCloseButtons(display))
+            {
+                if (!panel.Controls.ContainsKey(cameraCloseButton.Name))
+                {
+                    panel.Controls.Add(cameraCloseButton);
+                }
+                else
+                {
+                    cameraCloseButton.Dispose();
+                }
+
+                var button = panel.Controls[cameraCloseButton.Name];
+                right -= button.Width + delta;
+                button.Location = new Point(right, adjustedBounds.Top + delta);
+                button.Refresh();
+            }
             RemoveInvalidButtons(panel, display);
         }
 
         private static void RemoveInvalidButtons(Panel panel, DisplayDto display)
         {
-            foreach (var control in panel.Controls)
+            foreach (var control in panel.Controls.Cast<Control>().ToList())
             {
+                if (control is Button cameraButton && CameraButtonNameRegex.IsMatch(cameraButton.Name))
+                {
+                    var match = CameraButtonNameRegex.Match(cameraButton.Name);
+                    if (match.Groups[2].Value == display.Id && Int32.TryParse(match.Groups[1].Value, out var processId)
+                        && !Globals.CameraProcessInfo.Values.Any(cameraProcessInfo => cameraProcessInfo.ProcessId == processId))
+                    {
+                        cameraButton.SafeDispose();
+                    }
+                    continue;
+                }
+
                 if (control is Button button && ButtonNameRegex.IsMatch(button.Name))
                 {
                     var match = ButtonNameRegex.Match(button.Name);

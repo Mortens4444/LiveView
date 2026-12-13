@@ -9,6 +9,7 @@ using LiveView.Core.Enums.Keyboard;
 using LiveView.Core.Enums.Network;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
+using LiveView.Core.Services.MotionRecording;
 using LiveView.Dto;
 using LiveView.Extensions;
 using LiveView.Forms;
@@ -16,6 +17,7 @@ using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
 using LiveView.Services;
 using LiveView.Services.Moxa;
+using LiveView.Services.MotionRecording;
 using LiveView.Services.Network;
 using LiveView.Services.Serial;
 using LiveView.Services.Template;
@@ -43,6 +45,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
@@ -61,6 +64,7 @@ namespace LiveView.Presenters
         public ILogger<MainForm> Logger { get; }
 
         private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+        private MotionRecordingService motionRecordingService;
         private readonly Uptime uptime;
         private readonly ICameraRepository cameraRepository;
         private readonly IServiceProvider serviceProvider;
@@ -214,6 +218,14 @@ namespace LiveView.Presenters
             CheckLanguageFile();
             StartJoystick();
             StartMotionTriggeredCameras();
+            StartMotionRecording();
+        }
+
+        /// <summary>Saves the images of the cameras listed in the config (MotionRecording.*) when there is motion, see <see cref="MotionRecordingService"/>.</summary>
+        private void StartMotionRecording()
+        {
+            motionRecordingService = new MotionRecordingService(cameraRepository, options => new MtfMotionMeter(options), Logger, MotionRecordingOptions.FromConfig());
+            motionRecordingService.Start();
         }
 
         private void LoadEvents()
@@ -237,6 +249,11 @@ namespace LiveView.Presenters
                     Globals.Server = new NetworkServer(listenerPort: serverPort);
                     Globals.Server.DataArrived += DataArrivedEventHandler;
                     Globals.Server.Start();
+
+                    // The applications started on this machine (CameraApp, Sequence) inherit this environment variable, which overrides
+                    // LiveView.Server.IpAddress of their config (see AppConfig): they reach this server on the loopback address,
+                    // independently of the network the machine is connected to. Agents on other machines still use their config.
+                    Environment.SetEnvironmentVariable(Database.Constants.LiveViewServerIpAddress, IPAddress.Loopback.ToString());
                 }
                 catch (SocketException)
                 {
@@ -511,6 +528,7 @@ namespace LiveView.Presenters
             {
                 Globals.ControlCenter.CloseSequenceApplications();
                 cancellationTokenSource?.CancelAndDispose();
+                motionRecordingService?.Dispose();
                 JoystickHandler.StopJoystick();
                 StopStartedApplications();
                 var handle = view.GetHandle();

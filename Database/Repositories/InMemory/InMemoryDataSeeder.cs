@@ -22,6 +22,9 @@ public static class InMemoryDataSeeder
                 return;
             }
 
+            // Cameras (and the video servers they belong to) saved by an earlier run, when file storage is enabled.
+            InMemoryPersistence.Load();
+
             // The built-in Sziltech user of InsertInitialData.sql is intentionally not created: the vendor account must not be usable
             // in in-memory mode. The password of "admin" is hashed here, because the hash depends on the cipher keys of the environment
             // and in-memory mode must always allow admin/admin.
@@ -54,18 +57,22 @@ public static class InMemoryDataSeeder
             new InMemoryGeneralOptionsRepository().Set(Setting.AutoLoginUser, "admin");
 
             // A video server on this machine without credentials, so a local video server can be used right away.
-            new InMemoryVideoServerRepository().Insert(new VideoServer
+            // Not added when video servers were loaded from the file, otherwise it would be duplicated at every start.
+            if (!InMemoryStore<VideoServer>.Items.Any())
             {
-                Hostname = "localhost",
-                IpAddress = "127.0.0.1",
-                MacAddress = String.Empty,
-                DongleSn = String.Empty,
-                SerialNumber = String.Empty,
-                EncryptedUsername = VideoServerPasswordCryptor.UsernameEncrypt(String.Empty),
-                EncryptedPassword = VideoServerPasswordCryptor.PasswordEncrypt(String.Empty),
-                EncryptedWinUser = WindowsPasswordCryptor.UsernameEncrypt(String.Empty),
-                EncryptedWinPass = WindowsPasswordCryptor.PasswordEncrypt(String.Empty)
-            });
+                new InMemoryVideoServerRepository().Insert(new VideoServer
+                {
+                    Hostname = "localhost",
+                    IpAddress = "127.0.0.1",
+                    MacAddress = String.Empty,
+                    DongleSn = String.Empty,
+                    SerialNumber = String.Empty,
+                    EncryptedUsername = VideoServerPasswordCryptor.UsernameEncrypt(String.Empty),
+                    EncryptedPassword = VideoServerPasswordCryptor.PasswordEncrypt(String.Empty),
+                    EncryptedWinUser = WindowsPasswordCryptor.UsernameEncrypt(String.Empty),
+                    EncryptedWinPass = WindowsPasswordCryptor.PasswordEncrypt(String.Empty)
+                });
+            }
 
             new InMemoryUserEventRepository().Insert(new UserEvent
             {

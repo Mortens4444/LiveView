@@ -14,7 +14,7 @@ namespace LiveView.Presenters
     public class LanguageFileChangedPresenter : BasePresenter
     {
         public static string LanguageFilePath = Path.Combine(Application.StartupPath, "Languages.ods");
-        public static string OriginalLanguageFileHash = "dea9f83785a0e27ce34fe1f0a54f93e7d2bb8aadaf8ee2c72e22ef6cb22213b5";
+        public static string OriginalLanguageFileHash = "8427e1bf91a7c4d40fd34a58052c5faf2d3a68e74f9089c48a7cbc9dbeed2ea6";
 
         private ILanguageFileChangedView view;
         private readonly ILogger<LanguageFileChangedForm> logger;
