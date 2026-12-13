@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFrameworks>net10.0-windows</TargetFrameworks>
+    <TargetFrameworks>net11.0-windows</TargetFrameworks>
     <Nullable>disable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -41,15 +41,13 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' != 'net462'">
-    <PackageReference Include="System.Private.Uri" Version="4.3.2" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Mtf.MessageBoxes" Version="6.0.13" />
     <PackageReference Include="Mtf.Network" Version="2.0.22" />
     <PackageReference Include="Mtf.Permissions" Version="6.0.13" />
-    <PackageReference Include="Mtf.Windows.Forms.LanguageService" Version="3.1.23" />
-    <PackageReference Include="System.Memory" Version="4.6.3" />
+    <PackageReference Include="Mtf.Windows.Forms.LanguageService" Version="3.1.24" />
   </ItemGroup>
 
   <ItemGroup>
