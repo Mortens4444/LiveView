@@ -2,6 +2,10 @@
 using LiveView.Core.Dependencies;
 using LiveView.Core.Services;
 using LiveView.Core.Services.Logging;
+using LiveView.Core.Services.MotionRecording;
+using LiveView.Services.MotionRecording;
+using Database.Interfaces;
+using Microsoft.Extensions.Logging;
 using LiveView.Forms;
 using LiveView.Models.Dependencies;
 using LiveView.Presenters;
@@ -31,6 +35,12 @@ namespace LiveView.Services
         private static void RegisterServices(ServiceCollection services)
         {
             services.AddTransient<ColorizeControlsService>();
+            // One for the application: started by the main window, reloaded when the motion recording settings of a camera change.
+            services.AddSingleton(serviceProvider => new MotionRecordingService(
+                serviceProvider.GetRequiredService<ICameraRepository>(),
+                options => new MtfMotionMeter(options),
+                serviceProvider.GetRequiredService<ILogger<MotionRecordingService>>(),
+                MotionRecordingOptions.FromConfig()));
         }
 
         private static void RegisterPresenterDependencies(ServiceCollection services)

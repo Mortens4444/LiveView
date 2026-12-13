@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Mtf.MessageBoxes.Exceptions;
 using Mtf.Permissions.Services;
 using System;
+using System.Diagnostics;
 
 namespace LiveView.Core.Services.Logging
 {
@@ -51,7 +52,29 @@ namespace LiveView.Core.Services.Logging
                 logEntry.OtherInformation = String.Empty;
             }
             logEntry.OtherInformation += exception?.GetDetails();
-            logRepository.Insert(logEntry);
+            try
+            {
+                logRepository.Insert(logEntry);
+            }
+            catch (Exception insertException)
+            {
+                // A failing log must not break the caller (Microsoft.Extensions.Logging would rethrow it),
+                // and the entry must not be lost either: it goes to the Windows Event Log.
+                WindowsEventLog.Write(GetEventLogMessage(logLevel, logEntry, insertException), logLevel >= LogLevel.Error ? EventLogEntryType.Error : EventLogEntryType.Warning);
+            }
+        }
+
+        private string GetEventLogMessage(LogLevel logLevel, LogEntry logEntry, Exception insertException)
+        {
+            return $"{AppDomain.CurrentDomain.FriendlyName} could not write a log entry to the log repository.{Environment.NewLine}{Environment.NewLine}" +
+                $"Level: {logLevel}{Environment.NewLine}" +
+                $"Category: {categoryName}{Environment.NewLine}" +
+                $"Date: {logEntry.Date:yyyy-MM-dd HH:mm:ss.fff}{Environment.NewLine}" +
+                $"User id: {logEntry.UserId}{Environment.NewLine}" +
+                $"Operation id: {logEntry.OperationId}{Environment.NewLine}" +
+                $"User event id: {logEntry.UserEventId}{Environment.NewLine}" +
+                $"Log entry: {logEntry.OtherInformation}{Environment.NewLine}{Environment.NewLine}" +
+                $"Reason: {insertException.GetDetails()}";
         }
     }
 }

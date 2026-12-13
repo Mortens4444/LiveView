@@ -11,7 +11,9 @@
     MotionTriggerMinimumLength = @MotionTriggerMinimumLength,
     PartnerCameraId = @PartnerCameraId,
     VideoSourceId = @VideoSourceId,
-    PermissionCamera = @PermissionCamera
+    PermissionCamera = @PermissionCamera,
+    MotionRecording = @MotionRecording,
+    MotionRecordingFolder = @MotionRecordingFolder
 WHERE Id = @Id;
 
 UPDATE Credentials SET 

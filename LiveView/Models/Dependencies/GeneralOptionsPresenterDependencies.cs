@@ -14,6 +14,7 @@ namespace LiveView.Models.Dependencies
             IUserRepository userRepository,
             IGroupRepository groupRepository,
             IGroupMembersRepository groupMembersRepository,
+            ICameraRepository cameraRepository,
             PermissionManager<User> permissionManager,
             ILogger<GeneralOptionsForm> logger)
             : base(generalOptionsRepository)
@@ -22,6 +23,7 @@ namespace LiveView.Models.Dependencies
             UserRepository = userRepository;
             GroupRepository = groupRepository;
             GroupMembersRepository = groupMembersRepository;
+            CameraRepository = cameraRepository;
             PermissionManager = permissionManager;
             Logger = logger;
         }
@@ -33,6 +35,8 @@ namespace LiveView.Models.Dependencies
         public IGroupRepository GroupRepository { get; private set; }
         
         public IGroupMembersRepository GroupMembersRepository { get; private set; }
+
+        public ICameraRepository CameraRepository { get; private set; }
 
         public ILogger<GeneralOptionsForm> Logger { get; private set; }
 

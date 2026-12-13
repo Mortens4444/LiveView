@@ -49,5 +49,9 @@ namespace LiveView.Interfaces
         Label LblVideoSources { get; }
 
         PictureBox PbStreamUrl { get; }
+
+        CheckBox ChkMotionRecording { get; }
+
+        TextBox TbMotionRecordingFolder { get; }
     }
 }

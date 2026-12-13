@@ -32,6 +32,7 @@ namespace LiveView.Presenters
         private readonly IUserRepository userRepository;
         private readonly IGroupRepository groupRepository;
         private readonly IGroupMembersRepository groupMembersRepository;
+        private readonly ICameraRepository cameraRepository;
         private readonly PermissionManager<User> permissionManager;
         public const string AutoDetect = "Auto detect";
 
@@ -42,6 +43,7 @@ namespace LiveView.Presenters
             userRepository = dependencies.UserRepository;
             groupRepository = dependencies.GroupRepository;
             groupMembersRepository = dependencies.GroupMembersRepository;
+            cameraRepository = dependencies.CameraRepository;
             permissionManager = dependencies.PermissionManager;
             logger = dependencies.Logger;
         }
@@ -91,6 +93,8 @@ namespace LiveView.Presenters
                     }
                 }
             }
+
+            LoadCameraOpenedAfterLogin();
 
             var userToLogInAutomatically = generalOptionsRepository.Get(Setting.AutoLoginUser, String.Empty);
             if (!String.IsNullOrEmpty(userToLogInAutomatically))
@@ -262,12 +266,25 @@ namespace LiveView.Presenters
             }
         }
 
+        /// <summary>The first item (empty) means that no camera is opened after login.</summary>
+        private void LoadCameraOpenedAfterLogin()
+        {
+            view.CbCameraOpenedAfterLogin.Items.Clear();
+            view.CbCameraOpenedAfterLogin.Items.Add(String.Empty);
+            var cameras = cameraRepository.SelectAll().OrderBy(camera => camera.CameraName).ToList();
+            view.CbCameraOpenedAfterLogin.AddItems(cameras);
+            var cameraId = generalOptionsRepository.Get(Setting.CameraOpenedAfterLogin, 0);
+            var selected = cameras.FirstOrDefault(camera => camera.Id == cameraId);
+            view.CbCameraOpenedAfterLogin.SelectedItem = selected != null ? selected : (object)String.Empty;
+        }
+
         public void SaveSettings()
         {
             if (view.CbAutoLoadedTemplate.SelectedItem is Template template)
             {
                 generalOptionsRepository.Set(Setting.AutoLoadedTemplate, template.TemplateName);
             }
+            generalOptionsRepository.Set(Setting.CameraOpenedAfterLogin, view.CbCameraOpenedAfterLogin.SelectedItem is Camera cameraOpenedAfterLogin ? cameraOpenedAfterLogin.Id : 0);
             var username = view.CbUsers.SelectedItem is User user ? user.Username : String.Empty;
             generalOptionsRepository.Set(Setting.AutoLoginUser, username);
 

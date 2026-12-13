@@ -45,6 +45,8 @@ namespace LiveView.Interfaces
 
         ComboBox CbAutoLoadedTemplate { get; }
 
+        ComboBox CbCameraOpenedAfterLogin { get; }
+
         TextBox TbDatabaseUsage { get; }
 
         TextBox TbDatabaseFolder { get; }

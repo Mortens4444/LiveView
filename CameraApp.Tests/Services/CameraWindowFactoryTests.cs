@@ -29,7 +29,7 @@ namespace CameraApp.Tests.Services
             server = new Server(listenerPort: 4444);
             server.Start();
 
-            Mtf.Database.BaseRepository.DatabaseScriptsAssembly = typeof(CameraRepository).Assembly;
+            Database.Services.DatabaseInitializer.ConfigureScripts();
             Database.Services.DatabaseInitializer.ConnectionString = "Data Source=localhost\\SQLEXPRESS;Initial Catalog=LiveView;Integrated Security=True;Encrypt=True;";
         }
 

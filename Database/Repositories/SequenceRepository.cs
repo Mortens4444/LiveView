@@ -9,6 +9,6 @@ public sealed class SequenceRepository : BaseRepository<Sequence, int>, ISequenc
     public SequenceRepository() : base(Database.Services.DatabaseInitializer.ConnectionString) { }
     public long SelectCameraCount(long sequenceId)
     {
-        return ExecuteScalar<long>("SelectSequenceCameraCount", new { SequenceId = sequenceId });
+        return ExecuteScalar<long>("Sequence.SelectSequenceCameraCount", new { SequenceId = sequenceId });
     }
 }

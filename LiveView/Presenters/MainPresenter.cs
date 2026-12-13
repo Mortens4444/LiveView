@@ -17,7 +17,6 @@ using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
 using LiveView.Services;
 using LiveView.Services.Moxa;
-using LiveView.Services.MotionRecording;
 using LiveView.Services.Network;
 using LiveView.Services.Serial;
 using LiveView.Services.Template;
@@ -217,14 +216,15 @@ namespace LiveView.Presenters
             LoadEvents();
             CheckLanguageFile();
             StartJoystick();
-            StartMotionTriggeredCameras();
+            // Before any camera window is started: the windows of the recorded cameras get the stream from the recording (MjpegRelay).
             StartMotionRecording();
+            StartMotionTriggeredCameras();
         }
 
-        /// <summary>Saves the images of the cameras listed in the config (MotionRecording.*) when there is motion, see <see cref="MotionRecordingService"/>.</summary>
+        /// <summary>Saves the images of the cameras whose properties ask for it when there is motion, see <see cref="MotionRecordingService"/>.</summary>
         private void StartMotionRecording()
         {
-            motionRecordingService = new MotionRecordingService(cameraRepository, options => new MtfMotionMeter(options), Logger, MotionRecordingOptions.FromConfig());
+            motionRecordingService = mainPresenterDependencies.ServiceProvider.GetRequiredService<MotionRecordingService>();
             motionRecordingService.Start();
         }
 
@@ -675,7 +675,55 @@ namespace LiveView.Presenters
                     permissionManager.LoginWithForm(permissionUser, view.GetSelf());
                     LoadLanguage(permissionUser.Tag.Id);
                     ChangeControlsOnLogin(user.Username);
+                    OpenCameraAfterLogin();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Opens the camera chosen in the general options (Camera opened after login) the same way as the Control Center does,
+        /// so it goes to the full screen display when ShowOnFullscreenDisplayWhenOpenedFromControlCenter is on.
+        /// Nothing happens when a camera window opened from the Control Center is still running (e.g. at a new login).
+        /// </summary>
+        private void OpenCameraAfterLogin()
+        {
+            var cameraId = generalOptionsRepository.Get(Setting.CameraOpenedAfterLogin, 0);
+            if (cameraId <= 0)
+            {
+                return;
+            }
+
+            if (IsRunning(ControlCenterPresenter.CameraProcess))
+            {
+                return;
+            }
+
+            var camera = cameraRepository.Select(cameraId);
+            if (camera == null)
+            {
+                Logger.LogWarning(ApplicationManagementPermissions.Start, "The camera to open after login (id: {0}) does not exist.", cameraId);
+                return;
+            }
+
+            if (Globals.ControlCenter == null || Globals.ControlCenter.IsDisposed)
+            {
+                Globals.ControlCenter = ShowForm<ControlCenter>(camera);
+            }
+            else
+            {
+                Globals.ControlCenter.StartCamera(camera);
+            }
+        }
+
+        private static bool IsRunning(System.Diagnostics.Process process)
+        {
+            try
+            {
+                return process != null && !process.HasExited;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
             }
         }
 
@@ -717,6 +765,7 @@ namespace LiveView.Presenters
                 Globals.Server.SendMessageToAllClients($"{NetworkCommand.UserLoggedIn}|{user.Tag.Id}");
                 permissionManager.LoginWithForm(user, view.GetSelf());
                 LoadLanguage(user.Tag.Id);
+                OpenCameraAfterLogin();
             }
         }
 

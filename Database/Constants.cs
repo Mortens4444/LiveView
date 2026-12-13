@@ -38,6 +38,8 @@
         public const string PipeServerName = "KBD300A_Pipe";
 
         public const string VideoCaptureClientBufferSize = "VideoCaptureClient.BufferSize";
+        public const string MortoGraphyReadTimeoutInSeconds = "MortoGraphy.ReadTimeoutInSeconds";
+        public const string MortoGraphyNoSignalTimeoutInSeconds = "MortoGraphy.NoSignalTimeoutInSeconds";
         public const string ImageCaptureServerBufferSize = "ImageCaptureServer.BufferSize";
         public const string VideoSourceCameraWindowReconnectTimeout = "VideoSourceCameraWindowReconnectTimeout";
 

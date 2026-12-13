@@ -9,12 +9,12 @@ namespace Database.Repositories
         public GroupRepository() : base(Database.Services.DatabaseInitializer.ConnectionString) { }
         public void DeleteGroupPermissions(int groupId)
         {
-            Execute("DeleteAllGroupPermissions", new { GroupId = groupId });
+            Execute("Group.DeleteAllGroupPermissions", new { GroupId = groupId });
         }
 
         public void DeleteGroupPermissions(int groupId, int userEventId)
         {
-            Execute("DeleteGroupPermissions", new { GroupId = groupId, UserEventId = userEventId });
+            Execute("Group.DeleteGroupPermissions", new { GroupId = groupId, UserEventId = userEventId });
         }
     }
 }

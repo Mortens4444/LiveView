@@ -14,13 +14,13 @@ public sealed class VideoSourceRepository : BaseRepository<VideoSource, int>, IV
         {
             return null;
         }
-        dynamic info = QuerySingleOrDefaultWithDynamic("SelectVideoSourceAndAgentInfo", new { Id = videoSourceId.Value } );
+        dynamic info = QuerySingleOrDefaultWithDynamic("VideoSource.SelectVideoSourceAndAgentInfo", new { Id = videoSourceId.Value } );
         return new Tuple<string, string>(info.ServerIp, info.Name);
     }
 
     public Tuple<Agent, VideoSource> SelectVideoSourceAndAgentInfoByName(string serverIp, string videoSourceName)
     {
-        dynamic info = QuerySingleOrDefaultWithDynamic("SelectVideoSourceAndAgentInfoByName", new { ServerIp = serverIp, VideoSourceName = videoSourceName });
+        dynamic info = QuerySingleOrDefaultWithDynamic("VideoSource.SelectVideoSourceAndAgentInfoByName", new { ServerIp = serverIp, VideoSourceName = videoSourceName });
         if (info == null)
         {
             return new Tuple<Agent, VideoSource>(null, null);

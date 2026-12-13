@@ -9,6 +9,6 @@ public sealed class ActionObjectRepository : BaseRepository<ActionObject, int>, 
     public ActionObjectRepository() : base(Database.Services.DatabaseInitializer.ConnectionString) { }
     public string SelectCameraName(int cameraId)
     {
-        return ExecuteScalar<string>("SelectCameraName", new { cid = cameraId });
+        return ExecuteScalar<string>("Camera.SelectCameraName", new { cid = cameraId });
     }
 }

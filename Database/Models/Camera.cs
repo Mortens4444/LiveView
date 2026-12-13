@@ -58,6 +58,12 @@ public class Camera : IHaveGuid, IHaveId<int>, Mtf.Database.Interfaces.IHasIdent
 
     public int PermissionCamera { get; set; }
 
+    /// <summary>The images of the camera are saved when there is motion, see LiveView.Core.Services.MotionRecording.</summary>
+    public bool MotionRecording { get; set; }
+
+    /// <summary>Where the images are saved (in a subfolder named after the camera); empty: the MotionRecording.Folder of the config.</summary>
+    public string MotionRecordingFolder { get; set; }
+
     public int CameraCredentialsId { get; set; }
 
     //public int VideoServerCredentialsId { get; set; }

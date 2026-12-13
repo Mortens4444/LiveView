@@ -53,6 +53,8 @@ namespace LiveView.Forms
 
         public ComboBox CbAutoLoadedTemplate => cbAutoLoadedTemplate;
 
+        public ComboBox CbCameraOpenedAfterLogin => cbCameraOpenedAfterLogin;
+
         public TextBox TbDatabaseUsage => tbDatabaseUsage;
 
         public TextBox TbDatabaseFolder => tbDatabaseFolder;

@@ -13,7 +13,7 @@ namespace Database.Repositories
 
         public void DeletePersonalOptions()
         {
-            Execute("DeletePersonalOptions");
+            Execute("PersonalOption.DeletePersonalOptions");
         }
 
         public void ResetCache()

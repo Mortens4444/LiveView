@@ -10,11 +10,11 @@ public sealed class OperationRepository : BaseRepository<Operation, int>, IOpera
     public OperationRepository() : base(Database.Services.DatabaseInitializer.ConnectionString) { }
     public bool HasAnyRow()
     {
-        return ExecuteScalar<int>("HasAnyRowOperation", null) != 0;
+        return ExecuteScalar<int>("Operation.HasAnyRowOperation", null) != 0;
     }
 
     public ReadOnlyCollection<Operation> SelectGroupOperations(long groupId, long userEventId)
     {
-        return Query("SelectGroupOperations", new { GroupId = groupId, UserEventId = userEventId });
+        return Query("Operation.SelectGroupOperations", new { GroupId = groupId, UserEventId = userEventId });
     }
 }

@@ -10,6 +10,7 @@ using LiveView.Core.Dependencies;
 using LiveView.Core.Dto;
 using LiveView.Core.Extensions;
 using LiveView.Core.Services;
+using LiveView.Core.Services.MotionRecording;
 using LiveView.Core.Services.Pipe;
 using Microsoft.Extensions.DependencyInjection;
 using Mtf.Permissions.Services;
@@ -110,6 +111,25 @@ namespace CameraForms.Forms
             SetupFullscreenPtz(cameraLaunchContext.UserId, cameraLaunchContext.CameraId, display);
         }
 
+        /// <summary>
+        /// A slow camera (or network) needs longer timeouts: when its images take several seconds to arrive,
+        /// the default timeouts would reopen the stream (losing the half received image) and show "No signal".
+        /// </summary>
+        private void SetTimeouts()
+        {
+            var readTimeoutInSeconds = AppConfig.GetInt32(Database.Constants.MortoGraphyReadTimeoutInSeconds);
+            if (readTimeoutInSeconds > 0)
+            {
+                mortoGraphyWindow.ReadTimeout = TimeSpan.FromSeconds(readTimeoutInSeconds);
+            }
+
+            var noSignalTimeoutInSeconds = AppConfig.GetInt32(Database.Constants.MortoGraphyNoSignalTimeoutInSeconds);
+            if (noSignalTimeoutInSeconds > 0)
+            {
+                mortoGraphyWindow.NoSignalTimeout = TimeSpan.FromSeconds(noSignalTimeoutInSeconds);
+            }
+        }
+
         private void SetBufferSize()
         {
             bufferSize = AppConfig.GetInt32(Database.Constants.VideoCaptureClientBufferSize, 409600);
@@ -141,7 +161,7 @@ namespace CameraForms.Forms
 
             if (permissionManager.HasCameraPermission(camera, mortoGraphyWindow))
             {
-                mortoGraphyWindow.Start(url);
+                mortoGraphyWindow.Start(MjpegRelay.GetStreamUrl(camera, url));
             }
             else
             {
@@ -154,7 +174,7 @@ namespace CameraForms.Forms
                     () =>
                     {
                         Initialize();
-                        mortoGraphyWindow.Start(url);
+                        mortoGraphyWindow.Start(MjpegRelay.GetStreamUrl(camera, url));
                     }
                 );
                 permissionMonitor.Start();
@@ -165,6 +185,7 @@ namespace CameraForms.Forms
         {
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
             mortoGraphyWindow.BufferSize = bufferSize;
+            SetTimeouts();
             var text = personalOptionsRepository.GetCameraName(userId, url);
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             OsdSetter.SetInfo(this, mortoGraphyWindow, gridCamera, osdSettings, text);

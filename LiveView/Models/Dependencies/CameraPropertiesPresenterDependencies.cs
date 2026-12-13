@@ -1,4 +1,5 @@
 ﻿using Database.Interfaces;
+using LiveView.Core.Services.MotionRecording;
 using LiveView.Core.Services;
 using LiveView.Forms;
 using Microsoft.Extensions.Logging;
@@ -16,6 +17,7 @@ namespace LiveView.Models.Dependencies
             ICameraRepository cameraRepository,
             IAgentRepository agentRepository,
             IVideoSourceRepository videoSourceRepository,
+            MotionRecordingService motionRecordingService,
             ILogger<CameraProperties> logger)
             : base(generalOptionsRepository, formFactory)
         {
@@ -24,6 +26,7 @@ namespace LiveView.Models.Dependencies
             VideoSourceRepository = videoSourceRepository;
             CameraRepository = cameraRepository;
             CameraFunctionRepository = cameraFunctionRepository;
+            MotionRecordingService = motionRecordingService;
             Logger = logger;
         }
 
@@ -38,5 +41,7 @@ namespace LiveView.Models.Dependencies
         public IAgentRepository AgentRepository { get; private set; }
 
         public IVideoSourceRepository VideoSourceRepository { get; private set; }
+
+        public MotionRecordingService MotionRecordingService { get; private set; }
     }
 }

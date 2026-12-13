@@ -1,20 +1,20 @@
+using Database.Models;
 using Database.Services;
 using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 
 namespace LiveView.Core.Services.MotionRecording
 {
     /// <summary>
     /// Settings of the motion recording, read from the appSettings of the config file (keys starting with "MotionRecording.").
+    /// Which cameras are recorded, and where, is set on the camera properties form (<see cref="Camera.MotionRecording"/>,
+    /// <see cref="Camera.MotionRecordingFolder"/>); these settings are common to all of them.
     /// A camera image is compared to the previous one: when the changed area is bigger than <see cref="MinimumChangedPercent"/>,
-    /// it is motion and the images are saved to <see cref="Folder"/>.
+    /// it is motion and the images are saved.
     /// </summary>
     public class MotionRecordingOptions
     {
         public const string FolderKey = "MotionRecording.Folder";
-        public const string CameraIdsKey = "MotionRecording.CameraIds";
         public const string RetentionDaysKey = "MotionRecording.RetentionDays";
         public const string ImagesPerSecondKey = "MotionRecording.ImagesPerSecond";
         public const string ImagesBeforeMotionKey = "MotionRecording.ImagesBeforeMotion";
@@ -23,11 +23,8 @@ namespace LiveView.Core.Services.MotionRecording
         public const string CompensateBrightnessKey = "MotionRecording.CompensateBrightness";
         public const string MinimumChangedPercentKey = "MotionRecording.MinimumChangedPercent";
 
-        /// <summary>The images are saved to Folder\camera name\yyyy-MM-dd\HH-mm-ss.fff.jpg.</summary>
+        /// <summary>The folder of the cameras that have no own folder (<see cref="Camera.MotionRecordingFolder"/>), see <see cref="GetFolder"/>.</summary>
         public string Folder { get; set; } = String.Empty;
-
-        /// <summary>The cameras to record (comma separated ids in the config). Empty: the motion recording is off.</summary>
-        public IReadOnlyList<int> CameraIds { get; set; } = Array.Empty<int>();
 
         /// <summary>Days whose images are kept (today included), older day folders are deleted.</summary>
         public int RetentionDays { get; set; } = 3;
@@ -50,7 +47,19 @@ namespace LiveView.Core.Services.MotionRecording
         /// <summary>The image has motion when more than this percent of its pixels changed.</summary>
         public double MinimumChangedPercent { get; set; } = 1.5;
 
-        public bool IsEnabled => CameraIds.Count > 0 && !String.IsNullOrWhiteSpace(Folder);
+        /// <summary>
+        /// The images of <paramref name="camera"/> are saved to folder\camera name\yyyy-MM-dd\HH-mm-ss.fff.jpg, where folder is the camera's own
+        /// folder or, when it has none, <see cref="Folder"/>. Empty when neither is set: the camera cannot be recorded.
+        /// </summary>
+        public string GetFolder(Camera camera)
+        {
+            if (camera == null)
+            {
+                throw new ArgumentNullException(nameof(camera));
+            }
+
+            return String.IsNullOrWhiteSpace(camera.MotionRecordingFolder) ? Folder : camera.MotionRecordingFolder.Trim();
+        }
 
         public static MotionRecordingOptions FromConfig()
         {
@@ -58,7 +67,6 @@ namespace LiveView.Core.Services.MotionRecording
             return new MotionRecordingOptions
             {
                 Folder = AppConfig.GetString(FolderKey, defaults.Folder).Trim(),
-                CameraIds = ParseIds(AppConfig.GetString(CameraIdsKey)),
                 RetentionDays = Math.Max(1, AppConfig.GetInt32(RetentionDaysKey, defaults.RetentionDays)),
                 ImagesPerSecond = Math.Max(0.1, GetDouble(ImagesPerSecondKey, defaults.ImagesPerSecond)),
                 ImagesBeforeMotion = Math.Max(0, AppConfig.GetInt32(ImagesBeforeMotionKey, defaults.ImagesBeforeMotion)),
@@ -71,7 +79,7 @@ namespace LiveView.Core.Services.MotionRecording
 
         public override string ToString()
         {
-            return $"folder: {Folder}, cameras: {String.Join(", ", CameraIds)}, retention: {RetentionDays} days, {ImagesPerSecond.ToString(CultureInfo.InvariantCulture)} images/s, " +
+            return $"default folder: {(String.IsNullOrWhiteSpace(Folder) ? "none" : Folder)}, retention: {RetentionDays} days, {ImagesPerSecond.ToString(CultureInfo.InvariantCulture)} images/s, " +
                 $"{ImagesBeforeMotion} images before and {ImagesAfterMotion} after motion, noise threshold: {NoiseThreshold}, brightness compensation: {CompensateBrightness}, " +
                 $"motion above {MinimumChangedPercent.ToString(CultureInfo.InvariantCulture)}% changed";
         }
@@ -81,17 +89,6 @@ namespace LiveView.Core.Services.MotionRecording
         {
             var value = AppConfig.GetString(key);
             return Double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : defaultValue;
-        }
-
-        private static IReadOnlyList<int> ParseIds(string value)
-        {
-            return (value ?? String.Empty)
-                .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(id => Int32.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var cameraId) ? cameraId : (int?)null)
-                .Where(id => id.HasValue)
-                .Select(id => id.Value)
-                .Distinct()
-                .ToList();
         }
     }
 }

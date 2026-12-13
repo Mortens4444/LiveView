@@ -31,6 +31,7 @@ namespace LiveView.Core.Services.MotionRecording
         private readonly IMotionMeter motionMeter;
         private readonly ILogger logger;
         private readonly Func<DateTime> clock;
+        private readonly MjpegRelay relay;
         private readonly TimeSpan sampleInterval;
         private readonly Queue<KeyValuePair<DateTime, byte[]>> imagesBeforeMotion = new Queue<KeyValuePair<DateTime, byte[]>>();
 
@@ -40,30 +41,45 @@ namespace LiveView.Core.Services.MotionRecording
         private int savedImages;
         private string lastSaveError;
 
-        public CameraMotionRecorder(Camera camera, MotionRecordingOptions options, IMotionMeter motionMeter, ILogger logger, Func<DateTime> clock = null)
+        /// <param name="relay">Gets every image of the stream for the camera windows, so they do not open a second connection to the camera.</param>
+        public CameraMotionRecorder(Camera camera, MotionRecordingOptions options, IMotionMeter motionMeter, ILogger logger, Func<DateTime> clock = null, MjpegRelay relay = null)
         {
             this.camera = camera ?? throw new ArgumentNullException(nameof(camera));
             this.options = options ?? throw new ArgumentNullException(nameof(options));
             this.motionMeter = motionMeter ?? throw new ArgumentNullException(nameof(motionMeter));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
             this.clock = clock ?? (() => DateTime.Now);
+            this.relay = relay;
             sampleInterval = TimeSpan.FromSeconds(1 / options.ImagesPerSecond);
-            CameraFolder = Path.Combine(options.Folder, GetFolderName(camera));
+            RootFolder = options.GetFolder(camera);
+            CameraFolder = Path.Combine(RootFolder, GetFolderName(camera));
         }
 
         /// <summary>The images of this camera are saved under this folder, in yyyy-MM-dd day folders.</summary>
         public string CameraFolder { get; }
 
+        /// <summary>The folder that holds <see cref="CameraFolder"/> (the retention cleans it), see <see cref="MotionRecordingOptions.GetFolder"/>.</summary>
+        public string RootFolder { get; }
+
         private string CameraDescription => $"'{camera.CameraName}' (id: {camera.Id})";
+
+        /// <summary>Only HTTP(S) MJPEG streams can be recorded.</summary>
+        public static bool IsMjpegStream(Camera camera)
+        {
+            return camera != null
+                && Uri.TryCreate(camera.StreamUrl, UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+        }
 
         public async Task RunAsync(CancellationToken cancellationToken)
         {
-            if (!Uri.TryCreate(camera.StreamUrl, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            if (!IsMjpegStream(camera))
             {
                 logger.LogWarning($"Motion recording of camera {CameraDescription} is skipped: its stream URL is not an HTTP(S) MJPEG stream.");
                 return;
             }
 
+            var uri = new Uri(camera.StreamUrl);
             using (var httpClient = CreateHttpClient(uri))
             {
                 var requestUri = RemoveUserInfo(uri);
@@ -193,6 +209,7 @@ namespace LiveView.Core.Services.MotionRecording
                         await MjpegFrameReader.ReadFramesAsync(stream, jpeg =>
                         {
                             watchdog.CancelAfter(StallTimeout);
+                            relay?.Publish(camera.Id, jpeg);
                             ProcessFrame(jpeg);
                         }, watchdog.Token).ConfigureAwait(false);
                     }
@@ -204,6 +221,7 @@ namespace LiveView.Core.Services.MotionRecording
 
         private void OnStreamLost()
         {
+            relay?.Reset(camera.Id);
             if (motion)
             {
                 EndMotion();

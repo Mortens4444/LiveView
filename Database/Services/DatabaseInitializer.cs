@@ -65,8 +65,7 @@ namespace Database.Services
                 }
 
                 BaseRepository.CommandTimeout = 600;
-                BaseRepository.DatabaseScriptsAssembly = typeof(CameraRepository).Assembly;
-                BaseRepository.DatabaseScriptsLocation = "Database.Scripts";
+                ConfigureScripts();
                 ConnectionString = ConfigurationManager.ConnectionStrings[connectionStringName]?.ConnectionString;
                 return ConnectionString != null;
             }
@@ -77,13 +76,26 @@ namespace Database.Services
             }
         }
 
+        /// <summary>
+        /// Tells Mtf.Database where the SQL scripts are: embedded in this assembly, in a subfolder per entity
+        /// (Scripts\LogEntry\InsertLogEntry.sql is the script LogEntry.InsertLogEntry), as the generic repositories expect.
+        /// </summary>
+        public static void ConfigureScripts()
+        {
+            BaseRepository.DatabaseScriptsAssembly = typeof(CameraRepository).Assembly;
+            BaseRepository.DatabaseScriptsLocation = "Database.Scripts";
+        }
+
+        /// <summary>The subfolder of the scripts that create the database and run the migrations (Scripts\Setup).</summary>
+        private const string SetupScripts = "Setup.";
+
         public static void CreateDatabase()
         {
-            new Mtf.Database.BaseRepository(ConnectionString).ExecuteWithoutTransaction("CreateDatabase");
+            new Mtf.Database.BaseRepository(ConnectionString).ExecuteWithoutTransaction(SetupScripts + "CreateDatabase");
             Mtf.Database.BaseRepository.CommandTimeout = 150;
-            new Mtf.Database.BaseRepository(ConnectionString).ExecuteWithoutTransaction("CreateUser");
+            new Mtf.Database.BaseRepository(ConnectionString).ExecuteWithoutTransaction(SetupScripts + "CreateUser");
             ConnectionString = ConfigurationManager.ConnectionStrings["LiveViewConnectionString"]?.ConnectionString;
-            new Mtf.Database.BaseRepository(ConnectionString).Execute("CreateTables");
+            new Mtf.Database.BaseRepository(ConnectionString).Execute(SetupScripts + "CreateTables");
             Migrate();
         }
 
@@ -110,13 +122,14 @@ namespace Database.Services
             {
                 if (!migrations.Any(migration => migration.Name == migrationToExecute))
                 {
+                    // The name of the migration (stored in the Migrations table) is the name of its script, without the subfolder.
                     if (migrationParams.TryGetValue(migrationToExecute, out var value))
                     {
-                        repository.Execute(migrationToExecute, value);
+                        repository.Execute(SetupScripts + migrationToExecute, value);
                     }
                     else
                     {
-                        repository.Execute(migrationToExecute);
+                        repository.Execute(SetupScripts + migrationToExecute);
                     }
                     migrationRepository.Insert(new Migration { Name = migrationToExecute });
                 }

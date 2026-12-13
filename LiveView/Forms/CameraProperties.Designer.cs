@@ -79,6 +79,13 @@
             openFileDialog = new System.Windows.Forms.OpenFileDialog();
             tpStreamUrl = new System.Windows.Forms.TabPage();
             pbStreamUrl = new System.Windows.Forms.PictureBox();
+            tpMotionRecording = new System.Windows.Forms.TabPage();
+            chkMotionRecording = new System.Windows.Forms.CheckBox();
+            lblMotionRecordingFolder = new System.Windows.Forms.Label();
+            tbMotionRecordingFolder = new System.Windows.Forms.TextBox();
+            btnBrowseMotionRecordingFolder = new System.Windows.Forms.Button();
+            lblMotionRecordingFolderInfo = new System.Windows.Forms.Label();
+            folderBrowserDialog = new System.Windows.Forms.FolderBrowserDialog();
             pMain.SuspendLayout();
             tabControl.SuspendLayout();
             tpGeneral.SuspendLayout();
@@ -88,6 +95,7 @@
             tpCustomCommands.SuspendLayout();
             contextMenuStrip.SuspendLayout();
             tpStreamUrl.SuspendLayout();
+            tpMotionRecording.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pbStreamUrl).BeginInit();
             SuspendLayout();
             // 
@@ -133,6 +141,7 @@
             tabControl.Controls.Add(tpGeneral);
             tabControl.Controls.Add(tpCustomCommands);
             tabControl.Controls.Add(tpStreamUrl);
+            tabControl.Controls.Add(tpMotionRecording);
             tabControl.Location = new System.Drawing.Point(3, 3);
             tabControl.Name = "tabControl";
             tabControl.SelectedIndex = 0;
@@ -618,6 +627,68 @@
             pbStreamUrl.TabIndex = 30;
             pbStreamUrl.TabStop = false;
             // 
+            // tpMotionRecording
+            // 
+            tpMotionRecording.Controls.Add(chkMotionRecording);
+            tpMotionRecording.Controls.Add(lblMotionRecordingFolder);
+            tpMotionRecording.Controls.Add(tbMotionRecordingFolder);
+            tpMotionRecording.Controls.Add(btnBrowseMotionRecordingFolder);
+            tpMotionRecording.Controls.Add(lblMotionRecordingFolderInfo);
+            tpMotionRecording.Location = new System.Drawing.Point(4, 24);
+            tpMotionRecording.Name = "tpMotionRecording";
+            tpMotionRecording.Padding = new System.Windows.Forms.Padding(3);
+            tpMotionRecording.Size = new System.Drawing.Size(890, 386);
+            tpMotionRecording.TabIndex = 3;
+            tpMotionRecording.Text = "Motion recording";
+            tpMotionRecording.UseVisualStyleBackColor = true;
+            // 
+            // chkMotionRecording
+            // 
+            chkMotionRecording.AutoSize = true;
+            chkMotionRecording.Location = new System.Drawing.Point(9, 15);
+            chkMotionRecording.Name = "chkMotionRecording";
+            chkMotionRecording.Size = new System.Drawing.Size(215, 19);
+            chkMotionRecording.TabIndex = 0;
+            chkMotionRecording.Text = "Record images when there is motion";
+            chkMotionRecording.UseVisualStyleBackColor = true;
+            chkMotionRecording.CheckedChanged += ChkMotionRecording_CheckedChanged;
+            // 
+            // lblMotionRecordingFolder
+            // 
+            lblMotionRecordingFolder.AutoSize = true;
+            lblMotionRecordingFolder.Location = new System.Drawing.Point(6, 48);
+            lblMotionRecordingFolder.Name = "lblMotionRecordingFolder";
+            lblMotionRecordingFolder.Size = new System.Drawing.Size(40, 15);
+            lblMotionRecordingFolder.TabIndex = 1;
+            lblMotionRecordingFolder.Text = "Folder";
+            // 
+            // tbMotionRecordingFolder
+            // 
+            tbMotionRecordingFolder.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            tbMotionRecordingFolder.Location = new System.Drawing.Point(9, 66);
+            tbMotionRecordingFolder.Name = "tbMotionRecordingFolder";
+            tbMotionRecordingFolder.Size = new System.Drawing.Size(840, 23);
+            tbMotionRecordingFolder.TabIndex = 2;
+            // 
+            // btnBrowseMotionRecordingFolder
+            // 
+            btnBrowseMotionRecordingFolder.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnBrowseMotionRecordingFolder.Location = new System.Drawing.Point(855, 65);
+            btnBrowseMotionRecordingFolder.Name = "btnBrowseMotionRecordingFolder";
+            btnBrowseMotionRecordingFolder.Size = new System.Drawing.Size(29, 25);
+            btnBrowseMotionRecordingFolder.TabIndex = 3;
+            btnBrowseMotionRecordingFolder.Text = "...";
+            btnBrowseMotionRecordingFolder.UseVisualStyleBackColor = true;
+            btnBrowseMotionRecordingFolder.Click += BtnBrowseMotionRecordingFolder_Click;
+            // 
+            // lblMotionRecordingFolderInfo
+            // 
+            lblMotionRecordingFolderInfo.AutoSize = true;
+            lblMotionRecordingFolderInfo.Location = new System.Drawing.Point(6, 96);
+            lblMotionRecordingFolderInfo.Name = "lblMotionRecordingFolderInfo";
+            lblMotionRecordingFolderInfo.Size = new System.Drawing.Size(0, 15);
+            lblMotionRecordingFolderInfo.TabIndex = 4;
+            // 
             // CameraProperties
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
@@ -640,6 +711,8 @@
             tpCustomCommands.PerformLayout();
             contextMenuStrip.ResumeLayout(false);
             tpStreamUrl.ResumeLayout(false);
+            tpMotionRecording.ResumeLayout(false);
+            tpMotionRecording.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)pbStreamUrl).EndInit();
             ResumeLayout(false);
         }
@@ -696,5 +769,12 @@
         private System.Windows.Forms.Label lblVideoSource;
         private System.Windows.Forms.TabPage tpStreamUrl;
         private System.Windows.Forms.PictureBox pbStreamUrl;
+        private System.Windows.Forms.TabPage tpMotionRecording;
+        private System.Windows.Forms.CheckBox chkMotionRecording;
+        private System.Windows.Forms.Label lblMotionRecordingFolder;
+        private System.Windows.Forms.TextBox tbMotionRecordingFolder;
+        private System.Windows.Forms.Button btnBrowseMotionRecordingFolder;
+        private System.Windows.Forms.Label lblMotionRecordingFolderInfo;
+        private System.Windows.Forms.FolderBrowserDialog folderBrowserDialog;
     }
 }

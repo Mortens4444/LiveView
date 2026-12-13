@@ -35,6 +35,8 @@ namespace LiveView.Forms
             tpGeneral = new System.Windows.Forms.TabPage();
             pMain = new System.Windows.Forms.Panel();
             cbAutoLoadedTemplate = new System.Windows.Forms.ComboBox();
+            cbCameraOpenedAfterLogin = new System.Windows.Forms.ComboBox();
+            lblCameraOpenedAfterLogin = new System.Windows.Forms.Label();
             lblAutoLoadedTemplate = new System.Windows.Forms.Label();
             chkOpenControlCenterWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkOpenMotionPopupWhenProgramStarts = new System.Windows.Forms.CheckBox();
@@ -157,6 +159,8 @@ namespace LiveView.Forms
             // 
             pMain.Controls.Add(cbAutoLoadedTemplate);
             pMain.Controls.Add(lblAutoLoadedTemplate);
+            pMain.Controls.Add(cbCameraOpenedAfterLogin);
+            pMain.Controls.Add(lblCameraOpenedAfterLogin);
             pMain.Controls.Add(chkOpenControlCenterWhenProgramStarts);
             pMain.Controls.Add(chkOpenMotionPopupWhenProgramStarts);
             pMain.Controls.Add(lblMinutes2);
@@ -190,6 +194,26 @@ namespace LiveView.Forms
             lblAutoLoadedTemplate.Size = new System.Drawing.Size(122, 15);
             lblAutoLoadedTemplate.TabIndex = 25;
             lblAutoLoadedTemplate.Text = "Auto loaded template";
+            // 
+            // cbCameraOpenedAfterLogin
+            // 
+            cbCameraOpenedAfterLogin.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            cbCameraOpenedAfterLogin.FormattingEnabled = true;
+            cbCameraOpenedAfterLogin.Location = new System.Drawing.Point(444, 163);
+            cbCameraOpenedAfterLogin.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            cbCameraOpenedAfterLogin.Name = "cbCameraOpenedAfterLogin";
+            cbCameraOpenedAfterLogin.Size = new System.Drawing.Size(193, 23);
+            cbCameraOpenedAfterLogin.TabIndex = 27;
+            // 
+            // lblCameraOpenedAfterLogin
+            // 
+            lblCameraOpenedAfterLogin.AutoSize = true;
+            lblCameraOpenedAfterLogin.Location = new System.Drawing.Point(6, 166);
+            lblCameraOpenedAfterLogin.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            lblCameraOpenedAfterLogin.Name = "lblCameraOpenedAfterLogin";
+            lblCameraOpenedAfterLogin.Size = new System.Drawing.Size(150, 15);
+            lblCameraOpenedAfterLogin.TabIndex = 28;
+            lblCameraOpenedAfterLogin.Text = "Camera opened after login";
             // 
             // chkOpenControlCenterWhenProgramStarts
             // 
@@ -1144,6 +1168,8 @@ After:
         private System.Windows.Forms.CheckBox chkOpenControlCenterWhenProgramStarts;
         private System.Windows.Forms.ComboBox cbAutoLoadedTemplate;
         private System.Windows.Forms.Label lblAutoLoadedTemplate;
+        private System.Windows.Forms.ComboBox cbCameraOpenedAfterLogin;
+        private System.Windows.Forms.Label lblCameraOpenedAfterLogin;
         private System.Windows.Forms.ComboBox cbWatchdogPort;
         private System.Windows.Forms.Label lblWatchdogPort;
     }

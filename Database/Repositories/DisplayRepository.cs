@@ -9,6 +9,6 @@ public sealed class DisplayRepository : BaseRepository<Display, int>, IDisplayRe
     public DisplayRepository() : base(Database.Services.DatabaseInitializer.ConnectionString) { }
     public Display GetFullscreenDisplay()
     {
-        return QuerySingleOrDefault("SelectFullscreenDisplay");
+        return QuerySingleOrDefault("Display.SelectFullscreenDisplay");
     }
 }

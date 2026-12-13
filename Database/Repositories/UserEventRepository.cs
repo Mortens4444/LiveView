@@ -10,6 +10,6 @@ public sealed class UserEventRepository : BaseRepository<UserEvent, int>, IUserE
 
     public UserEvent GetByName(string name)
     {
-        return QuerySingleOrDefault("SelectUserEventByName", new { Name = name });
+        return QuerySingleOrDefault("UserEvent.SelectUserEventByName", new { Name = name });
     }
 }

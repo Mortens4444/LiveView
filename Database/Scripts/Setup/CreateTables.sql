@@ -65,11 +65,24 @@ BEGIN
         MotionTriggerMinimumLength BIGINT NULL,
         Priority INT NULL,
         PermissionCamera INT NOT NULL DEFAULT 0,
+        MotionRecording BIT NOT NULL CONSTRAINT DF_Cameras_MotionRecording DEFAULT 0,
+        MotionRecordingFolder NVARCHAR(260) NULL,
         FOREIGN KEY (VideoServerId) REFERENCES VideoServers(Id) ON DELETE CASCADE,
         FOREIGN KEY (VideoSourceId) REFERENCES VideoSources(Id) ON DELETE SET NULL,
         FOREIGN KEY (PartnerCameraId) REFERENCES Cameras(Id) ON DELETE NO ACTION,
         FOREIGN KEY (CameraCredentialsId) REFERENCES Credentials(Id) ON DELETE CASCADE ON UPDATE NO ACTION
     );
+END;
+
+-- Databases created before the motion recording settings get the columns here (this script runs at every start).
+IF COL_LENGTH('Cameras', 'MotionRecording') IS NULL
+BEGIN
+    ALTER TABLE Cameras ADD MotionRecording BIT NOT NULL CONSTRAINT DF_Cameras_MotionRecording DEFAULT 0;
+END;
+
+IF COL_LENGTH('Cameras', 'MotionRecordingFolder') IS NULL
+BEGIN
+    ALTER TABLE Cameras ADD MotionRecordingFolder NVARCHAR(260) NULL;
 END;
 
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Grids]') AND type in (N'U'))

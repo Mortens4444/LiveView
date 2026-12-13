@@ -22,8 +22,7 @@ namespace LiveView.WebApi.Tests
             client = factory.CreateClient();
 
             Mtf.Database.BaseRepository.CommandTimeout = 600;
-            Mtf.Database.BaseRepository.DatabaseScriptsAssembly = typeof(CameraRepository).Assembly;
-            Mtf.Database.BaseRepository.DatabaseScriptsLocation = "Database.Scripts";
+            Database.Services.DatabaseInitializer.ConfigureScripts();
             Database.Services.DatabaseInitializer.ConnectionString = "Data Source=localhost\\SQLEXPRESS;Initial Catalog=LiveView;Integrated Security=True;Encrypt=True;";
         }
 

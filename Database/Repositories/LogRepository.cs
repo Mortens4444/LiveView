@@ -10,11 +10,11 @@ public sealed class LogRepository : BaseRepository<LogEntry, long>, ILogReposito
     public LogRepository() : base(Database.Services.DatabaseInitializer.ConnectionString) { }
     public ReadOnlyCollection<LogEntry> FilterLogs(LogEntryFilter logEntryFilter)
     {
-        return Query("SelectWhereLogEntry", logEntryFilter);
+        return Query("LogEntry.SelectWhereLogEntry", logEntryFilter);
     }
 
     public void DeleteAll()
     {
-        Execute("DeleteAllLogEntry");
+        Execute("LogEntry.DeleteAllLogEntry");
     }
 }

@@ -28,7 +28,6 @@ namespace CameraForms.Tests.Services.MotionRecording
             recorder = CreateRecorder(new MotionRecordingOptions
             {
                 Folder = folder,
-                CameraIds = new[] { 1 },
                 ImagesPerSecond = 2,
                 ImagesBeforeMotion = 2,
                 ImagesAfterMotion = 1,
@@ -111,6 +110,26 @@ namespace CameraForms.Tests.Services.MotionRecording
         public void CameraFolderNameIsAValidFolderName(string cameraName, int cameraId, string expected)
         {
             Assert.That(CameraMotionRecorder.GetFolderName(new Camera { Id = cameraId, CameraName = cameraName }), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TheFolderOfTheCameraIsUsedInsteadOfTheDefaultFolder()
+        {
+            var cameraFolder = Path.Combine(folder, "own");
+            var camera = new Camera { Id = 1, CameraName = "Kamera", MotionRecordingFolder = cameraFolder + "  " };
+            var ownRecorder = new CameraMotionRecorder(camera, new MotionRecordingOptions { Folder = folder }, motionMeter, NullLogger.Instance, () => now);
+
+            Assert.That(ownRecorder.RootFolder, Is.EqualTo(cameraFolder));
+            Assert.That(ownRecorder.CameraFolder, Is.EqualTo(Path.Combine(cameraFolder, "Kamera")));
+        }
+
+        [TestCase(null)]
+        [TestCase("  ")]
+        public void WithoutAFolderOfTheCameraTheDefaultFolderIsUsed(string cameraFolder)
+        {
+            var options = new MotionRecordingOptions { Folder = folder };
+
+            Assert.That(options.GetFolder(new Camera { MotionRecordingFolder = cameraFolder }), Is.EqualTo(folder));
         }
 
         private CameraMotionRecorder CreateRecorder(MotionRecordingOptions options)
