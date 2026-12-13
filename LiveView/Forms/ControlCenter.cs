@@ -25,7 +25,8 @@ namespace LiveView.Forms
 {
     public partial class ControlCenter : BaseDisplayView, IControlCenterView
     {
-        private readonly Camera camera;
+        /// <summary>Opened when the form is initialized (shown), then cleared so it is not opened again.</summary>
+        private Camera camera;
         private readonly VideoSourceDto videoSource;
         private readonly ILogger<ControlCenter> logger;
 
@@ -152,6 +153,7 @@ namespace LiveView.Forms
             presenter = Presenter as ControlCenterPresenter;
             presenter.Load();
             presenter.StartCameraApp(camera);
+            camera = null;
             presenter.StartCameraApp(videoSource);
         }
 
@@ -391,6 +393,13 @@ namespace LiveView.Forms
 
         public void StartCamera(Camera camera)
         {
+            if (presenter == null)
+            {
+                // Not shown yet (e.g. just reopened at login): Initialize opens the camera when the form is shown.
+                this.camera = camera;
+                return;
+            }
+
             presenter.StartCameraApp(camera);
         }
 
