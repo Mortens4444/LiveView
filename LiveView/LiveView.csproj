@@ -7183,7 +7183,8 @@
     <PackageReference Include="Mtf.Controls" Version="1.1.55" />
     <PackageReference Include="Mtf.Database" Version="6.1.2" />
     <PackageReference Include="Mtf.Extensions" Version="1.0.34" />
-    <PackageReference Include="Mtf.HardwareKey" Version="1.0.38" />
+    <!-- Brings the SuperPro client library (sx32w.dll) of both architectures (runtimes\win-x86, runtimes\win-x64). -->
+    <PackageReference Include="Mtf.HardwareKey" Version="1.0.39" />
     <PackageReference Include="Mtf.Joystick" Version="2.0.15" />
     <PackageReference Include="Mtf.MessageBoxes" Version="6.0.14" />
     <PackageReference Include="Mtf.Network" Version="2.0.23" />
@@ -7207,10 +7208,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="sx32w.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <Compile Remove="sx32w.dll" />
     <!-- Offered at the start when the certificate of the local SQL Server expired (see SqlServerCertificateRenewal). -->
     <None Update="Scripts\RenewSqlServerCertificate.ps1">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
