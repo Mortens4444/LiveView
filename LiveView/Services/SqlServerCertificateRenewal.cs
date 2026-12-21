@@ -35,6 +35,16 @@ namespace LiveView.Services
         public static string ScriptPath => Path.Combine(AppContext.BaseDirectory, "Scripts", "RenewSqlServerCertificate.ps1");
 
         /// <summary>
+        /// The 64-bit PowerShell on a 64-bit Windows. LiveView is a 32-bit process (ActiveX and Sunell SDK): "powershell.exe" would start the
+        /// 32-bit one, which sees the 32-bit view of the registry, without the keys of a 64-bit SQL Server. Sysnative is the real System32
+        /// for a 32-bit process.
+        /// </summary>
+        public static string PowerShellPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess ? "Sysnative" : "System32",
+            "WindowsPowerShell", "v1.0", "powershell.exe");
+
+        /// <summary>
         /// When <paramref name="exception"/> is a certificate error of a local SQL Server instance, asks the user whether to renew the certificate,
         /// and renews it. True when it was renewed: the connection can be tried again.
         /// </summary>
@@ -59,7 +69,7 @@ namespace LiveView.Services
 
             try
             {
-                var startInfo = new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{ScriptPath}\" -InstanceName \"{instanceName}\"")
+                var startInfo = new ProcessStartInfo(PowerShellPath, $"-NoProfile -ExecutionPolicy Bypass -File \"{ScriptPath}\" -InstanceName \"{instanceName}\"")
                 {
                     UseShellExecute = true,
                     Verb = "runas"
