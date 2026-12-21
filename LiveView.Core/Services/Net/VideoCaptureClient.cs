@@ -24,8 +24,7 @@ namespace LiveView.Core.Services.Net
                     return;
                 }
 
-                previousFrame = new byte[fullImageData.Length];
-                Array.Copy(fullImageData, previousFrame, fullImageData.Length);
+                previousFrame = (byte[])fullImageData.Clone();
 
                 base.OnFrameArrived(fullImageData);
             }
@@ -35,22 +34,12 @@ namespace LiveView.Core.Services.Net
             }
         }
 
+        /// <summary>
+        /// Compares with SIMD instructions instead of byte by byte: it runs on the receiving thread for every frame.
+        /// </summary>
         private bool IsSameAsPrevious(byte[] currentFrame)
         {
-            if (previousFrame.Length != currentFrame.Length)
-            {
-                return false;
-            }
-
-            for (int i = 0; i < currentFrame.Length; i++)
-            {
-                if (currentFrame[i] != previousFrame[i])
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return currentFrame.AsSpan().SequenceEqual(previousFrame);
         }
     }
 }

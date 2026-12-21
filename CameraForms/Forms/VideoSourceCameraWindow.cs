@@ -42,18 +42,39 @@ namespace CameraForms.Forms
         private readonly PermissionSetter permissionSetter;
 
         private readonly KBD300ASimulatorServer kBD300ASimulatorServer;
+
+        /// <summary>"No signal" is shown when no new frame arrived for this long (milliseconds).</summary>
         private readonly int frameTimeout = 1500;
+
+        /// <summary>How often the arrival of the frames is checked (milliseconds).</summary>
+        private const int FrameCheckInterval = 250;
+
         private readonly Rectangle rectangle;
         private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+
+        /// <summary>Taken once: it can be checked after the token source is disposed, too.</summary>
+        private readonly CancellationToken cancellationToken;
         private readonly VideoCaptureSourceCameraInfo videoCaptureSourceCameraInfo;
         private readonly Camera camera;
         private readonly GridCamera gridCamera;
         private readonly int reconnectTimeout;
         private readonly ICameraRegister cameraRegister;
 
-        private Image lastImage;
         private Timer frameTimer;
         private MyVideoCaptureClient videoCaptureClient;
+
+        /// <summary>The newest frame that the UI thread has not shown yet; a newer frame replaces (and disposes) it.</summary>
+        private Image pendingFrame;
+
+        /// <summary>1 while a call of <see cref="ShowPendingFrame"/> waits on the UI thread.</summary>
+        private int frameShowPosted;
+
+        /// <summary><see cref="Environment.TickCount64"/> of the last new frame and of the last frame of any kind (unchanged ones too).</summary>
+        private long lastNewFrameTicks;
+        private long lastAnyFrameTicks;
+
+        private int signalLost;
+        private int reconnecting;
         //private PermissionMonitor permissionMonitor;
         private FullScreenCameraMessageHandler fullScreenCameraMessageHandler;
 
@@ -134,6 +155,7 @@ namespace CameraForms.Forms
                 FormBorderStyle = FormBorderStyle.FixedSingle;
             }
 
+            cancellationToken = cancellationTokenSource.Token;
             SetupFrameLossHandler();
         }
 
@@ -174,25 +196,67 @@ namespace CameraForms.Forms
 
             SetupFullscreenPtz(cameraLaunchContext.UserId, cameraLaunchContext.ServerIp, cameraLaunchContext.VideoCaptureSource);
 
+            cancellationToken = cancellationTokenSource.Token;
             SetupFrameLossHandler();
 
             closeToolStripMenuItem.Text = Lng.Elem("Close");
             //closeToolStripMenuItem.Enabled = permissionManager.HasPermission(WindowManagementPermissions.Close);
         }
 
+        /// <summary>
+        /// The frames are not timed one by one (stopping and starting a timer for every frame on the UI thread): a timer
+        /// checks how long ago the last one arrived.
+        /// </summary>
         private void SetupFrameLossHandler()
         {
-            frameTimer = new Timer(frameTimeout);
-            frameTimer.Elapsed += (s, e) =>
+            frameTimer = new Timer(FrameCheckInterval)
             {
-                this.InvokeIfRequired(() =>
-                {
-                    mtfCamera.SetImage(Properties.Resources.nosignal, false);
-                });
-                frameTimer.Stop();
+                AutoReset = true
             };
+            frameTimer.Elapsed += FrameTimer_Elapsed;
+        }
 
-            frameTimer.AutoReset = false;
+        private void FrameTimer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
+        {
+            var now = Environment.TickCount64;
+            if (now - Interlocked.Read(ref lastNewFrameTicks) >= frameTimeout && Interlocked.Exchange(ref signalLost, 1) == 0)
+            {
+                PostToUi(() =>
+                {
+                    if (Volatile.Read(ref signalLost) == 1)
+                    {
+                        mtfCamera.SetImage(Properties.Resources.nosignal, false);
+                    }
+                });
+            }
+
+            // Unchanged frames show that the connection works: reconnecting would not bring new ones.
+            if (now - Interlocked.Read(ref lastAnyFrameTicks) >= reconnectTimeout && Interlocked.Exchange(ref reconnecting, 1) == 0)
+            {
+                ReconnectVideoCapture();
+            }
+        }
+
+        /// <summary>
+        /// Runs the action on the UI thread without waiting for it. Nothing happens once the window is closed.
+        /// </summary>
+        private bool PostToUi(Action action)
+        {
+            if (IsDisposed || !IsHandleCreated)
+            {
+                return false;
+            }
+
+            try
+            {
+                _ = BeginInvoke(action);
+                return true;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is ObjectDisposedException)
+            {
+                // The window was closed meanwhile.
+                return false;
+            }
         }
 
         private void SetupFullscreenPtz(int userId, string serverIp, string videoCaptureSource)
@@ -272,73 +336,105 @@ namespace CameraForms.Forms
                     catch (Exception ex)
                     {
                         DebugErrorBox.Show(ex);
+                        WaitBeforeRetry();
                     }
                 }
-                while (agent == null);
+                while (agent == null && !cancellationToken.IsCancellationRequested);
 
                 if (agent == null)
                 {
                     return;
                 }
 
-                while (!cancellationTokenSource.Token.IsCancellationRequested)
+                // The token is cancelled only when the window closes: a reconnect after a lost connection runs this loop again.
+                while (!cancellationToken.IsCancellationRequested)
                 {
+                    var client = new MyVideoCaptureClient(agent.ServerIp, videoSource.Port);
+                    client.FrameUnchanged += VideoCaptureClient_FrameUnchanged;
+                    client.FrameArrived += VideoCaptureClient_FrameArrived;
                     try
                     {
-                        videoCaptureClient = new MyVideoCaptureClient(agent.ServerIp, videoSource.Port);
-                        videoCaptureClient.FrameUnchanged += VideoCaptureClient_FrameUnchanged;
-                        videoCaptureClient.FrameArrived += VideoCaptureClient_FrameArrived;
-                        videoCaptureClient.Start();
-                        cancellationTokenSource.Cancel();
+                        client.Start();
                     }
                     catch (Exception ex)
                     {
+                        UnsubscribeAndStop(client);
                         DebugErrorBox.Show(ex);
-                        Thread.Sleep(reconnectTimeout);
+                        WaitBeforeRetry();
+                        continue;
                     }
-                }
 
-                this.InvokeIfRequired(() =>
-                {
-                    frameTimer = new Timer(frameTimeout);
-                    frameTimer.Elapsed += (s, e) =>
+                    if (cancellationToken.IsCancellationRequested)
                     {
-                        this.InvokeIfRequired(() =>
-                        {
-                            mtfCamera.SetImage(Properties.Resources.nosignal, false);
+                        UnsubscribeAndStop(client);
+                        return;
+                    }
 
-                            //client?.Send($"{NetworkCommand.AgentDisconnected}|{videoCaptureSourceCameraInfo.ServerIp}|{videoCaptureSourceCameraInfo.VideoSourceName}", true);
-                            Thread.Sleep(200);
-                            ReconnectVideoCapture();
-                        });
-                        frameTimer.Stop();
-                    };
-                    frameTimer.AutoReset = false;
-                });
+                    videoCaptureClient = client;
+                    var now = Environment.TickCount64;
+                    Interlocked.Exchange(ref lastNewFrameTicks, now);
+                    Interlocked.Exchange(ref lastAnyFrameTicks, now);
+                    Volatile.Write(ref reconnecting, 0);
+                    frameTimer.Start();
+                    return;
+                }
             });
         }
 
         private void VideoCaptureClient_FrameUnchanged(object sender, EventArgs e)
         {
+            Interlocked.Exchange(ref lastAnyFrameTicks, Environment.TickCount64);
             frameUnchanged = true;
         }
 
         /// <summary>
-        /// Can only be called after the Agents table has been cleared.
+        /// Called when no frame arrived for the reconnect timeout: opens a new connection to the agent.
         /// </summary>
         private void ReconnectVideoCapture()
         {
             Task.Run(() =>
             {
-                if (videoCaptureClient != null)
+                frameTimer.Stop();
+                var client = Interlocked.Exchange(ref videoCaptureClient, null);
+                if (client != null)
                 {
-                    videoCaptureClient.FrameUnchanged -= VideoCaptureClient_FrameUnchanged;
-                    videoCaptureClient.FrameArrived -= VideoCaptureClient_FrameArrived;
-                    videoCaptureClient.Stop();
-                    videoCaptureClient = null;
+                    UnsubscribeAndStop(client);
                 }
-                StartVideoCaptureImageReceiver();
+
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    StartVideoCaptureImageReceiver();
+                }
             });
+        }
+
+        /// <summary>
+        /// Waits the reconnect timeout, or less when the window closes.
+        /// </summary>
+        private void WaitBeforeRetry()
+        {
+            try
+            {
+                _ = cancellationToken.WaitHandle.WaitOne(reconnectTimeout);
+            }
+            catch (ObjectDisposedException)
+            {
+                // The window is disposed: the loop ends on the cancelled token.
+            }
+        }
+
+        private void UnsubscribeAndStop(MyVideoCaptureClient client)
+        {
+            client.FrameUnchanged -= VideoCaptureClient_FrameUnchanged;
+            client.FrameArrived -= VideoCaptureClient_FrameArrived;
+            try
+            {
+                client.Stop();
+            }
+            catch (Exception ex)
+            {
+                DebugErrorBox.Show(ex);
+            }
         }
 
         private void VideoSourceCameraWindow_Load(object sender, EventArgs e)
@@ -374,29 +470,59 @@ namespace CameraForms.Forms
             StartVideoCaptureImageReceiver();
         }
 
+        /// <summary>
+        /// Runs on the receiving thread, which does not wait for the UI: it leaves the frame for the UI thread and goes on
+        /// receiving. When the UI is slower than the frames, it shows the newest one and the frames between are dropped,
+        /// so the picture does not lag behind more and more.
+        /// </summary>
         private void VideoCaptureClient_FrameArrived(object sender, FrameArrivedEventArgs e)
         {
+            var now = Environment.TickCount64;
+            Interlocked.Exchange(ref lastNewFrameTicks, now);
+            Interlocked.Exchange(ref lastAnyFrameTicks, now);
             frameUnchanged = false;
-            this.InvokeIfRequired(() =>
+
+            Interlocked.Exchange(ref pendingFrame, e.Frame)?.Dispose();
+            if (Interlocked.Exchange(ref frameShowPosted, 1) == 0 && !PostToUi(ShowPendingFrame))
             {
-                try
+                Volatile.Write(ref frameShowPosted, 0);
+                Interlocked.Exchange(ref pendingFrame, null)?.Dispose();
+            }
+        }
+
+        private void ShowPendingFrame()
+        {
+            // Cleared first: a frame arriving from now on posts a new call.
+            Volatile.Write(ref frameShowPosted, 0);
+            var frame = Interlocked.Exchange(ref pendingFrame, null);
+            if (frame == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (IsDisposed || mtfCamera.IsDisposed)
                 {
-                    frameTimer.Stop();
-                    lastImage?.Dispose();
-                    mtfCamera.SetImage(e.Frame, true);
-                    lastImage = e.Frame;
-                    frameTimer.Start();
+                    frame.Dispose();
+                    return;
                 }
-                catch (InvalidOperationException)
+
+                Volatile.Write(ref signalLost, 0);
+
+                // The decoded frame belongs to this window, so it is shown without a copy; SetImage disposes the previous one.
+                mtfCamera.SetImage(frame, false);
+            }
+            catch (Exception ex)
+            {
+                // A frame the picture box shows already is disposed by the next SetImage.
+                if (!ReferenceEquals(mtfCamera.Image, frame))
                 {
-                    mtfCamera.SetImage(Properties.Resources.nosignal, false);
+                    frame.Dispose();
                 }
-                catch (Exception ex)
-                {
-                    mtfCamera.SetImage(Properties.Resources.nosignal, false);
-                    DebugErrorBox.Show(ex);
-                }
-            });
+                mtfCamera.SetImage(Properties.Resources.nosignal, false);
+                DebugErrorBox.Show(ex);
+            }
         }
 
         private void CloseToolStripMenuItem_Click(object sender, EventArgs e)
@@ -408,8 +534,22 @@ namespace CameraForms.Forms
         {
             fullScreenCameraMessageHandler?.ExitVideoSource();
             kBD300ASimulatorServer?.Stop();
+            try
+            {
+                cancellationTokenSource.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
             frameTimer?.Stop();
-            videoCaptureClient?.Stop();
+            var client = Interlocked.Exchange(ref videoCaptureClient, null);
+            if (client != null)
+            {
+                UnsubscribeAndStop(client);
+            }
+
+            Interlocked.Exchange(ref pendingFrame, null)?.Dispose();
         }
 
         private void VideoSourceCameraWindow_FormClosing(object sender, FormClosingEventArgs e)

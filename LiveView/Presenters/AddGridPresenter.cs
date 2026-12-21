@@ -38,7 +38,6 @@ namespace LiveView.Presenters
 
         private GridType gridType = GridType.OneWay;
         private IAddGridView view;
-        private Image lastImage = null;
         private Size displaySize;
         private Size menuSize;
         private Size defaultWindowSize;
@@ -559,10 +558,8 @@ namespace LiveView.Presenters
         {
             try
             {
-                lastImage?.Dispose();
-                view.MtfCamera.SetImage(e.Frame, true);
-                lastImage = e.Frame;
-
+                // The decoded frame is not used elsewhere: shown without a copy, SetImage disposes the previous one.
+                view.MtfCamera.SetImage(e.Frame, false);
             }
             catch (InvalidOperationException)
             {
