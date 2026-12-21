@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+  <!--
+    LiveView.Recorder: the Windows service that records the motion of the cameras and serves their streams to the camera windows.
+    Its exe is left out of the harvested LiveViewFiles.wxs ("Harvest files.bat" removes it with "Exclude service from harvest.ps1"),
+    because the service must be installed by the component of its exe. It runs as the virtual account NT SERVICE\LiveViewRecorder; LiveView gives that account
+    a login in a local SQL Server (Database\Scripts\Setup\CreateRecorderLogin.sql).
+  -->
+  <Fragment>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="PROGRAMDATA_COMPANY" Name="$(var.Company)">
+        <Directory Id="PROGRAMDATA_LIVEVIEW" Name="LiveView">
+          <Directory Id="PROGRAMDATA_LOGS" Name="Logs" />
+          <Directory Id="PROGRAMDATA_RECORDER" Name="Recorder" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="RecorderServiceComponents">
+      <Component Id="cmpLiveViewRecorderService" Directory="INSTALLFOLDER" Guid="{B6A3BD64-DAC8-40CC-9545-1376CE8E6E57}">
+        <File Id="filLiveViewRecorderExe" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Recorder.exe" />
+        <ServiceInstall Id="svcLiveViewRecorder"
+                        Name="LiveViewRecorder"
+                        DisplayName="LiveView Recorder"
+                        Description="Records the motion of the cameras and serves their streams to the LiveView camera windows."
+                        Type="ownProcess"
+                        Start="auto"
+                        ErrorControl="normal"
+                        Account="NT SERVICE\LiveViewRecorder"
+                        Vital="yes">
+          <!-- Started again after a crash (e.g. the database was not reachable at a bad moment). -->
+          <util:ServiceConfig FirstFailureActionType="restart"
+                              SecondFailureActionType="restart"
+                              ThirdFailureActionType="restart"
+                              RestartServiceDelayInSeconds="60"
+                              ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <ServiceControl Id="svcctlLiveViewRecorder" Name="LiveViewRecorder" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+        <!-- The camera windows of other computers reach the streams here (Recorder.Port of LiveView.Recorder.dll.config). -->
+        <fw:FirewallException Id="fwLiveViewRecorder" Name="LiveView Recorder" Port="4445" Protocol="tcp" Scope="any" Profile="all" IgnoreFailure="yes" />
+      </Component>
+
+      <!-- The service and LiveView write the logs and the registration of the recorder here, whoever created the folder first. -->
+      <Component Id="cmpProgramDataLogs" Directory="PROGRAMDATA_LOGS" Guid="{7C381363-E355-436E-A3C1-28A297F760AC}">
+        <CreateFolder>
+          <util:PermissionEx User="Users" GenericAll="yes" />
+        </CreateFolder>
+      </Component>
+      <Component Id="cmpProgramDataRecorder" Directory="PROGRAMDATA_RECORDER" Guid="{BD2380AD-3553-487C-9BF1-502CE5D58551}">
+        <CreateFolder>
+          <util:PermissionEx User="Users" GenericRead="yes" GenericExecute="yes" />
+          <util:PermissionEx User="NT SERVICE\LiveViewRecorder" GenericAll="yes" />
+          <util:PermissionEx User="Administrators" GenericAll="yes" />
+          <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+        </CreateFolder>
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

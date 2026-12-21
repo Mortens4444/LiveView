@@ -7203,6 +7203,8 @@
     <ProjectReference Include="..\Database\Database.csproj" />
     <ProjectReference Include="..\LiveView.Agent\LiveView.Agent.csproj" />
     <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
+    <!-- Not used by LiveView: its output (the recorder service) is put next to LiveView, so the installer finds it. -->
+    <ProjectReference Include="..\LiveView.Recorder\LiveView.Recorder.csproj" />
     <ProjectReference Include="..\Sequence\Sequence.csproj" />
   </ItemGroup>
 

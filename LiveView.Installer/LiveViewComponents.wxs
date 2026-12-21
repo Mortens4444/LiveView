@@ -3,6 +3,7 @@
     <ComponentGroup Id="LiveViewComponents">
       <ComponentGroupRef Id="LiveViewFiles"/>
       <ComponentGroupRef Id="LiveViewShortcutGroup"/>
+      <ComponentGroupRef Id="RecorderServiceComponents"/>
     </ComponentGroup>
   </Fragment>
 </Wix>
