@@ -76,11 +76,12 @@ namespace LiveView.Forms
 
             Translator.Translate(this);
 
-            var defaultFolder = MotionRecordingOptions.FromConfig().Folder;
-            lblMotionRecordingFolderInfo.Text = String.IsNullOrWhiteSpace(defaultFolder)
-                ? Lng.Elem("Every camera gets its own subfolder. Without a folder the camera is not recorded (there is no MotionRecording.Folder in the config).")
-                : $"{Lng.Elem("Every camera gets its own subfolder. When the folder is empty, the images are saved to")} {defaultFolder}";
+            defaultMotionRecordingFolder = MotionRecordingOptions.FromConfig().Folder;
+            tbMotionRecordingFolder.TextChanged += (sender, e) => UpdateMotionRecordingFolderInfo();
+            tbCameraName.TextChanged += (sender, e) => UpdateMotionRecordingFolderInfo();
         }
+
+        private readonly string defaultMotionRecordingFolder;
 
         [RequirePermission(CameraManagementPermissions.Update)]
         private void BtnSave_Click(object sender, EventArgs e)
@@ -110,6 +111,24 @@ namespace LiveView.Forms
         {
             tbMotionRecordingFolder.Enabled = chkMotionRecording.Checked;
             btnBrowseMotionRecordingFolder.Enabled = chkMotionRecording.Checked;
+            UpdateMotionRecordingFolderInfo();
+        }
+
+        /// <summary>
+        /// Shows where the images go: every camera gets its own subfolder (named after the camera) under the folder, with a folder per day,
+        /// so a folder that already ends with the camera's name gets it once more.
+        /// </summary>
+        private void UpdateMotionRecordingFolderInfo()
+        {
+            var folder = String.IsNullOrWhiteSpace(tbMotionRecordingFolder.Text) ? defaultMotionRecordingFolder : tbMotionRecordingFolder.Text.Trim();
+            if (String.IsNullOrWhiteSpace(folder))
+            {
+                lblMotionRecordingFolderInfo.Text = Lng.Elem("Without a folder the camera is not recorded (there is no MotionRecording.Folder in the config).");
+                return;
+            }
+
+            var cameraFolder = CameraMotionRecorder.GetFolderName(new Camera { Id = Camera?.Id ?? 0, CameraName = tbCameraName.Text });
+            lblMotionRecordingFolderInfo.Text = $"{Lng.Elem("The images are saved to")} {Path.Combine(folder, cameraFolder, MotionRecordingRetention.DayFolderFormat)}";
         }
 
         private void BtnBrowseMotionRecordingFolder_Click(object sender, EventArgs e)
