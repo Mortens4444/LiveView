@@ -1,7 +1,10 @@
 ﻿using Database.Interfaces;
+using Database.Models;
 using Database.Services;
+using LiveView.Recording.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mtf.MessageBoxes.Exceptions;
 using Mtf.Permissions.Services;
 using System;
 using System.Diagnostics;
@@ -19,13 +22,6 @@ namespace LiveView.Core.Services.Logging
         public static void RegisterLogServices(ServiceCollection services)
         {
             FileLog = CreateFileLog();
-            Register(services);
-        }
-
-        /// <summary>Always writes the log to a file in <paramref name="fileLogFolder"/> too (e.g. a service, whose log must be found without LiveView).</summary>
-        public static void RegisterLogServices(ServiceCollection services, string fileLogFolder)
-        {
-            FileLog = new FileLoggerProvider(fileLogFolder, Process.GetCurrentProcess().ProcessName);
             Register(services);
         }
 
@@ -55,12 +51,28 @@ namespace LiveView.Core.Services.Logging
 
             try
             {
-                return new FileLoggerProvider(FileLoggerProvider.DefaultFolder, Process.GetCurrentProcess().ProcessName);
+                return new FileLoggerProvider(DefaultFileLogFolder, Process.GetCurrentProcess().ProcessName, GetLogEntryMessage, exception => exception.GetDetails());
             }
             catch (Exception ex) when (ex is ArgumentException || ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
                 return null;
             }
+        }
+
+        /// <summary>%LOCALAPPDATA%\Sziltech\LiveView\Logs: the user running LiveView can always write it.</summary>
+        public static string DefaultFileLogFolder => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sziltech", "LiveView", "Logs");
+
+        /// <summary>The LiveView log calls pass a LogEntry as the state (see LogRepositoryLogger); null for any other state.</summary>
+        public static string GetLogEntryMessage(object state)
+        {
+            if (!(state is LogEntry logEntry))
+            {
+                return null;
+            }
+
+            return logEntry.OperationId.HasValue
+                ? $"(operation {logEntry.OperationId}) {logEntry.OtherInformation}"
+                : logEntry.OtherInformation;
         }
     }
 }

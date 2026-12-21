@@ -1,13 +1,14 @@
-﻿using Database.Interfaces;
+﻿using Database.Enums;
+using Database.Interfaces;
 using Database.Models;
 using Database.Repositories;
+using Database.Repositories.InMemory;
 using Database.Services;
+using LiveView.Recording;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Net.Security;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,65 +16,75 @@ using System.Threading.Tasks;
 namespace LiveView.Core.Services.MotionRecording
 {
     /// <summary>
-    /// Finds the running recorder service (in the Recorders table, or in the registration file of this computer) and tells the camera windows
-    /// how to watch a camera through it. When no recorder runs, the windows connect to the cameras as before.
+    /// Finds the recorder service and tells the camera windows how to watch a camera through it. The recorder is the one of the RecorderUrl general option
+    /// (a recorder on another computer, e.g. on Linux), or, when that is empty, the one of this computer (its registration file).
+    /// Only the cameras of the recorder's settings (recorder.json) are watched through it; every other camera is watched directly, as without a recorder.
     /// </summary>
     public sealed class RecorderLocator
     {
-        /// <summary>A recorder whose last sign of life is older than this is not running (it refreshes it every 30 seconds).</summary>
+        /// <summary>A recorder of this computer whose registration is older than this is not running (it writes the file every 30 seconds).</summary>
         public static readonly TimeSpan AliveWindow = TimeSpan.FromSeconds(90);
 
         private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(10);
-        private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(5);
 
-        private static readonly Lazy<RecorderLocator> DefaultLocator = new Lazy<RecorderLocator>(() =>
-            new RecorderLocator(DatabaseInitializer.IsInMemoryStorage ? (Func<IRecorderRepository>)null : () => new RecorderRepository()));
+        /// <summary>A camera window waits this long for the camera list of the recorder before it connects to the camera directly.</summary>
+        private static readonly TimeSpan CameraListTimeout = TimeSpan.FromSeconds(2);
 
-        private readonly Func<IRecorderRepository> repositoryFactory;
+        private static readonly Lazy<RecorderLocator> DefaultLocator = new Lazy<RecorderLocator>(() => new RecorderLocator(ReadRecorderUrlOption));
+
+        private readonly Func<string> recorderUrlProvider;
         private readonly string registrationFile;
         private readonly object sync = new object();
-        private RecorderEndpoint cached;
-        private DateTime cachedAt = DateTime.MinValue;
+        private RecorderEndpoint cachedEndpoint;
+        private DateTime endpointCachedAt = DateTime.MinValue;
+        private HashSet<int> cachedCameraIds;
+        private DateTime cameraIdsCachedAt = DateTime.MinValue;
 
-        /// <param name="repositoryFactory">Null: only the registration file is read (no database).</param>
-        public RecorderLocator(Func<IRecorderRepository> repositoryFactory, string registrationFile = null)
+        /// <param name="recorderUrlProvider">The connection URL of a recorder on another computer, or empty; null: only the recorder of this computer.</param>
+        /// <param name="registrationFile">The registration file of the recorder of this computer; null: <see cref="RecorderRegistrationFile.DefaultPath"/>.</param>
+        public RecorderLocator(Func<string> recorderUrlProvider, string registrationFile = null)
         {
-            this.repositoryFactory = repositoryFactory;
-            this.registrationFile = registrationFile ?? RecorderRegistration.FilePath;
+            this.recorderUrlProvider = recorderUrlProvider;
+            this.registrationFile = registrationFile ?? RecorderRegistrationFile.DefaultPath;
         }
 
-        /// <summary>
-        /// The locator of this process: the Recorders table of the database, or, in in-memory mode, the registration file of this computer.
-        /// Call it after the storage was chosen (DatabaseInitializer).
-        /// </summary>
+        /// <summary>The locator of this process. Call it after the storage was chosen (DatabaseInitializer): the RecorderUrl option is read from there.</summary>
         public static RecorderLocator Default => DefaultLocator.Value;
 
-        /// <summary>The running recorder, or null. The newest one when several are registered.</summary>
+        /// <summary>The recorder to use, or null when none is set and none runs on this computer.</summary>
         public RecorderEndpoint Find()
         {
             lock (sync)
             {
-                if (DateTime.UtcNow - cachedAt < CacheDuration)
+                if (DateTime.UtcNow - endpointCachedAt < CacheDuration)
                 {
-                    return cached;
+                    return cachedEndpoint;
                 }
 
-                cached = ForThisComputer(FindNow());
-                cachedAt = DateTime.UtcNow;
-                return cached;
+                cachedEndpoint = FindNow();
+                endpointCachedAt = DateTime.UtcNow;
+                return cachedEndpoint;
             }
         }
 
-        /// <summary>How to watch <paramref name="camera"/> through the recorder; null when no recorder runs or it cannot serve the camera.</summary>
+        /// <summary>
+        /// How to watch <paramref name="camera"/> through the recorder; null when there is no recorder, or the recorder does not serve this camera
+        /// (it is not in its recorder.json, or the recorder does not answer): then the window connects to the camera itself.
+        /// </summary>
         public RecorderStreamSource GetStreamSource(Camera camera)
         {
-            if (camera == null || !CameraStreamReader.IsMjpegStream(camera))
+            if (camera == null || !CameraStreamReader.IsMjpegStream(camera.StreamUrl))
             {
                 return null;
             }
 
             var endpoint = Find();
-            return endpoint == null ? null : new RecorderStreamSource
+            if (endpoint == null || !GetCameraIds(endpoint).Contains(camera.Id))
+            {
+                return null;
+            }
+
+            return new RecorderStreamSource
             {
                 Url = $"{endpoint.BaseUrl}camera/{camera.Id}",
                 Username = CameraStreamServer.UserName,
@@ -83,43 +94,18 @@ namespace LiveView.Core.Services.MotionRecording
             };
         }
 
-        /// <summary>Asks the recorder to read the cameras and the settings again (e.g. after a camera was saved). Does not wait for it.</summary>
-        public void RequestReload()
-        {
-            var endpoint = Find();
-            if (endpoint == null)
-            {
-                return;
-            }
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    using (var client = CreateHttpClient(endpoint))
-                    using (var response = await client.PostAsync($"{endpoint.BaseUrl}reload", new ByteArrayContent(Array.Empty<byte>())).ConfigureAwait(false))
-                    {
-                    }
-                }
-                catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException)
-                {
-                    // The recorder checks the cameras by itself every 30 seconds too.
-                }
-            });
-        }
-
-        /// <summary>The state of the recorder, or null when it does not run or does not answer.</summary>
+        /// <summary>The state of the recorder, or null when there is none or it does not answer.</summary>
         public async Task<RecorderStatus> GetStatusAsync(CancellationToken cancellationToken = default)
         {
             var endpoint = Find();
-            if (endpoint == null)
-            {
-                return null;
-            }
+            return endpoint == null ? null : await GetStatusAsync(endpoint, RecorderHttpClient.DefaultTimeout, cancellationToken).ConfigureAwait(false);
+        }
 
+        private static async Task<RecorderStatus> GetStatusAsync(RecorderEndpoint endpoint, TimeSpan timeout, CancellationToken cancellationToken)
+        {
             try
             {
-                using (var client = CreateHttpClient(endpoint))
+                using (var client = RecorderHttpClient.Create(endpoint, timeout))
                 {
                     var json = await client.GetStringAsync($"{endpoint.BaseUrl}status", cancellationToken).ConfigureAwait(false);
                     return JsonSerializer.Deserialize<RecorderStatus>(json);
@@ -131,38 +117,45 @@ namespace LiveView.Core.Services.MotionRecording
             }
         }
 
-        /// <summary>An HTTP client that accepts only the certificate of the recorder and authenticates with its access key.</summary>
-        public static HttpClient CreateHttpClient(RecorderEndpoint endpoint)
+        /// <summary>The cameras the recorder serves (cached for a while); empty when it does not answer.</summary>
+        private HashSet<int> GetCameraIds(RecorderEndpoint endpoint)
         {
-            if (endpoint == null)
+            lock (sync)
             {
-                throw new ArgumentNullException(nameof(endpoint));
+                if (cachedCameraIds != null && DateTime.UtcNow - cameraIdsCachedAt < CacheDuration)
+                {
+                    return cachedCameraIds;
+                }
             }
 
-            var handler = new SocketsHttpHandler
+            // Not on the thread of the caller (a window): the HTTP client continues on the thread pool.
+            var status = Task.Run(() => GetStatusAsync(endpoint, CameraListTimeout, CancellationToken.None)).GetAwaiter().GetResult();
+            var ids = new HashSet<int>(status?.Cameras.Select(item => item.Id) ?? Enumerable.Empty<int>());
+            lock (sync)
             {
-                SslOptions = new SslClientAuthenticationOptions
-                {
-                    // Every connection shows the certificate again: a resumed session would skip the pinning.
-                    AllowTlsResume = false,
-                    RemoteCertificateValidationCallback = (sender, certificate, chain, errors) =>
-                        certificate != null && String.Equals(CameraStreamServer.GetCertificateHash(certificate), endpoint.CertificateHash, StringComparison.OrdinalIgnoreCase)
-                }
-            };
-            var client = new HttpClient(handler, true) { Timeout = RequestTimeout };
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic",
-                Convert.ToBase64String(Encoding.UTF8.GetBytes($"{CameraStreamServer.UserName}:{endpoint.AccessKey}")));
-            return client;
+                cachedCameraIds = ids;
+                cameraIdsCachedAt = DateTime.UtcNow;
+            }
+
+            return ids;
         }
 
-        /// <summary>A recorder on this computer is reached through localhost: no name resolution, no network adapter in between.</summary>
-        private static RecorderEndpoint ForThisComputer(RecorderEndpoint endpoint)
+        private RecorderEndpoint FindNow()
         {
-            if (endpoint == null || !String.Equals(endpoint.MachineName, Environment.MachineName, StringComparison.OrdinalIgnoreCase))
+            var url = recorderUrlProvider?.Invoke();
+            if (!String.IsNullOrWhiteSpace(url))
             {
-                return endpoint;
+                // A wrong URL is not guessed around: the windows connect to the cameras directly.
+                return RecorderEndpoint.TryParseConnectionUrl(url, out var configured) ? configured : null;
             }
 
+            var local = RecorderRegistrationFile.Read(registrationFile);
+            return local != null && DateTime.UtcNow - local.LastSeenUtc < AliveWindow ? ForThisComputer(local) : null;
+        }
+
+        /// <summary>The recorder of this computer is reached through localhost: no name resolution, no network adapter in between.</summary>
+        private static RecorderEndpoint ForThisComputer(RecorderEndpoint endpoint)
+        {
             return new RecorderEndpoint
             {
                 MachineName = endpoint.MachineName,
@@ -174,31 +167,18 @@ namespace LiveView.Core.Services.MotionRecording
             };
         }
 
-        private RecorderEndpoint FindNow()
+        private static string ReadRecorderUrlOption()
         {
-            var now = DateTime.UtcNow;
-            if (repositoryFactory != null)
+            try
             {
-                try
-                {
-                    var newest = repositoryFactory().SelectAll()
-                        .Select(RecorderRegistration.FromRow)
-                        .Where(endpoint => now - endpoint.LastSeenUtc < AliveWindow)
-                        .OrderByDescending(endpoint => endpoint.LastSeenUtc)
-                        .FirstOrDefault();
-                    if (newest != null)
-                    {
-                        return newest;
-                    }
-                }
-                catch (Exception ex) when (!(ex is OutOfMemoryException))
-                {
-                    // No database: the file is checked.
-                }
+                IGeneralOptionsRepository repository = DatabaseInitializer.IsInMemoryStorage ? new InMemoryGeneralOptionsRepository() : new GeneralOptionsRepository();
+                return repository.Get(Setting.RecorderUrl, String.Empty);
             }
-
-            var fromFile = RecorderRegistration.ReadFile(registrationFile);
-            return fromFile != null && now - fromFile.LastSeenUtc < AliveWindow ? fromFile : null;
+            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            {
+                // No database: the recorder of this computer.
+                return String.Empty;
+            }
         }
     }
 

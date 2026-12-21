@@ -1,17 +1,8 @@
-﻿using Database.Interfaces;
-using Database.Models;
-using Database.Repositories;
-using Database.Services;
-using LiveView.Core.Services.Logging;
-using LiveView.Core.Services.MotionRecording;
-using Microsoft.Extensions.DependencyInjection;
+﻿using LiveView.Recording;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Mtf.Permissions.Services;
 using System;
-using System.Configuration;
 using System.IO;
-using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,31 +10,28 @@ using System.Threading.Tasks;
 namespace LiveView.Recorder
 {
     /// <summary>
-    /// The work of the service: connects to the database (or reads the cameras of a LiveView running without one), starts the
-    /// <see cref="CameraStreamServer"/> and the <see cref="MotionRecordingService"/>, publishes its address (<see cref="RecorderRegistration"/>)
-    /// every 30 seconds, and reloads the cameras and the settings when LiveView asks for it (POST /reload), when its config file changes,
-    /// and every 30 seconds (a camera changed elsewhere, e.g. through the web API). Nothing needs a restart.
+    /// The work of the service: reads its settings (recorder.json), starts the <see cref="CameraStreamServer"/> and the <see cref="MotionRecordingService"/>,
+    /// writes its registration file (LiveView finds it there) every 30 seconds, and applies the settings again when the file changes
+    /// (or when a client asks for it with POST /reload). Nothing needs a restart, except a change of the port.
     /// </summary>
     internal sealed class RecorderWorker : BackgroundService
     {
-        public const string PortKey = "Recorder.Port";
-        public const string PublicAddressKey = "Recorder.PublicAddress";
-        public const string InMemoryStorageFileKey = "Recorder.InMemoryStorageFile";
-        public const int DefaultPort = 4445;
-
         private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(30);
-        private static readonly TimeSpan DatabaseRetryInterval = TimeSpan.FromSeconds(30);
 
-        private readonly ILogger<RecorderWorker> hostLogger;
+        /// <summary>The file is read this long after its last change: an editor may save it in several steps.</summary>
+        private static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(500);
+
+        private readonly ILogger<RecorderWorker> logger;
+        private readonly RecorderPaths paths;
         private readonly SemaphoreSlim reloadSignal = new SemaphoreSlim(0);
+        private string lastSettingsError;
+        private string lastRegistrationError;
 
-        public RecorderWorker(ILogger<RecorderWorker> hostLogger)
+        public RecorderWorker(ILogger<RecorderWorker> logger, RecorderPaths paths)
         {
-            this.hostLogger = hostLogger ?? throw new ArgumentNullException(nameof(hostLogger));
+            this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            this.paths = paths ?? throw new ArgumentNullException(nameof(paths));
         }
-
-        /// <summary>%ProgramData%\Sziltech\LiveView\Logs: the log of the service can be found without LiveView.</summary>
-        public static string LogFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Sziltech", "LiveView", "Logs");
 
         public override void Dispose()
         {
@@ -63,140 +51,155 @@ namespace LiveView.Recorder
             }
             catch (Exception ex)
             {
-                hostLogger.LogCritical(ex, "LiveView.Recorder stopped because of an error.");
+                logger.LogCritical(ex, "LiveView.Recorder stopped because of an error.");
                 throw;
             }
         }
 
         private async Task RunAsync(CancellationToken stoppingToken)
         {
-            var inMemoryFile = await InitializeStorageAsync(stoppingToken).ConfigureAwait(false);
-            var inMemory = inMemoryFile != null;
-
-            var services = new ServiceCollection();
-            ServiceProviderFactoryHelper.RegisterRepositories(services);
-            services.AddSingleton<PermissionManager<User>>();
-            LogServiceProviderFactoryHelper.RegisterLogServices(services, LogFolder);
-            using (var provider = services.BuildServiceProvider())
+            logger.LogInformation($"LiveView.Recorder {typeof(RecorderWorker).Assembly.GetName().Version} started, settings: {paths.SettingsFile}.");
+            using (var settingsWatcher = Watch(paths.SettingsFile))
             {
-                var logger = provider.GetRequiredService<ILogger<RecorderWorker>>();
-                logger.LogInformation(inMemory
-                    ? $"LiveView.Recorder started without a database, with the cameras of {inMemoryFile}."
-                    : "LiveView.Recorder started.");
-
-                using (var identity = RecorderIdentity.LoadOrCreate(RecorderIdentity.DefaultFilePath, logger))
-                using (var server = new CameraStreamServer(identity.Certificate, identity.AccessKey, logger, IPAddress.Any, AppConfig.GetInt32(PortKey, DefaultPort)))
-                using (var recording = new MotionRecordingService(provider.GetRequiredService<ICameraRepository>(), options => new MtfMotionMeter(options), logger, ReadOptions, server))
-                using (var configWatcher = Watch(GetConfigFile()))
-                using (var camerasWatcher = inMemory ? Watch(inMemoryFile) : null)
+                var settings = await LoadFirstSettingsAsync(stoppingToken).ConfigureAwait(false);
+                using (var identity = RecorderIdentity.LoadOrCreate(paths.IdentityFile, logger))
+                using (var server = new CameraStreamServer(identity.Certificate, identity.AccessKey, logger, IPAddress.Any, settings.Port))
+                using (var recording = new MotionRecordingService(options => new SkiaMotionMeter(options), logger, server))
                 {
                     server.StatusProvider = recording.GetStatusJson;
                     server.ReloadRequested += (sender, e) => RequestReload();
                     server.Start();
-                    recording.Start();
+                    recording.Start(settings);
 
-                    var registration = new RecorderRegistration(inMemory ? null : () => provider.GetRequiredService<IRecorderRepository>(), logger);
                     var endpoint = new RecorderEndpoint
                     {
                         MachineName = Environment.MachineName,
-                        Address = GetPublicAddress(),
+                        Address = GetPublicAddress(settings),
                         Port = server.Port,
                         CertificateHash = server.CertificateHash,
                         AccessKey = identity.AccessKey
                     };
-                    logger.LogInformation($"The camera windows reach the recorder at {endpoint.BaseUrl}.");
+                    logger.LogInformation($"The camera windows reach the recorder at {endpoint.BaseUrl}. LiveView on another computer needs the ConnectionUrl of {paths.RegistrationFile}.");
 
                     while (!stoppingToken.IsCancellationRequested)
                     {
-                        registration.Publish(endpoint);
-                        _ = await reloadSignal.WaitAsync(HeartbeatInterval, stoppingToken).ConfigureAwait(false);
-                        DrainReloadSignal();
-                        try
+                        Publish(endpoint);
+                        if (!await reloadSignal.WaitAsync(HeartbeatInterval, stoppingToken).ConfigureAwait(false))
                         {
-                            if (inMemory)
-                            {
-                                DatabaseInitializer.ReloadInMemoryStorage();
-                            }
+                            continue;
+                        }
 
-                            _ = recording.Reload();
-                        }
-                        catch (Exception ex) when (!(ex is OperationCanceledException))
+                        await Task.Delay(SettleTime, stoppingToken).ConfigureAwait(false);
+                        DrainReloadSignal();
+                        var changed = TryLoadSettings();
+                        if (changed == null)
                         {
-                            // E.g. the database is not reachable for a while: the streams go on with the cameras they have.
-                            logger.LogError($"The cameras cannot be read again: {ex.GetBaseException().Message}");
+                            continue;
                         }
+
+                        if (changed.Port != settings.Port)
+                        {
+                            logger.LogWarning($"The port was changed to {changed.Port}: it takes effect when the service is restarted, until then it stays {server.Port}.");
+                        }
+
+                        var newAddress = GetPublicAddress(changed);
+                        if (newAddress != endpoint.Address)
+                        {
+                            endpoint.Address = newAddress;
+                            logger.LogInformation($"The camera windows reach the recorder at {endpoint.BaseUrl}.");
+                        }
+
+                        settings = changed;
+                        _ = recording.Apply(settings);
                     }
                 }
             }
         }
 
         /// <summary>
-        /// Connects to the database; returns null then. When it is not available and Recorder.InMemoryStorageFile names an existing file (the cameras of a
-        /// LiveView that runs without a database), that file is used and returned. Otherwise it waits for the database.
+        /// Waits for valid settings: a missing file is created with no cameras (to be filled in), an invalid one is read again when it changes.
         /// </summary>
-        private async Task<string> InitializeStorageAsync(CancellationToken stoppingToken)
+        private async Task<RecorderSettings> LoadFirstSettingsAsync(CancellationToken stoppingToken)
         {
-            string lastReason = null;
-            while (true)
+            if (!File.Exists(paths.SettingsFile))
             {
-                string reason;
                 try
                 {
-                    if (DatabaseInitializer.Initialize("LiveViewConnectionString"))
-                    {
-                        _ = new CameraRepository().SelectAll().Count();
-                        if (lastReason != null)
-                        {
-                            hostLogger.LogInformation("The database is available.");
-                        }
-                        return null;
-                    }
-
-                    reason = "the 'LiveViewConnectionString' connection string is not configured";
+                    new RecorderSettings().Save(paths.SettingsFile);
+                    SettingsFileAccess.Restrict(paths.SettingsFile);
+                    logger.LogWarning($"There was no settings file, an empty one was created: {paths.SettingsFile}. Add the cameras to it, the recorder reads it again when it is saved.");
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
                 {
-                    reason = ex.GetBaseException().Message;
+                    logger.LogError($"The settings file {paths.SettingsFile} does not exist and cannot be created: {ex.Message}");
                 }
+            }
 
-                var file = AppConfig.GetString(InMemoryStorageFileKey);
-                if (!String.IsNullOrWhiteSpace(file))
+            while (true)
+            {
+                var settings = TryLoadSettings();
+                if (settings != null)
                 {
-                    file = Environment.ExpandEnvironmentVariables(file.Trim());
-                    if (File.Exists(file))
-                    {
-                        hostLogger.LogWarning($"The database is not available ({reason}), the cameras are read from {file}.");
-                        DatabaseInitializer.UseInMemoryStorage(file, true);
-                        return file;
-                    }
+                    return settings;
                 }
 
-                if (reason != lastReason)
-                {
-                    hostLogger.LogError($"The database is not available ({reason}). It is tried again every {DatabaseRetryInterval.TotalSeconds:0} seconds.");
-                    lastReason = reason;
-                }
-
-                await Task.Delay(DatabaseRetryInterval, stoppingToken).ConfigureAwait(false);
+                // Read again when the file changes, or every 30 seconds.
+                _ = await reloadSignal.WaitAsync(HeartbeatInterval, stoppingToken).ConfigureAwait(false);
+                await Task.Delay(SettleTime, stoppingToken).ConfigureAwait(false);
+                DrainReloadSignal();
             }
         }
 
-        /// <summary>The config is read again at every reload, so a changed setting needs no restart.</summary>
-        private static MotionRecordingOptions ReadOptions()
+        /// <summary>Null when the file cannot be read or is not valid; the error is logged once until it changes.</summary>
+        private RecorderSettings TryLoadSettings()
         {
-            ConfigurationManager.RefreshSection("appSettings");
-            return MotionRecordingOptions.FromConfig();
+            try
+            {
+                var settings = RecorderSettings.Load(paths.SettingsFile);
+                if (lastSettingsError != null)
+                {
+                    logger.LogInformation($"The settings file is valid again: {paths.SettingsFile}.");
+                }
+
+                lastSettingsError = null;
+                logger.LogInformation($"Settings: {settings}.");
+                return settings;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                if (lastSettingsError != ex.Message)
+                {
+                    lastSettingsError = ex.Message;
+                    logger.LogError($"The settings cannot be used, the recorder goes on with the previous ones (if it has any): {ex.Message}");
+                }
+
+                return null;
+            }
         }
 
-        private static string GetPublicAddress()
+        /// <summary>The registration file of this computer: LiveView finds the recorder through it.</summary>
+        private void Publish(RecorderEndpoint endpoint)
         {
-            var address = AppConfig.GetString(PublicAddressKey);
-            return String.IsNullOrWhiteSpace(address) ? Dns.GetHostName() : address.Trim();
+            endpoint.LastSeenUtc = DateTime.UtcNow;
+            try
+            {
+                RecorderRegistrationFile.Write(endpoint, paths.RegistrationFile);
+                lastRegistrationError = null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Logged once, not every 30 seconds.
+                if (lastRegistrationError != ex.Message)
+                {
+                    lastRegistrationError = ex.Message;
+                    logger.LogError($"The recorder cannot write its registration file {paths.RegistrationFile}: {ex.Message}");
+                }
+            }
         }
 
-        private static string GetConfigFile()
+        private static string GetPublicAddress(RecorderSettings settings)
         {
-            return typeof(RecorderWorker).Assembly.Location + ".config";
+            return String.IsNullOrWhiteSpace(settings.PublicAddress) ? Dns.GetHostName() : settings.PublicAddress.Trim();
         }
 
         private void RequestReload()
@@ -211,24 +214,28 @@ namespace LiveView.Recorder
             }
         }
 
-        /// <summary>A change of the file asks for a reload. Null when the folder does not exist.</summary>
+        /// <summary>A change of the file asks for a reload. Null when the folder does not exist (then it is read every 30 seconds).</summary>
         private FileSystemWatcher Watch(string path)
         {
-            var folder = Path.GetDirectoryName(path);
-            if (String.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+            var folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            try
             {
+                Directory.CreateDirectory(folder);
+                var watcher = new FileSystemWatcher(folder, Path.GetFileName(path))
+                {
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName
+                };
+                watcher.Changed += (sender, e) => RequestReload();
+                watcher.Created += (sender, e) => RequestReload();
+                watcher.Renamed += (sender, e) => RequestReload();
+                watcher.EnableRaisingEvents = true;
+                return watcher;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
+            {
+                logger.LogWarning($"The settings file cannot be watched ({ex.Message}), changes are noticed when the service is restarted.");
                 return null;
             }
-
-            var watcher = new FileSystemWatcher(folder, Path.GetFileName(path))
-            {
-                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName
-            };
-            watcher.Changed += (sender, e) => RequestReload();
-            watcher.Created += (sender, e) => RequestReload();
-            watcher.Renamed += (sender, e) => RequestReload();
-            watcher.EnableRaisingEvents = true;
-            return watcher;
         }
     }
 }

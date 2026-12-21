@@ -31,11 +31,6 @@ public sealed class InMemoryAgentRepository : InMemoryRepository<Agent, int>, IA
     }
 }
 
-/// <summary>Not persisted: without a database the recorder service publishes itself in a file (see RecorderRegistration).</summary>
-public sealed class InMemoryRecorderRepository : InMemoryRepository<Recorder, int>, IRecorderRepository
-{
-}
-
 public sealed class InMemoryVideoSourceRepository : InMemoryRepository<VideoSource, int>, IVideoSourceRepository
 {
     public Tuple<string, string> SelectVideoSourceInfo(long? videoSourceId)

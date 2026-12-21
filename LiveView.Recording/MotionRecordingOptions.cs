@@ -1,0 +1,77 @@
+﻿using System;
+using System.Globalization;
+using System.IO;
+
+namespace LiveView.Recording
+{
+    /// <summary>
+    /// The motion recording settings common to the cameras (the "MotionRecording" part of recorder.json).
+    /// A camera image is compared to the previous one: when the changed area is bigger than <see cref="MinimumChangedPercent"/>,
+    /// it is motion and the images are saved.
+    /// </summary>
+    public sealed class MotionRecordingOptions
+    {
+        /// <summary>The images of a camera without an own folder go to Folder\camera name\yyyy-MM-dd\, see <see cref="GetCameraFolder"/>.</summary>
+        public string Folder { get; set; } = String.Empty;
+
+        /// <summary>Days whose images are kept (today included), older day folders are deleted.</summary>
+        public int RetentionDays { get; set; } = 3;
+
+        /// <summary>How many images are compared (and saved during motion) per second. The other frames of the stream are skipped.</summary>
+        public double ImagesPerSecond { get; set; } = 2;
+
+        /// <summary>How many images before the motion are saved too.</summary>
+        public int ImagesBeforeMotion { get; set; } = 10;
+
+        /// <summary>How many images are still saved after the last image with motion.</summary>
+        public int ImagesAfterMotion { get; set; } = 20;
+
+        /// <summary>A pixel is changed when its brightness (0-255) differs more than this from the previous image (sensor noise is below it).</summary>
+        public int NoiseThreshold { get; set; } = 25;
+
+        /// <summary>When true, a change of the whole picture's brightness (automatic exposure, a light switched on) is not motion.</summary>
+        public bool CompensateBrightness { get; set; } = true;
+
+        /// <summary>The image has motion when more than this percent of its pixels changed.</summary>
+        public double MinimumChangedPercent { get; set; } = 1.5;
+
+        /// <summary>
+        /// The folder of the day folders of <paramref name="camera"/>: its own <see cref="RecorderCamera.Folder"/>, or Folder\camera name.
+        /// Empty when neither is set: the camera cannot be recorded.
+        /// </summary>
+        public string GetCameraFolder(RecorderCamera camera)
+        {
+            if (camera == null)
+            {
+                throw new ArgumentNullException(nameof(camera));
+            }
+
+            if (!String.IsNullOrWhiteSpace(camera.Folder))
+            {
+                return camera.Folder.Trim();
+            }
+
+            return String.IsNullOrWhiteSpace(Folder) ? String.Empty : Path.Combine(Folder.Trim(), camera.FolderName);
+        }
+
+        /// <summary>Values out of their range are replaced with the nearest valid value.</summary>
+        public MotionRecordingOptions Normalize()
+        {
+            Folder = Folder?.Trim() ?? String.Empty;
+            RetentionDays = Math.Max(1, RetentionDays);
+            ImagesPerSecond = Double.IsNaN(ImagesPerSecond) ? 2 : Math.Max(0.1, Math.Min(30, ImagesPerSecond));
+            ImagesBeforeMotion = Math.Max(0, ImagesBeforeMotion);
+            ImagesAfterMotion = Math.Max(0, ImagesAfterMotion);
+            NoiseThreshold = Math.Max(1, Math.Min(255, NoiseThreshold));
+            MinimumChangedPercent = Double.IsNaN(MinimumChangedPercent) ? 1.5 : Math.Max(0, Math.Min(100, MinimumChangedPercent));
+            return this;
+        }
+
+        public override string ToString()
+        {
+            return $"default folder: {(String.IsNullOrWhiteSpace(Folder) ? "none" : Folder)}, retention: {RetentionDays} days, {ImagesPerSecond.ToString(CultureInfo.InvariantCulture)} images/s, " +
+                $"{ImagesBeforeMotion} images before and {ImagesAfterMotion} after motion, noise threshold: {NoiseThreshold}, brightness compensation: {CompensateBrightness}, " +
+                $"motion above {MinimumChangedPercent.ToString(CultureInfo.InvariantCulture)}% changed";
+        }
+    }
+}

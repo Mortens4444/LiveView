@@ -1,0 +1,3 @@
+# The Linux files of the recorder keep LF line endings in a Windows working copy too: a shell script or unit file with CRLF does not work.
+LiveView.Recorder/Linux/*.sh text eol=lf
+LiveView.Recorder/Linux/*.service text eol=lf

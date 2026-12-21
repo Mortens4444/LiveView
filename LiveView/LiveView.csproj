@@ -7198,7 +7198,7 @@
     <ProjectReference Include="..\Database\Database.csproj" />
     <ProjectReference Include="..\LiveView.Agent\LiveView.Agent.csproj" />
     <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
-    <!-- Not used by LiveView, only built before it: the recorder service (64-bit) is copied next to LiveView (CopyRecorderService), so the installer finds it. -->
+    <!-- Not used by LiveView, only built before it: the recorder service is copied next to LiveView (CopyRecorderService), so the installer finds it. -->
     <ProjectReference Include="..\LiveView.Recorder\LiveView.Recorder.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Sequence\Sequence.csproj" />
   </ItemGroup>
@@ -7232,10 +7232,16 @@
     </EmbeddedResource>
   </ItemGroup>
 
-  <!-- Only in the build of a target framework: the outer build of TargetFrameworks has no TargetFramework and no TargetDir. -->
+  <!--
+    Only in the build of a target framework: the outer build of TargetFrameworks has no TargetFramework and no TargetDir.
+    The recorder is not Windows specific (net11.0); the native libraries of the other platforms are not copied (the Linux daemon is published separately).
+  -->
   <Target Name="CopyRecorderService" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+    <PropertyGroup>
+      <RecorderOutput>$(MSBuildThisFileDirectory)..\LiveView.Recorder\bin\$(Configuration)\net11.0\</RecorderOutput>
+    </PropertyGroup>
     <ItemGroup>
-      <RecorderServiceFile Include="$(MSBuildThisFileDirectory)..\LiveView.Recorder\bin\$(Configuration)\$(TargetFramework)\**\*" />
+      <RecorderServiceFile Include="$(RecorderOutput)**\*" Exclude="$(RecorderOutput)runtimes\linux*\**;$(RecorderOutput)runtimes\osx*\**;$(RecorderOutput)runtimes\maccatalyst*\**;$(RecorderOutput)runtimes\tizen*\**" />
     </ItemGroup>
     <Copy SourceFiles="@(RecorderServiceFile)" DestinationFiles="@(RecorderServiceFile->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>

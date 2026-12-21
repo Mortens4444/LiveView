@@ -5,6 +5,7 @@ using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
+using LiveView.Recording;
 using Microsoft.Extensions.Logging;
 using Mtf.Database;
 using Mtf.Extensions;
@@ -136,6 +137,7 @@ namespace LiveView.Presenters
 
             view.CbKBD300ACOMPort.SelectedItem = generalOptionsRepository.Get(Setting.KBD300ACOMPort, String.Empty);
             view.CbWatchdogPort.SelectedItem = generalOptionsRepository.Get(Setting.WatchdogPort, String.Empty);
+            view.TbRecorderUrl.Text = generalOptionsRepository.Get(Setting.RecorderUrl, String.Empty);
             var inMemoryStorage = Database.Services.DatabaseInitializer.IsInMemoryStorage;
             var databaseRepository = new Mtf.Database.BaseRepository(Database.Services.DatabaseInitializer.ConnectionString);
             var usage = inMemoryStorage ? -1 : databaseRepository.GetDatabaseUsagePercentageWithLimit();
@@ -280,6 +282,14 @@ namespace LiveView.Presenters
 
         public void SaveSettings()
         {
+            var recorderUrl = view.TbRecorderUrl.Text.Trim();
+            if (recorderUrl.Length > 0 && !RecorderEndpoint.TryParseConnectionUrl(recorderUrl, out _))
+            {
+                ShowError("The recorder connection URL is not valid. Copy the ConnectionUrl line of the registration.json of the recorder service: https://liveview:key@address:port/?sha256=hash");
+                return;
+            }
+
+            generalOptionsRepository.Set(Setting.RecorderUrl, recorderUrl);
             if (view.CbAutoLoadedTemplate.SelectedItem is Template template)
             {
                 generalOptionsRepository.Set(Setting.AutoLoadedTemplate, template.TemplateName);

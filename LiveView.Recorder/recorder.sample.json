@@ -1,0 +1,43 @@
+﻿// The settings of LiveView.Recorder. The service reads this file again when it is saved, nothing needs a restart (except Port).
+// Windows: %ProgramData%\Sziltech\LiveView\Recorder\recorder.json, Linux: /etc/liveview-recorder/recorder.json.
+// It holds the camera passwords: only the service and the administrators may read it.
+{
+  // The HTTPS port the LiveView camera windows (of every computer) use.
+  "Port": 4445,
+  // The address the camera windows of other computers use; empty: the computer name.
+  "PublicAddress": "",
+  // The folder of the log files; empty: %ProgramData%\Sziltech\LiveView\Logs (Windows), /var/log/liveview-recorder (Linux).
+  "LogFolder": "",
+  "MotionRecording": {
+    // The images of a camera without its own Folder go to Folder\camera name\yyyy-MM-dd\HH-mm-ss.fff.jpg.
+    "Folder": "D:\\Video",
+    // Days whose images are kept (today included).
+    "RetentionDays": 3,
+    // How many images are compared (and saved during motion) per second.
+    "ImagesPerSecond": 2,
+    // How many images before and after the motion are saved too.
+    "ImagesBeforeMotion": 10,
+    "ImagesAfterMotion": 20,
+    // The image has motion when more than this percent of its pixels changed.
+    "MinimumChangedPercent": 1.5,
+    // A pixel changed when its brightness (0-255) differs more than this (sensor noise is below it).
+    "NoiseThreshold": 25,
+    // A change of the whole picture's brightness (exposure, a light switched on) is not motion.
+    "CompensateBrightness": true
+  },
+  "Cameras": [
+    {
+      // The id of the camera in LiveView: its camera windows watch it through the recorder.
+      "Id": 1,
+      "Name": "Front door",
+      // HTTP(S) MJPEG stream.
+      "Url": "http://192.168.0.10/videostream.cgi",
+      "UserName": "admin",
+      "Password": "",
+      // false: not recorded, only served to the camera windows while they watch it.
+      "Record": true,
+      // The images go to Folder\yyyy-MM-dd\; empty: MotionRecording.Folder\camera name\yyyy-MM-dd\.
+      "Folder": ""
+    }
+  ]
+}

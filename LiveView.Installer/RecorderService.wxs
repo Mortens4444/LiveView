@@ -3,10 +3,11 @@
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
      xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
   <!--
-    LiveView.Recorder: the Windows service that records the motion of the cameras and serves their streams to the camera windows.
+    LiveView.Recorder: the Windows service that records the motion of the cameras of its settings file and serves their streams to the camera windows.
     Its exe is left out of the harvested LiveViewFiles.wxs ("Harvest files.bat" removes it with "Exclude service from harvest.ps1"),
-    because the service must be installed by the component of its exe. It runs as the virtual account NT SERVICE\LiveViewRecorder; LiveView gives that account
-    a login in a local SQL Server (Database\Scripts\Setup\CreateRecorderLogin.sql).
+    because the service must be installed by the component of its exe. It runs as the virtual account NT SERVICE\LiveViewRecorder and needs no database.
+    Its settings: %ProgramData%\Sziltech\LiveView\Recorderecorder.json, created at its first start, readable only by the service and the administrators
+    (it holds the camera passwords). The images go to the folders of recorder.json: the account needs write access there.
   -->
   <Fragment>
     <StandardDirectory Id="CommonAppDataFolder">
@@ -30,7 +31,7 @@
                         ErrorControl="normal"
                         Account="NT SERVICE\LiveViewRecorder"
                         Vital="yes">
-          <!-- Started again after a crash (e.g. the database was not reachable at a bad moment). -->
+          <!-- Started again after a crash. -->
           <util:ServiceConfig FirstFailureActionType="restart"
                               SecondFailureActionType="restart"
                               ThirdFailureActionType="restart"
@@ -38,16 +39,17 @@
                               ResetPeriodInDays="1" />
         </ServiceInstall>
         <ServiceControl Id="svcctlLiveViewRecorder" Name="LiveViewRecorder" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
-        <!-- The camera windows of other computers reach the streams here (Recorder.Port of LiveView.Recorder.dll.config). -->
+        <!-- The camera windows of other computers reach the streams here (Port of recorder.json). -->
         <fw:FirewallException Id="fwLiveViewRecorder" Name="LiveView Recorder" Port="4445" Protocol="tcp" Scope="any" Profile="all" IgnoreFailure="yes" />
       </Component>
 
-      <!-- The service and LiveView write the logs and the registration of the recorder here, whoever created the folder first. -->
+      <!-- The service and LiveView write the logs here, whoever created the folder first. -->
       <Component Id="cmpProgramDataLogs" Directory="PROGRAMDATA_LOGS" Guid="{7C381363-E355-436E-A3C1-28A297F760AC}">
         <CreateFolder>
           <util:PermissionEx User="Users" GenericAll="yes" />
         </CreateFolder>
       </Component>
+      <!-- recorder.json (restricted by the service when it creates it) and registration.json (readable by LiveView: how it reaches the recorder). -->
       <Component Id="cmpProgramDataRecorder" Directory="PROGRAMDATA_RECORDER" Guid="{BD2380AD-3553-487C-9BF1-502CE5D58551}">
         <CreateFolder>
           <util:PermissionEx User="Users" GenericRead="yes" GenericExecute="yes" />

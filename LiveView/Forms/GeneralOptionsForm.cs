@@ -92,10 +92,44 @@ namespace LiveView.Forms
         public GeneralOptionsForm(IServiceProvider serviceProvider) : base(serviceProvider, typeof(GeneralOptionsPresenter))
         {
             InitializeComponent();
+            AddRecorderTab();
 
             permissionManager.ApplyPermissionsOnControls(this);
 
             Translator.Translate(this);
+        }
+
+        public TextBox TbRecorderUrl { get; private set; }
+
+        /// <summary>
+        /// The recorder service on another computer (e.g. on Linux): its connection URL, from the ConnectionUrl of its registration.json.
+        /// Empty: the recorder of this computer, when one runs.
+        /// </summary>
+        private void AddRecorderTab()
+        {
+            var tpRecorder = new TabPage { Name = "tpRecorder", Text = "Recorder", UseVisualStyleBackColor = true, Padding = new Padding(3) };
+            var lblRecorderUrl = new Label { Name = "lblRecorderUrl", Text = "Recorder service on another computer (connection URL)", AutoSize = true, Location = new System.Drawing.Point(6, 15) };
+            TbRecorderUrl = new TextBox
+            {
+                Name = "tbRecorderUrl",
+                Location = new System.Drawing.Point(9, 36),
+                Size = new System.Drawing.Size(tabControl.ClientSize.Width - 30, 23),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            var lblRecorderUrlInfo = new Label
+            {
+                Name = "lblRecorderUrlInfo",
+                Text = "Empty: the recorder service of this computer is used, when it runs. For a recorder on another computer copy the ConnectionUrl line of its registration.json " +
+                    "(https://liveview:key@address:port/?sha256=hash). Which cameras it records, and where, is set in its recorder.json.",
+                AutoSize = false,
+                Location = new System.Drawing.Point(6, 68),
+                Size = new System.Drawing.Size(tabControl.ClientSize.Width - 24, 80),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            tpRecorder.Controls.Add(lblRecorderUrl);
+            tpRecorder.Controls.Add(TbRecorderUrl);
+            tpRecorder.Controls.Add(lblRecorderUrlInfo);
+            tabControl.Controls.Add(tpRecorder);
         }
 
         [RequirePermission(DatabaseServerManagementPermissions.Update)]

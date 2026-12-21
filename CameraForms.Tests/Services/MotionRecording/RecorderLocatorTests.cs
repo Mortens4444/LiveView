@@ -1,12 +1,17 @@
 ﻿using LiveView.Core.Services.MotionRecording;
+using LiveView.Recording;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using System;
 using System.IO;
+using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 
 namespace CameraForms.Tests.Services.MotionRecording
 {
     [TestFixture]
+    [NonParallelizable]
     public class RecorderLocatorTests
     {
         private string file;
@@ -28,16 +33,9 @@ namespace CameraForms.Tests.Services.MotionRecording
         }
 
         [Test]
-        public void ARecorderOfThisComputerPublishedInTheFileIsFoundThroughLocalhost()
+        public void TheRecorderOfThisComputerIsFoundThroughLocalhost()
         {
-            new RecorderRegistration(null, NullLogger.Instance, file).Publish(new RecorderEndpoint
-            {
-                MachineName = Environment.MachineName,
-                Address = "recorder.example",
-                Port = 4445,
-                CertificateHash = "ABCDEF",
-                AccessKey = "secret"
-            });
+            Register(DateTime.UtcNow);
 
             var found = new RecorderLocator(null, file).Find();
 
@@ -48,22 +46,34 @@ namespace CameraForms.Tests.Services.MotionRecording
         }
 
         [Test]
-        public void ARecorderOfAnotherComputerIsReachedAtItsAddress()
+        public void ARecorderThatStoppedWritingItsRegistrationIsNotRunning()
         {
-            new RecorderRegistration(null, NullLogger.Instance, file).Publish(new RecorderEndpoint
-            {
-                MachineName = "OTHER-COMPUTER",
-                Address = "recorder.example",
-                Port = 4445,
-                CertificateHash = "ABCDEF",
-                AccessKey = "secret"
-            });
+            Register(DateTime.UtcNow - RecorderLocator.AliveWindow - TimeSpan.FromSeconds(1));
 
-            Assert.That(new RecorderLocator(null, file).Find().BaseUrl, Is.EqualTo("https://recorder.example:4445/"));
+            Assert.That(new RecorderLocator(null, file).Find(), Is.Null);
         }
 
         [Test]
-        public void WithoutARegistrationThereIsNoRecorderAndNoStreamSource()
+        public void TheConfiguredRecorderOfAnotherComputerIsUsedInsteadOfTheLocalOne()
+        {
+            Register(DateTime.UtcNow);
+
+            var found = new RecorderLocator(() => "https://liveview:key@nas.example:4446/?sha256=0123", file).Find();
+
+            Assert.That(found.BaseUrl, Is.EqualTo("https://nas.example:4446/"));
+            Assert.That(found.AccessKey, Is.EqualTo("key"));
+        }
+
+        [Test]
+        public void AnInvalidConfiguredUrlMeansNoRecorder()
+        {
+            Register(DateTime.UtcNow);
+
+            Assert.That(new RecorderLocator(() => "https://nas.example:4446/", file).Find(), Is.Null);
+        }
+
+        [Test]
+        public void WithoutARecorderThereIsNoStreamSource()
         {
             var locator = new RecorderLocator(null, file);
 
@@ -72,25 +82,60 @@ namespace CameraForms.Tests.Services.MotionRecording
         }
 
         [Test]
-        public void TheStreamOfAnMjpegCameraComesFromTheRecorderOthersDoNot()
+        public void OnlyTheCamerasOfTheRecorderSettingsAreWatchedThroughIt()
         {
-            new RecorderRegistration(null, NullLogger.Instance, file).Publish(new RecorderEndpoint
+            using (var certificate = CreateServerCertificate())
+            using (var server = new CameraStreamServer(certificate, "secret", NullLogger.Instance, IPAddress.Loopback))
             {
-                MachineName = "OTHER-COMPUTER",
+                server.StatusProvider = () => "{\"MachineName\":\"PC\",\"Cameras\":[{\"Id\":7}]}";
+                server.Start();
+                var url = new RecorderEndpoint { Address = "127.0.0.1", Port = server.Port, AccessKey = "secret", CertificateHash = server.CertificateHash }.ToConnectionUrl();
+                var locator = new RecorderLocator(() => url, file);
+
+                var source = locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = "http://192.0.2.1/video.cgi" });
+
+                Assert.That(source, Is.Not.Null);
+                Assert.That(source.Url, Is.EqualTo($"https://127.0.0.1:{server.Port}/camera/7"));
+                Assert.That(source.Username, Is.EqualTo(CameraStreamServer.UserName));
+                Assert.That(source.Password, Is.EqualTo("secret"));
+                Assert.That(source.CertificateHash, Is.EqualTo(server.CertificateHash));
+                Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 8, StreamUrl = "http://192.0.2.1/video.cgi" }), Is.Null, "not in recorder.json");
+                Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = "rtsp://192.0.2.1/stream" }), Is.Null, "not an MJPEG stream");
+            }
+        }
+
+        [Test]
+        public void ARecorderThatDoesNotAnswerServesNoCamera()
+        {
+            // Nothing listens on the discard port of the loopback address.
+            var locator = new RecorderLocator(() => "https://liveview:secret@127.0.0.1:9/?sha256=AB", file);
+
+            Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = "http://192.0.2.1/video.cgi" }), Is.Null);
+        }
+
+        private void Register(DateTime lastSeenUtc)
+        {
+            RecorderRegistrationFile.Write(new RecorderEndpoint
+            {
+                MachineName = Environment.MachineName,
                 Address = "recorder.example",
                 Port = 4445,
                 CertificateHash = "ABCDEF",
-                AccessKey = "secret"
-            });
-            var locator = new RecorderLocator(null, file);
+                AccessKey = "secret",
+                LastSeenUtc = lastSeenUtc
+            }, file);
+        }
 
-            var source = locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = "http://192.0.2.1/video.cgi" });
-
-            Assert.That(source.Url, Is.EqualTo("https://recorder.example:4445/camera/7"));
-            Assert.That(source.Username, Is.EqualTo(CameraStreamServer.UserName));
-            Assert.That(source.Password, Is.EqualTo("secret"));
-            Assert.That(source.CertificateHash, Is.EqualTo("ABCDEF"));
-            Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 8, StreamUrl = "rtsp://192.0.2.1/stream" }), Is.Null, "not an MJPEG stream");
+        private static X509Certificate2 CreateServerCertificate()
+        {
+            using (var rsa = RSA.Create(2048))
+            {
+                var request = new CertificateRequest("CN=localhost", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+                using (var created = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)))
+                {
+                    return X509CertificateLoader.LoadPkcs12(created.Export(X509ContentType.Pfx), null, X509KeyStorageFlags.UserKeySet);
+                }
+            }
         }
     }
 }

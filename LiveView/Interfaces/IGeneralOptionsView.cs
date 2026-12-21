@@ -80,5 +80,7 @@ namespace LiveView.Interfaces
         SaveFileDialog SaveFileDialog { get; }
 
         ComboBox CbWatchdogPort { get; }
+
+        TextBox TbRecorderUrl { get; }
     }
 }

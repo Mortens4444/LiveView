@@ -5,7 +5,6 @@ using Database.Services.PasswordHashers;
 using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
-using LiveView.Core.Services.MotionRecording;
 using LiveView.Models.Dependencies;
 using LiveView.Services;
 using Microsoft.Extensions.Logging;
@@ -56,14 +55,9 @@ namespace LiveView.Presenters
             view.Camera.StreamId = (int)view.NudStreamId.Value;
             view.Camera.FullscreenMode = (CameraMode)Enum.Parse(typeof(CameraMode), view.CbFullscreenMode.SelectedItem.ToString());
             view.Camera.VideoSourceId = (view.CbVideoSources.SelectedItem as VideoSource)?.Id;
-            view.Camera.MotionRecording = view.ChkMotionRecording.Checked;
-            view.Camera.MotionRecordingFolder = String.IsNullOrWhiteSpace(view.TbMotionRecordingFolder.Text) ? null : view.TbMotionRecordingFolder.Text.Trim();
 
             cameraRepository.Update(view.Camera);
             logger.LogInfo(CameraManagementPermissions.Update, "Camera '{0}' properties has been changed.", view.Camera.CameraName);
-
-            // The recorder service reads the cameras (stream, credentials, recording settings) again now, not only at its next check.
-            RecorderLocator.Default.RequestReload();
         }
 
         public override void Load()
@@ -98,8 +92,6 @@ namespace LiveView.Presenters
             view.TbCameraPassword.Password = CameraPasswordCryptor.PasswordDecrypt(view.Camera.EncryptedPassword);
             view.TbStreamUrl.Text = view.Camera.StreamUrl;
             view.NudStreamId.Value = view.Camera.StreamId ?? 0;
-            view.ChkMotionRecording.Checked = view.Camera.MotionRecording;
-            view.TbMotionRecordingFolder.Text = view.Camera.MotionRecordingFolder ?? String.Empty;
 
             view.CbFullscreenMode.SelectedIndexChanged += (object sender, EventArgs e) =>
             {

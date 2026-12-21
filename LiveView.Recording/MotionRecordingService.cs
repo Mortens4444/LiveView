@@ -1,0 +1,371 @@
+﻿using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace LiveView.Recording
+{
+    /// <summary>
+    /// The work of the recorder service, for the cameras of its settings (<see cref="RecorderSettings"/>):
+    /// <list type="bullet">
+    /// <item>records the motion of the cameras with <see cref="RecorderCamera.Record"/>, continuously;</item>
+    /// <item>serves the stream of every camera to the camera windows through the <see cref="CameraStreamServer"/>:
+    /// a recorded camera from its recording, another one from a connection opened while it has viewers (and <see cref="ViewerLinger"/> after the last);</item>
+    /// <item>deletes the images older than the retention every hour.</item>
+    /// </list>
+    /// <see cref="Apply"/> takes changed settings: only the cameras that changed are restarted (all recorded ones when the common settings changed).
+    /// </summary>
+    public sealed class MotionRecordingService : IDisposable
+    {
+        public static readonly TimeSpan RetentionCheckInterval = TimeSpan.FromHours(1);
+
+        /// <summary>A camera that is not recorded stays connected this long after its last viewer left (a window reopened at once finds it running).</summary>
+        public static readonly TimeSpan ViewerLinger = TimeSpan.FromSeconds(30);
+
+        /// <summary>A stream is "receiving" in the status when its last image is not older than this.</summary>
+        private static readonly TimeSpan ReceivingWindow = TimeSpan.FromSeconds(15);
+
+        private readonly Func<MotionRecordingOptions, IMotionMeter> motionMeterFactory;
+        private readonly ILogger logger;
+        private readonly CameraStreamServer streamServer;
+        private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+        private readonly object sync = new object();
+        private readonly Dictionary<int, RunningStream> running = new Dictionary<int, RunningStream>();
+        private Dictionary<int, RecorderCamera> cameras = new Dictionary<int, RecorderCamera>();
+        private MotionRecordingOptions options = new MotionRecordingOptions();
+        private bool started;
+
+        /// <param name="streamServer">Serves the streams to the camera windows; null: only recording.</param>
+        public MotionRecordingService(Func<MotionRecordingOptions, IMotionMeter> motionMeterFactory, ILogger logger, CameraStreamServer streamServer = null)
+        {
+            this.motionMeterFactory = motionMeterFactory ?? throw new ArgumentNullException(nameof(motionMeterFactory));
+            this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            this.streamServer = streamServer;
+        }
+
+        /// <summary>The streams read now: the recorded cameras and the ones with viewers.</summary>
+        public IReadOnlyList<CameraStreamReader> Streams
+        {
+            get
+            {
+                lock (sync)
+                {
+                    return running.Values.Select(item => item.Reader).ToList();
+                }
+            }
+        }
+
+        public MotionRecordingOptions Options
+        {
+            get
+            {
+                lock (sync)
+                {
+                    return options;
+                }
+            }
+        }
+
+        public void Start(RecorderSettings settings)
+        {
+            lock (sync)
+            {
+                if (started)
+                {
+                    return;
+                }
+
+                started = true;
+            }
+
+            Apply(settings);
+            if (streamServer != null)
+            {
+                streamServer.ViewersChanged += StreamServer_ViewersChanged;
+            }
+
+            var cancellationToken = cancellationTokenSource.Token;
+            _ = Task.Run(() => DeleteExpiredImagesAsync(cancellationToken), cancellationToken);
+        }
+
+        /// <summary>
+        /// Takes the (changed) settings. A camera that was removed or changed is stopped (a motion in progress ends, the images saved so far are kept),
+        /// a new or changed one is started. When the common motion recording settings changed, every recorded camera is restarted.
+        /// Returns the number of cameras stopped or started.
+        /// </summary>
+        public int Apply(RecorderSettings settings)
+        {
+            if (settings == null)
+            {
+                throw new ArgumentNullException(nameof(settings));
+            }
+
+            lock (sync)
+            {
+                if (cancellationTokenSource.IsCancellationRequested)
+                {
+                    return 0;
+                }
+
+                var newOptions = settings.MotionRecording ?? new MotionRecordingOptions();
+                var optionsChanged = newOptions.ToString() != options.ToString();
+                if (optionsChanged)
+                {
+                    logger.LogInformation($"Motion recording: {newOptions}.");
+                }
+
+                options = newOptions;
+                foreach (var camera in settings.Cameras.Where(camera => !CameraStreamReader.IsMjpegStream(camera.Url)))
+                {
+                    logger.LogWarning($"Camera {camera.Description} is skipped: its URL ({camera.Url}) is not an HTTP(S) MJPEG stream.");
+                }
+
+                var newCameras = settings.Cameras.Where(camera => CameraStreamReader.IsMjpegStream(camera.Url)).ToDictionary(camera => camera.Id);
+                var changes = 0;
+                foreach (var item in running.ToList())
+                {
+                    var keep = newCameras.TryGetValue(item.Key, out var camera)
+                        && camera.Fingerprint == item.Value.Reader.Camera.Fingerprint
+                        && !(optionsChanged && item.Value.Reader.Recorder != null);
+                    if (!keep)
+                    {
+                        StopStream(item.Key);
+                        changes++;
+                    }
+                }
+
+                cameras = newCameras;
+                streamServer?.SetCameras(cameras.Keys);
+
+                foreach (var camera in cameras.Values.Where(camera => !running.ContainsKey(camera.Id)))
+                {
+                    var record = camera.Record;
+                    if (record && String.IsNullOrWhiteSpace(options.GetCameraFolder(camera)))
+                    {
+                        logger.LogWarning($"Motion recording of camera {camera.Description} is skipped: it has no Folder, and MotionRecording.Folder is not set either.");
+                        record = false;
+                    }
+
+                    // A camera window may be connected already (e.g. after a change): its camera is read for it again.
+                    if (record || (streamServer?.GetViewerCount(camera.Id) ?? 0) > 0)
+                    {
+                        StartStream(camera, record);
+                        changes++;
+                    }
+                }
+
+                var recorded = running.Values.Count(item => item.Reader.Recorder != null);
+                if (changes > 0)
+                {
+                    logger.LogInformation(recorded == 0
+                        ? $"Motion recording: no camera is recorded ({cameras.Count} cameras are served to the camera windows)."
+                        : $"Motion recording: {recorded} of {cameras.Count} cameras are recorded.");
+                }
+
+                return changes;
+            }
+        }
+
+        /// <summary>The state of the cameras as JSON, for GET /status of the <see cref="CameraStreamServer"/>.</summary>
+        public string GetStatusJson()
+        {
+            lock (sync)
+            {
+                var now = DateTime.UtcNow;
+                var list = cameras.Values.OrderBy(camera => camera.Id).Select(camera =>
+                {
+                    running.TryGetValue(camera.Id, out var item);
+                    var reader = item?.Reader;
+                    var recorder = reader?.Recorder;
+                    return new RecorderCameraStatus
+                    {
+                        Id = camera.Id,
+                        Name = camera.DisplayName,
+                        Recorded = recorder != null,
+                        Connected = reader != null,
+                        Receiving = reader?.LastImageTime != null && now - reader.LastImageTime.Value < ReceivingWindow,
+                        LastImageUtc = reader?.LastImageTime,
+                        Viewers = streamServer?.GetViewerCount(camera.Id) ?? 0,
+                        Motion = recorder?.Motion ?? false,
+                        SavedImages = recorder?.SavedImages ?? 0,
+                        Folder = recorder?.CameraFolder ?? (camera.Record ? options.GetCameraFolder(camera) : null)
+                    };
+                }).ToList();
+
+                return JsonSerializer.Serialize(new RecorderStatus
+                {
+                    MachineName = Environment.MachineName,
+                    Options = options.ToString(),
+                    DefaultFolder = options.Folder,
+                    Cameras = list
+                });
+            }
+        }
+
+        /// <summary>Stops the recording; the tasks end at their next await.</summary>
+        public void Dispose()
+        {
+            if (streamServer != null)
+            {
+                streamServer.ViewersChanged -= StreamServer_ViewersChanged;
+            }
+
+            lock (sync)
+            {
+                cancellationTokenSource.Cancel();
+                foreach (var cameraId in running.Keys.ToList())
+                {
+                    StopStream(cameraId);
+                }
+            }
+        }
+
+        /// <summary>Called under the lock. <paramref name="record"/>: the camera is recorded too, not only shown.</summary>
+        private void StartStream(RecorderCamera camera, bool record)
+        {
+            var streamCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationTokenSource.Token);
+            var recorder = record ? new CameraMotionRecorder(camera, options, motionMeterFactory(options), logger) : null;
+            var reader = new CameraStreamReader(camera, logger, streamServer, recorder);
+            running[camera.Id] = new RunningStream(reader, streamCancellation);
+            var cancellationToken = streamCancellation.Token;
+            _ = Task.Run(() => reader.RunAsync(cancellationToken), cancellationToken);
+        }
+
+        /// <summary>Called under the lock.</summary>
+        private void StopStream(int cameraId)
+        {
+            if (running.TryGetValue(cameraId, out var item))
+            {
+                running.Remove(cameraId);
+                item.Stop();
+            }
+        }
+
+        private void StreamServer_ViewersChanged(object sender, int cameraId)
+        {
+            lock (sync)
+            {
+                if (cancellationTokenSource.IsCancellationRequested || !cameras.TryGetValue(cameraId, out var camera))
+                {
+                    return;
+                }
+
+                var viewers = streamServer.GetViewerCount(cameraId);
+                running.TryGetValue(cameraId, out var item);
+                if (viewers > 0)
+                {
+                    if (item == null)
+                    {
+                        StartStream(camera, false);
+                    }
+                    else
+                    {
+                        item.CancelPendingStop();
+                    }
+                }
+                else if (item != null && item.Reader.Recorder == null)
+                {
+                    ScheduleStop(cameraId, item);
+                }
+            }
+        }
+
+        /// <summary>Called under the lock: stops the stream read only for viewers when it still has none after <see cref="ViewerLinger"/>.</summary>
+        private void ScheduleStop(int cameraId, RunningStream item)
+        {
+            var stopToken = item.NewPendingStop();
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(ViewerLinger, stopToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+
+                lock (sync)
+                {
+                    if (running.TryGetValue(cameraId, out var current) && ReferenceEquals(current, item) && streamServer.GetViewerCount(cameraId) == 0)
+                    {
+                        StopStream(cameraId);
+                        streamServer.Reset(cameraId);
+                    }
+                }
+            });
+        }
+
+        private async Task DeleteExpiredImagesAsync(CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                var retentionDays = Options.RetentionDays;
+                var folders = Streams.Where(reader => reader.Recorder != null).Select(reader => reader.Recorder.CameraFolder).Distinct(StringComparer.OrdinalIgnoreCase);
+                foreach (var folder in folders)
+                {
+                    try
+                    {
+                        var deleted = MotionRecordingRetention.DeleteExpired(folder, retentionDays, DateTime.Now);
+                        if (deleted > 0)
+                        {
+                            logger.LogInformation($"Motion recording: {deleted} images older than {retentionDays} days deleted from {folder}.");
+                        }
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        logger.LogWarning($"Motion recording: the expired images cannot be deleted from {folder}: {ex.Message}");
+                    }
+                }
+
+                try
+                {
+                    await Task.Delay(RetentionCheckInterval, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+            }
+        }
+
+        private sealed class RunningStream
+        {
+            private readonly CancellationTokenSource cancellation;
+            private CancellationTokenSource pendingStop;
+
+            public RunningStream(CameraStreamReader reader, CancellationTokenSource cancellation)
+            {
+                Reader = reader;
+                this.cancellation = cancellation;
+            }
+
+            public CameraStreamReader Reader { get; }
+
+            public CancellationToken NewPendingStop()
+            {
+                CancelPendingStop();
+                pendingStop = new CancellationTokenSource();
+                return pendingStop.Token;
+            }
+
+            public void CancelPendingStop()
+            {
+                pendingStop?.Cancel();
+                pendingStop?.Dispose();
+                pendingStop = null;
+            }
+
+            public void Stop()
+            {
+                CancelPendingStop();
+                cancellation.Cancel();
+                cancellation.Dispose();
+            }
+        }
+    }
+}

@@ -1,0 +1,25 @@
+[Unit]
+Description=LiveView Recorder (motion recording and camera streams for LiveView)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# The recorder tells systemd when it is ready (Microsoft.Extensions.Hosting.Systemd).
+Type=notify
+ExecStart=/opt/liveview-recorder/LiveView.Recorder
+User=liveview-recorder
+Group=liveview-recorder
+# /etc/liveview-recorder (recorder.json), /var/lib/liveview-recorder (certificate, access key, registration.json), /var/log/liveview-recorder.
+# The recorder finds them through the variables systemd sets for these.
+ConfigurationDirectory=liveview-recorder
+StateDirectory=liveview-recorder
+StateDirectoryMode=0700
+LogsDirectory=liveview-recorder
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

@@ -187,8 +187,8 @@ namespace CameraForms.Forms
         }
 
         /// <summary>
-        /// When the recorder service runs, the camera is watched through it (the camera sends its stream only once, to the recorder);
-        /// otherwise directly. Only the camera's own MJPEG stream goes through the recorder, not a video source or an agent endpoint.
+        /// When the recorder service serves the camera (it is in its recorder.json), the camera is watched through it (the camera sends its stream
+        /// only once, to the recorder); otherwise directly. Only the camera's own MJPEG stream goes through the recorder, not a video source or an agent endpoint.
         /// </summary>
         private void StartStream()
         {
@@ -211,7 +211,7 @@ namespace CameraForms.Forms
             }
         }
 
-        /// <summary>The recorder stopped (e.g. the service was stopped): the window goes on with the camera itself.</summary>
+        /// <summary>The recorder stopped or does not serve the camera any more: the window goes on with the camera itself.</summary>
         private void MortoGraphyWindow_ErrorOccurred(object sender, Mtf.Network.EventArg.ExceptionEventArgs e)
         {
             if (!viaRecorder || DateTime.UtcNow - lastRecorderCheck < TimeSpan.FromSeconds(10))
@@ -220,7 +220,7 @@ namespace CameraForms.Forms
             }
 
             lastRecorderCheck = DateTime.UtcNow;
-            if (RecorderLocator.Default.Find() != null)
+            if (RecorderLocator.Default.GetStreamSource(camera) != null)
             {
                 return;
             }

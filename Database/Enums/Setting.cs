@@ -64,5 +64,7 @@
         CameraFontColor,
         CameraFontShadowColor,
         CameraOpenedAfterLogin,
+        /// <summary>The connection URL of the recorder service on another computer (https://liveview:key@host:port/?sha256=hash); empty: the recorder of this computer.</summary>
+        RecorderUrl,
     }
 }

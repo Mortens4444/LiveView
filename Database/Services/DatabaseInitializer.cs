@@ -32,17 +32,8 @@ namespace Database.Services
         /// </param>
         public static void UseInMemoryStorage(bool readOnly = false)
         {
-            UseInMemoryStorage(InMemoryPersistence.DefaultFilePath, readOnly);
-        }
-
-        /// <summary>
-        /// In-memory mode with the cameras of <paramref name="filePath"/>, e.g. the recorder service (another account) reading the file of a LiveView
-        /// that runs without a database. See <see cref="ReloadInMemoryStorage"/>.
-        /// </summary>
-        public static void UseInMemoryStorage(string filePath, bool readOnly)
-        {
             IsInMemoryStorage = true;
-            InMemoryPersistence.Enable(filePath, readOnly);
+            InMemoryPersistence.Enable(InMemoryPersistence.DefaultFilePath, readOnly);
             InMemoryDataSeeder.Seed();
 
             // Inherited by every process started from now on (CameraApp, Sequence...), so they do not try to reach the database either.
@@ -57,12 +48,6 @@ namespace Database.Services
         /// Such a process must use the in-memory storage too, the database is not available (or not the one the parent uses).
         /// </summary>
         public static bool IsInMemoryStorageRequested => Environment.GetEnvironmentVariable(InMemoryStorageEnvironmentVariable) == "1";
-
-        /// <summary>Reads the cameras and the settings from the file of the in-memory mode again (another process wrote it).</summary>
-        public static void ReloadInMemoryStorage()
-        {
-            InMemoryPersistence.Load();
-        }
 
         /// <summary>The file that stores the cameras and the settings in in-memory mode.</summary>
         public static string InMemoryStorageFilePath => InMemoryPersistence.DefaultFilePath;
@@ -111,8 +96,6 @@ namespace Database.Services
             new Mtf.Database.BaseRepository(ConnectionString).ExecuteWithoutTransaction(SetupScripts + "CreateUser");
             ConnectionString = ConfigurationManager.ConnectionStrings["LiveViewConnectionString"]?.ConnectionString;
             new Mtf.Database.BaseRepository(ConnectionString).Execute(SetupScripts + "CreateTables");
-            // Outside a transaction: CREATE LOGIN is a server level statement.
-            new Mtf.Database.BaseRepository(ConnectionString).ExecuteWithoutTransaction(SetupScripts + "CreateRecorderLogin");
             Migrate();
         }
 

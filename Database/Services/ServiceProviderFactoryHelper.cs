@@ -47,7 +47,6 @@ namespace Database.Services
             services.AddScoped<IOperationRepository, OperationRepository>();
             services.AddScoped<IPersonalOptionsRepository, PersonalOptionsRepository>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
-            services.AddScoped<IRecorderRepository, RecorderRepository>();
             services.AddScoped<ISequenceRepository, SequenceRepository>();
             services.AddScoped<IVideoServerRepository, VideoServerRepository>();
             services.AddScoped<ITemplateRepository, TemplateRepository>();
@@ -86,7 +85,6 @@ namespace Database.Services
             services.AddScoped<IOperationRepository, InMemoryOperationRepository>();
             services.AddScoped<IPersonalOptionsRepository, InMemoryPersonalOptionsRepository>();
             services.AddScoped<IPermissionRepository, InMemoryPermissionRepository>();
-            services.AddScoped<IRecorderRepository, InMemoryRecorderRepository>();
             services.AddScoped<ISequenceRepository, InMemorySequenceRepository>();
             services.AddScoped<IVideoServerRepository, InMemoryVideoServerRepository>();
             services.AddScoped<ITemplateRepository, InMemoryTemplateRepository>();

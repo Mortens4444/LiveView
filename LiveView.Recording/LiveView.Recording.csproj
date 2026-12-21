@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The recorder service and what LiveView needs to reach it. Not Windows specific: the recorder runs as a Windows service and as a Linux daemon.
+    No database, no permissions: the recorder records the cameras of its own settings file (recorder.json).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <WarningLevel>9999</WarningLevel>
+    <RootNamespace>LiveView.Recording</RootNamespace>
+    <AssemblyName>LiveView.Recording</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LiveView.Recorder.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Windows only (DPAPI protects the identity of the recorder there); not called on Linux. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
+  </ItemGroup>
+
+</Project>
