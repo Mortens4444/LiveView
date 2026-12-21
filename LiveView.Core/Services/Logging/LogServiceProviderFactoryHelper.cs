@@ -1,14 +1,24 @@
 ﻿using Database.Interfaces;
+using Database.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.Permissions.Services;
+using System;
+using System.Diagnostics;
 
 namespace LiveView.Core.Services.Logging
 {
     public static class LogServiceProviderFactoryHelper
     {
+        /// <summary>
+        /// The file log of this process, or null when the log is not written to a file. In in-memory mode it is always written,
+        /// because the log repository is lost when the application closes; otherwise the Log.ToFile setting turns it on.
+        /// </summary>
+        public static FileLoggerProvider FileLog { get; private set; }
+
         public static void RegisterLogServices(ServiceCollection services)
         {
+            FileLog = CreateFileLog();
 #if NET452 || NET462
             services.AddSingleton<ILoggerFactory>(sp =>
             {
@@ -19,6 +29,10 @@ namespace LiveView.Core.Services.Logging
                     builder.AddProvider(new LogRepositoryLoggerProvider(
                         sp.GetRequiredService<PermissionManager<Database.Models.User>>(),
                         sp.GetRequiredService<ILogRepository>()));
+                    if (FileLog != null)
+                    {
+                        builder.AddProvider(FileLog);
+                    }
                 });
             });
             services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
@@ -31,8 +45,29 @@ namespace LiveView.Core.Services.Logging
                     sp.GetRequiredService<PermissionManager<Database.Models.User>>(),
                     sp.GetRequiredService<ILogRepository>()
                 ));
+                if (FileLog != null)
+                {
+                    builder.AddProvider(FileLog);
+                }
             });
 #endif
+        }
+
+        private static FileLoggerProvider CreateFileLog()
+        {
+            if (!DatabaseInitializer.IsInMemoryStorage && !AppConfig.GetBoolean(Database.Constants.LogToFile))
+            {
+                return null;
+            }
+
+            try
+            {
+                return new FileLoggerProvider(FileLoggerProvider.DefaultFolder, Process.GetCurrentProcess().ProcessName);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                return null;
+            }
         }
     }
 }

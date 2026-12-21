@@ -7,6 +7,7 @@ using LiveView.Dto;
 using LiveView.Enums;
 using LiveView.Interfaces;
 using LiveView.Presenters;
+using LiveView.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.LanguageService.Windows.Forms;
@@ -59,6 +60,10 @@ namespace LiveView.Forms
             InitializeComponent();
             canBeClosedAlways = true;
             logger = serviceProvider.GetRequiredService<ILogger<ControlCenter>>();
+            if (Database.Services.DatabaseInitializer.IsInMemoryStorage)
+            {
+                InMemoryModeBanner.Attach(this);
+            }
 
             permissionManager.ApplyPermissionsOnControls(this);
 

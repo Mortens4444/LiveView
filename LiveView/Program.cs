@@ -65,6 +65,8 @@ namespace LiveView
                 if (DatabaseInitializer.IsInMemoryStorage)
                 {
                     mainForm.Text += " - IN-MEMORY MODE (only cameras and settings are saved)";
+                    InMemoryModeBanner.Attach(mainForm);
+                    exceptionLogger.LogWarning($"LiveView runs in in-memory mode, the database is not available: {InMemoryModeBanner.Reason}");
                 }
 
                 Application.Run(mainForm);
@@ -93,21 +95,39 @@ namespace LiveView
         private static bool TryInitializeDatabase()
         {
             string reason;
-            try
+            var renewalOffered = false;
+            while (true)
             {
-                if (DatabaseInitializer.Initialize("MasterConnectionString"))
+                try
                 {
-                    DatabaseInitializer.CreateDatabase();
-                    return true;
+                    if (DatabaseInitializer.Initialize("MasterConnectionString"))
+                    {
+                        DatabaseInitializer.CreateDatabase();
+                        return true;
+                    }
+
+                    reason = "The 'MasterConnectionString' connection string is not configured.";
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(ex);
+                    reason = ex.GetBaseException().Message;
+
+                    // An expired or untrusted certificate of the local SQL Server can be renewed here (as administrator), then it is tried once more.
+                    if (!renewalOffered)
+                    {
+                        renewalOffered = true;
+                        if (SqlServerCertificateRenewal.OfferRenewal(ex, DatabaseInitializer.ConnectionString))
+                        {
+                            continue;
+                        }
+                    }
                 }
 
-                reason = "The 'MasterConnectionString' connection string is not configured.";
+                break;
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine(ex);
-                reason = ex.GetBaseException().Message;
-            }
+
+            InMemoryModeBanner.Reason = reason;
 
             // Closes itself after DatabaseWarningTimeoutInMs (the countdown is on the OK button, the pin keeps it open),
             // so an unattended start (e.g. after a power failure) does not stop here.

@@ -7211,6 +7211,10 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <Compile Remove="sx32w.dll" />
+    <!-- Offered at the start when the certificate of the local SQL Server expired (see SqlServerCertificateRenewal). -->
+    <None Update="Scripts\RenewSqlServerCertificate.ps1">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
   
   <ItemGroup>

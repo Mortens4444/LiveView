@@ -16,6 +16,9 @@
         public const string LiveViewAgentHideConsoleWindow = "LiveView.Agent.HideConsoleWindow";
         public const string ShowDebugInfo = "ShowDebugInfo";
 
+        /// <summary>The log is written to a file per day too (always in in-memory mode, where the log repository is lost at exit).</summary>
+        public const string LogToFile = "Log.ToFile";
+
         public const string CameraPasswordCryptorKey = "CameraPasswordCryptorKey";
         public const string CameraPasswordCryptorIV = "CameraPasswordCryptorIV";
         public const string DatabaseServerPasswordCryptorKey = "DatabaseServerPasswordCryptorKey";
