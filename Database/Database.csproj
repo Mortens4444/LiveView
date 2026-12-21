@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFrameworks>net11.0-windows</TargetFrameworks>
     <WarningLevel>9999</WarningLevel>
-    <PlatformTarget>x86</PlatformTarget>
+    <!-- AnyCPU: used by the 32-bit applications (ActiveX, Sunell SDK) and by the 64-bit LiveView.Recorder service. -->
   </PropertyGroup>
 
   <ItemGroup>

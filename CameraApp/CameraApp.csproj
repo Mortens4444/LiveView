@@ -12,14 +12,6 @@
     <WarningLevel>9999</WarningLevel>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(TargetFramework)' == 'net462'">
-    <Reference Include="System.Configuration" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)' != 'net462'">
-  </ItemGroup>
-
   
   <ItemGroup>
     <PackageReference Include="Mtf.Database" Version="6.1.2" />

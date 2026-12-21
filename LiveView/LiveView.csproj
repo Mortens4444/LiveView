@@ -7173,11 +7173,6 @@
     <EmbeddedResource Include="Resources\SziltechDevices.txt" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(TargetFramework)' == 'net462'">
-    <Reference Include="System.Configuration" />
-  </ItemGroup>
-
-  <!--<ItemGroup Condition="'$(TargetFramework)' != 'net462'">-->
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
@@ -7203,8 +7198,8 @@
     <ProjectReference Include="..\Database\Database.csproj" />
     <ProjectReference Include="..\LiveView.Agent\LiveView.Agent.csproj" />
     <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
-    <!-- Not used by LiveView: its output (the recorder service) is put next to LiveView, so the installer finds it. -->
-    <ProjectReference Include="..\LiveView.Recorder\LiveView.Recorder.csproj" />
+    <!-- Not used by LiveView, only built before it: the recorder service (64-bit) is copied next to LiveView (CopyRecorderService), so the installer finds it. -->
+    <ProjectReference Include="..\LiveView.Recorder\LiveView.Recorder.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Sequence\Sequence.csproj" />
   </ItemGroup>
 
@@ -7236,6 +7231,14 @@
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
+
+  <!-- Only in the build of a target framework: the outer build of TargetFrameworks has no TargetFramework and no TargetDir. -->
+  <Target Name="CopyRecorderService" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+    <ItemGroup>
+      <RecorderServiceFile Include="$(MSBuildThisFileDirectory)..\LiveView.Recorder\bin\$(Configuration)\$(TargetFramework)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(RecorderServiceFile)" DestinationFiles="@(RecorderServiceFile->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
     <Exec Command="xcopy &quot;$(SolutionDir)CameraApp\bin\$(Configuration)\$(TargetFramework)\CameraApp.*&quot; &quot;$(TargetDir)&quot; /Y&#xD;&#xA;" />

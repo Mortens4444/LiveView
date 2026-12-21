@@ -33,17 +33,12 @@ namespace LiveView
         static void Main()
         {
             ExceptionHandler.CatchUnhandledExceptions();
-            ExceptionHandler.ShowDebugInfo(AppConfig.GetBoolean(Database.Constants.ShowDebugInfo));
+            ExceptionHandler.SetShowDebugInfo(AppConfig.GetBoolean(Database.Constants.ShowDebugInfo));
             PreloadSlowStartupParts();
             //CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("hu-HU");
             //CultureInfo.DefaultThreadCurrentCulture = new CultureInfo("hu-HU");
 
-#if NETFRAMEWORK
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-#else
             ApplicationConfiguration.Initialize();
-#endif
 
             if (!TryInitializeDatabase())
             {

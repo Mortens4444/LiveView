@@ -127,59 +127,6 @@ namespace Sequence.Services
                         Url = camera.StreamUrl
                     };
 
-#if NETFRAMEWORK
-
-                case CameraMode.AccordJpeg:
-                    return new AccordJpegCameraInfo
-                    {
-                        GridCamera = gridCamera,
-                        Url = camera.StreamUrl
-                    };
-
-                case CameraMode.AccordMjpeg:
-                    return new AccordMjpegCameraInfo
-                    {
-                        GridCamera = gridCamera,
-                        Url = camera.StreamUrl
-                    };
-
-                case CameraMode.AccordScreenCapture:
-                    return new AccordScreenCaptureCameraInfo
-                    {
-                        GridCamera = gridCamera,
-                        RecordingArea = Screen.PrimaryScreen.Bounds
-                    };
-
-                case CameraMode.AForgeJpeg:
-                    return new AForgeJpegCameraInfo
-                    {
-                        GridCamera = gridCamera,
-                        Url = camera.StreamUrl
-                    };
-
-                case CameraMode.AForgeMjpeg:
-                    return new AForgeMjpegCameraInfo
-                    {
-                        GridCamera = gridCamera,
-                        Url = camera.StreamUrl
-                    };
-
-                case CameraMode.AForgeScreenCapture:
-                    return new AForgeScreenCaptureCameraInfo
-                    {
-                        GridCamera = gridCamera,
-                        RecordingArea = Screen.PrimaryScreen.Bounds
-                    };
-
-                case CameraMode.AForgeVideoSource:
-                    return new AForgeVideoSourceCameraInfo
-                    {
-                        GridCamera = gridCamera,
-                        Url = camera.StreamUrl
-                    };
-
-#endif
-
                 default:
                     throw new NotSupportedException($"CameraMode is not supported: {gridCamera.CameraMode}");
             }

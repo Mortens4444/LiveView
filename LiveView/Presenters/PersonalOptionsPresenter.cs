@@ -60,14 +60,8 @@ namespace LiveView.Presenters
 
         public override void Load()
         {
-#if NET462 || NET48 || NET481
-            var languages = Enum.GetValues(typeof(ImplementedLanguage))
-                .Cast<ImplementedLanguage>()
-                .Select(language => $"{language} ({language.GetDescription()})");
-#else
             var languages = Enum.GetValues<ImplementedLanguage>()
                 .Select(language => $"{language} ({language.GetDescription()})");
-#endif
 
             view.AddItems(view.CbLanguages, languages);
             int selectedLanguage = personalOptionsRepository.Get(Setting.Language, userId, Constants.HungarianLanguageIndex);

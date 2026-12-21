@@ -45,31 +45,6 @@ namespace CameraApp.Services
                 case CameraMode.Chromium:
                     return null;
 
-#if NETFRAMEWORK
-
-                case CameraMode.AccordJpeg:
-                    return null;
-
-                case CameraMode.AccordMjpeg:
-                    return null;
-
-                case CameraMode.AccordScreenCapture:
-                    return null;
-
-                case CameraMode.AForgeJpeg:
-                    return null;
-
-                case CameraMode.AForgeMjpeg:
-                    return null;
-
-                case CameraMode.AForgeScreenCapture:
-                    return null;
-
-                case CameraMode.AForgeVideoSource:
-                    return null;
-
-#endif
-
                 default:
                     throw new NotSupportedException($"{context.CameraMode} is not supported.");
             }

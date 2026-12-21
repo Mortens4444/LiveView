@@ -15,11 +15,6 @@
     <Content Include="Resources\bigcam.ico" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(TargetFramework)' == 'net462'">
-    <Reference Include="System.Configuration" />
-    <!--<PackageReference Include="Mtf.Controls.Video.Chromium" Version="1.0.13" />
-    <PackageReference Include="Mtf.Controls.Video.Legacy" Version="1.0.12" />-->
-  </ItemGroup>
   
   <ItemGroup>
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />

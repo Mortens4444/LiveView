@@ -3,7 +3,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFrameworks>net11.0-windows</TargetFrameworks>
-    <PlatformTarget>x86</PlatformTarget>
+    <!-- 64-bit: the service needs neither the ActiveX player nor the Sunell SDK that keep the other applications 32-bit. -->
+    <PlatformTarget>x64</PlatformTarget>
     <!-- The motion detector of Mtf.Controls.Video decodes the images with System.Drawing. -->
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>LiveView.Recorder</RootNamespace>

@@ -25,11 +25,7 @@ namespace LiveView.Core.Services.Pipe
                     {
                         try
                         {
-#if NET452
-                            server.WaitForConnection();
-#else
                             await server.WaitForConnectionAsync(token).ConfigureAwait(false);
-#endif
 
                             using (var reader = new StreamReader(server))
                             {

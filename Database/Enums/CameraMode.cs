@@ -23,31 +23,6 @@ namespace Database.Enums
         MortoGraphy = 8,
 
         [Disabled]
-        Chromium = 9,
-
-#if NETFRAMEWORK
-
-        [Disabled]
-        AccordJpeg = 10,
-
-        [Disabled]
-        AccordMjpeg = 11,
-
-        [Disabled]
-        AccordScreenCapture = 12,
-
-        [Disabled]
-        AForgeJpeg = 13,
-
-        [Disabled]
-        AForgeMjpeg = 14,
-
-        [Disabled]
-        AForgeScreenCapture = 15,
-
-        [Disabled]
-        AForgeVideoSource = 16
-
-#endif
+        Chromium = 9
     }
 }

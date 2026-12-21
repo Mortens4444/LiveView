@@ -31,24 +31,6 @@ namespace LiveView.Core.Services.Logging
 
         private static void Register(ServiceCollection services)
         {
-#if NET452 || NET462
-            services.AddSingleton<ILoggerFactory>(sp =>
-            {
-                return LoggerFactory.Create(builder =>
-                {
-                    builder.ClearProviders();
-                    builder.AddConsole();
-                    builder.AddProvider(new LogRepositoryLoggerProvider(
-                        sp.GetRequiredService<PermissionManager<Database.Models.User>>(),
-                        sp.GetRequiredService<ILogRepository>()));
-                    if (FileLog != null)
-                    {
-                        builder.AddProvider(FileLog);
-                    }
-                });
-            });
-            services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
-#else
             services.AddLogging(builder =>
             {
                 builder.ClearProviders();
@@ -62,7 +44,6 @@ namespace LiveView.Core.Services.Logging
                     builder.AddProvider(FileLog);
                 }
             });
-#endif
         }
 
         private static FileLoggerProvider CreateFileLog()

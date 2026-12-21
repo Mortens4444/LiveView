@@ -85,17 +85,10 @@ namespace LiveView.Core.Dto
             return SziltechId;
         }
 
-#if NET452
-        public string Serialize()
-        {
-            return Newtonsoft.Json.JsonConvert.SerializeObject(this);
-        }
-#else
         public string Serialize()
         {
             return System.Text.Json.JsonSerializer.Serialize(this);
         }
-#endif
 
 
         public Display ToModel()

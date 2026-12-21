@@ -30,12 +30,7 @@ namespace Sequence
             Thread.CurrentThread.CurrentUICulture = CultureInfo.InvariantCulture;
             ExceptionHandler.CatchUnhandledExceptions();
 
-#if NETFRAMEWORK
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-#else
             ApplicationConfiguration.Initialize();
-#endif
             if (!DatabaseInitializer.Initialize("LiveViewConnectionString"))
             {
                 return;
