@@ -16,7 +16,8 @@
     <SingleProject>true</SingleProject>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RunAOTCompilation>false</RunAOTCompilation>
+    <!-- .NET 11 runs Android on CoreCLR: RunAOTCompilation is rejected (XA1044), ReadyToRun is the AOT switch now. -->
+    <PublishReadyToRun Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">false</PublishReadyToRun>
     <!-- Display name -->
     <ApplicationTitle>LiveView.Agent.Maui</ApplicationTitle>
     <!-- App Identifier -->
