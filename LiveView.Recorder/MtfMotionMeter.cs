@@ -5,7 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace LiveView.Services.MotionRecording
+namespace LiveView.Recorder
 {
     /// <summary>The motion recording measures the change of the images with the motion detector of Mtf.Controls.Video (the one MortoGraphy uses).</summary>
     public sealed class MtfMotionMeter : IMotionMeter

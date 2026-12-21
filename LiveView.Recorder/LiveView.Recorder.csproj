@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net11.0-windows</TargetFrameworks>
+    <PlatformTarget>x86</PlatformTarget>
+    <!-- The motion detector of Mtf.Controls.Video decodes the images with System.Drawing. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>LiveView.Recorder</RootNamespace>
+    <AssemblyName>LiveView.Recorder</AssemblyName>
+    <!-- A test adapter comes with the referenced projects; this is an application, not a test project. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.1" />
+    <PackageReference Include="Mtf.Controls.Video" Version="1.0.89" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Database\Database.csproj" />
+    <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
+  </ItemGroup>
+
+</Project>

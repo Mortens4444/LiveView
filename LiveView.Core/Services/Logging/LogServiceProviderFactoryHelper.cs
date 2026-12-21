@@ -19,6 +19,18 @@ namespace LiveView.Core.Services.Logging
         public static void RegisterLogServices(ServiceCollection services)
         {
             FileLog = CreateFileLog();
+            Register(services);
+        }
+
+        /// <summary>Always writes the log to a file in <paramref name="fileLogFolder"/> too (e.g. a service, whose log must be found without LiveView).</summary>
+        public static void RegisterLogServices(ServiceCollection services, string fileLogFolder)
+        {
+            FileLog = new FileLoggerProvider(fileLogFolder, Process.GetCurrentProcess().ProcessName);
+            Register(services);
+        }
+
+        private static void Register(ServiceCollection services)
+        {
 #if NET452 || NET462
             services.AddSingleton<ILoggerFactory>(sp =>
             {

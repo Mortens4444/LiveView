@@ -10,6 +10,8 @@ using Mtf.Permissions.Attributes;
 using Mtf.Permissions.Enums;
 using System;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace LiveView.Forms
@@ -79,15 +81,31 @@ namespace LiveView.Forms
             defaultMotionRecordingFolder = MotionRecordingOptions.FromConfig().Folder;
             tbMotionRecordingFolder.TextChanged += (sender, e) => UpdateMotionRecordingFolderInfo();
             tbCameraName.TextChanged += (sender, e) => UpdateMotionRecordingFolderInfo();
+
+            lblRecorderStatus = new Label
+            {
+                Name = "lblRecorderStatus",
+                AutoSize = false,
+                Location = new System.Drawing.Point(6, lblMotionRecordingFolderInfo.Bottom + 12),
+                Size = new System.Drawing.Size(tpMotionRecording.ClientSize.Width - 12, 60),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            tpMotionRecording.Controls.Add(lblRecorderStatus);
         }
 
-        private readonly string defaultMotionRecordingFolder;
+        /// <summary>The folder of the cameras without an own folder: the one of the recorder service when it answers, else the one of this config.</summary>
+        private string defaultMotionRecordingFolder;
+
+        /// <summary>Whether the recorder service runs, and what it does with this camera.</summary>
+        private readonly Label lblRecorderStatus;
 
         [RequirePermission(CameraManagementPermissions.Update)]
         private void BtnSave_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
             presenter.Save();
+            // The recorder reloads the cameras in a moment.
+            _ = ShowRecorderStatusAsync(TimeSpan.FromSeconds(2));
         }
 
         private void BtnClose_Click(object sender, EventArgs e)
@@ -100,6 +118,52 @@ namespace LiveView.Forms
             presenter = Presenter as CameraPropertiesPresenter;
             presenter.Load();
             UpdateMotionRecordingControls();
+            _ = ShowRecorderStatusAsync(TimeSpan.Zero);
+        }
+
+        private async Task ShowRecorderStatusAsync(TimeSpan delay)
+        {
+            lblRecorderStatus.Text = Lng.Elem("Checking the recorder service...");
+            if (delay > TimeSpan.Zero)
+            {
+                await Task.Delay(delay).ConfigureAwait(true);
+            }
+
+            var locator = RecorderLocator.Default;
+            var status = await Task.Run(() => locator.GetStatusAsync()).ConfigureAwait(true);
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            if (status == null)
+            {
+                lblRecorderStatus.ForeColor = System.Drawing.Color.DarkRed;
+                lblRecorderStatus.Text = locator.Find() == null
+                    ? Lng.Elem("The recorder service (LiveViewRecorder) does not run: nothing is recorded, the camera windows connect to the cameras themselves.")
+                    : Lng.Elem("The recorder service is registered, but it does not answer.");
+                return;
+            }
+
+            if (!String.IsNullOrWhiteSpace(status.DefaultFolder))
+            {
+                defaultMotionRecordingFolder = status.DefaultFolder;
+                UpdateMotionRecordingFolderInfo();
+            }
+
+            var cameraStatus = status.Cameras.FirstOrDefault(item => item.Id == Camera?.Id);
+            if (cameraStatus == null)
+            {
+                lblRecorderStatus.ForeColor = System.Drawing.Color.DarkOrange;
+                lblRecorderStatus.Text = $"{Lng.Elem("The recorder service runs on")} {status.MachineName}, {Lng.Elem("but it cannot read this camera: only HTTP(S) MJPEG streams are recorded.")}";
+                return;
+            }
+
+            var receiving = cameraStatus.Receiving ? Lng.Elem("it receives the images of the camera") : Lng.Elem("it does not receive images from the camera now");
+            lblRecorderStatus.ForeColor = cameraStatus.Recorded && !cameraStatus.Receiving ? System.Drawing.Color.DarkRed : System.Drawing.Color.DarkGreen;
+            lblRecorderStatus.Text = cameraStatus.Recorded
+                ? $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem("records this camera")}, {receiving}. {Lng.Elem("Images saved since its start")}: {cameraStatus.SavedImages}."
+                : $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem("does not record this camera, it only serves its stream to the camera windows")} ({Lng.Elem("viewers")}: {cameraStatus.Viewers}).";
         }
 
         private void ChkMotionRecording_CheckedChanged(object sender, EventArgs e)

@@ -9,7 +9,6 @@ using LiveView.Core.Enums.Keyboard;
 using LiveView.Core.Enums.Network;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
-using LiveView.Core.Services.MotionRecording;
 using LiveView.Dto;
 using LiveView.Extensions;
 using LiveView.Forms;
@@ -63,7 +62,6 @@ namespace LiveView.Presenters
         public ILogger<MainForm> Logger { get; }
 
         private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
-        private MotionRecordingService motionRecordingService;
         private readonly Uptime uptime;
         private readonly ICameraRepository cameraRepository;
         private readonly IServiceProvider serviceProvider;
@@ -216,16 +214,7 @@ namespace LiveView.Presenters
             LoadEvents();
             CheckLanguageFile();
             StartJoystick();
-            // Before any camera window is started: the windows of the recorded cameras get the stream from the recording (MjpegRelay).
-            StartMotionRecording();
             StartMotionTriggeredCameras();
-        }
-
-        /// <summary>Saves the images of the cameras whose properties ask for it when there is motion, see <see cref="MotionRecordingService"/>.</summary>
-        private void StartMotionRecording()
-        {
-            motionRecordingService = mainPresenterDependencies.ServiceProvider.GetRequiredService<MotionRecordingService>();
-            motionRecordingService.Start();
         }
 
         private void LoadEvents()
@@ -528,7 +517,6 @@ namespace LiveView.Presenters
             {
                 Globals.ControlCenter.CloseSequenceApplications();
                 cancellationTokenSource?.CancelAndDispose();
-                motionRecordingService?.Dispose();
                 JoystickHandler.StopJoystick();
                 StopStartedApplications();
                 var handle = view.GetHandle();

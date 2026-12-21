@@ -14,6 +14,7 @@ using LiveView.Core.Services.MotionRecording;
 using LiveView.Core.Services.Pipe;
 using Microsoft.Extensions.DependencyInjection;
 using Mtf.Permissions.Services;
+using Mtf.Windows.Forms.Extensions;
 using System;
 using System.Drawing;
 using System.Threading;
@@ -40,6 +41,10 @@ namespace CameraForms.Forms
         private FullScreenCameraMessageHandler fullScreenCameraMessageHandler;
         private int bufferSize;
         private int onExit;
+
+        /// <summary>The stream comes from the recorder service, not from the camera.</summary>
+        private bool viaRecorder;
+        private DateTime lastRecorderCheck;
 
         public MortoGraphyCameraWindow(PermissionManager<User> permissionManager,
             ICameraRepository cameraRepository, ICameraFunctionRepository cameraFunctionRepository,
@@ -161,7 +166,7 @@ namespace CameraForms.Forms
 
             if (permissionManager.HasCameraPermission(camera, mortoGraphyWindow))
             {
-                mortoGraphyWindow.Start(MjpegRelay.GetStreamUrl(camera, url));
+                StartStream();
             }
             else
             {
@@ -174,11 +179,66 @@ namespace CameraForms.Forms
                     () =>
                     {
                         Initialize();
-                        mortoGraphyWindow.Start(MjpegRelay.GetStreamUrl(camera, url));
+                        StartStream();
                     }
                 );
                 permissionMonitor.Start();
             }
+        }
+
+        /// <summary>
+        /// When the recorder service runs, the camera is watched through it (the camera sends its stream only once, to the recorder);
+        /// otherwise directly. Only the camera's own MJPEG stream goes through the recorder, not a video source or an agent endpoint.
+        /// </summary>
+        private void StartStream()
+        {
+            var source = camera != null && String.Equals(url, camera.StreamUrl, StringComparison.Ordinal)
+                ? RecorderLocator.Default.GetStreamSource(camera)
+                : null;
+            viaRecorder = source != null;
+            if (viaRecorder)
+            {
+                mortoGraphyWindow.ErrorOccurred -= MortoGraphyWindow_ErrorOccurred;
+                mortoGraphyWindow.ErrorOccurred += MortoGraphyWindow_ErrorOccurred;
+                mortoGraphyWindow.Username = source.Username;
+                mortoGraphyWindow.Password = source.Password;
+                mortoGraphyWindow.ServerCertificateHash = source.CertificateHash;
+                mortoGraphyWindow.Start(source.Url);
+            }
+            else
+            {
+                mortoGraphyWindow.Start(url);
+            }
+        }
+
+        /// <summary>The recorder stopped (e.g. the service was stopped): the window goes on with the camera itself.</summary>
+        private void MortoGraphyWindow_ErrorOccurred(object sender, Mtf.Network.EventArg.ExceptionEventArgs e)
+        {
+            if (!viaRecorder || DateTime.UtcNow - lastRecorderCheck < TimeSpan.FromSeconds(10))
+            {
+                return;
+            }
+
+            lastRecorderCheck = DateTime.UtcNow;
+            if (RecorderLocator.Default.Find() != null)
+            {
+                return;
+            }
+
+            viaRecorder = false;
+            this.InvokeIfRequired(() =>
+            {
+                if (Interlocked.CompareExchange(ref onExit, 0, 0) != 0)
+                {
+                    return;
+                }
+
+                mortoGraphyWindow.Stop();
+                mortoGraphyWindow.ServerCertificateHash = null;
+                mortoGraphyWindow.Username = null;
+                mortoGraphyWindow.Password = null;
+                mortoGraphyWindow.Start(url);
+            });
         }
 
         private void Initialize()

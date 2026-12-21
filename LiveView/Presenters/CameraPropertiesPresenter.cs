@@ -29,7 +29,6 @@ namespace LiveView.Presenters
         private readonly IAgentRepository agentRepository;
         private readonly IVideoSourceRepository videoSourceRepository;
         private readonly ILogger<CameraProperties> logger;
-        private readonly MotionRecordingService motionRecordingService;
 
         public CameraPropertiesPresenter(CameraPropertiesPresenterDependencies dependencies)
             : base(dependencies)
@@ -39,7 +38,6 @@ namespace LiveView.Presenters
             cameraRepository = dependencies.CameraRepository;
             cameraFunctionRepository = dependencies.CameraFunctionRepository;
             logger = dependencies.Logger;
-            motionRecordingService = dependencies.MotionRecordingService;
         }
 
         public new void SetView(IView view)
@@ -64,8 +62,8 @@ namespace LiveView.Presenters
             cameraRepository.Update(view.Camera);
             logger.LogInfo(CameraManagementPermissions.Update, "Camera '{0}' properties has been changed.", view.Camera.CameraName);
 
-            // The recording reads the cameras (stream, credentials, recording settings) when it starts.
-            motionRecordingService.Reload();
+            // The recorder service reads the cameras (stream, credentials, recording settings) again now, not only at its next check.
+            RecorderLocator.Default.RequestReload();
         }
 
         public override void Load()

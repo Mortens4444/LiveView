@@ -35,6 +35,21 @@ BEGIN
     );
 END;
 
+-- The LiveView.Recorder services (one row per computer), see Database.Models.Recorder.
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Recorders]') AND type = N'U')
+BEGIN
+    CREATE TABLE Recorders (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        MachineName NVARCHAR(100) NOT NULL,
+        Address NVARCHAR(200) NOT NULL,
+        Port INT NOT NULL,
+        CertificateHash NVARCHAR(100) NOT NULL,
+        EncryptedAccessKey NVARCHAR(500) NOT NULL,
+        LastSeen DATETIME2 NOT NULL,
+        Version NVARCHAR(50) NULL
+    );
+END;
+
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[VideoSources]') AND type in (N'U'))
 BEGIN
     CREATE TABLE VideoSources (
