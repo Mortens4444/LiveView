@@ -19,6 +19,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CameraApp\CameraApp.csproj" />
+    <!-- The 32-bit copies of CameraApp for the ActiveX and the Sunell cameras, started by CameraApp and Sequence (see X86CameraHost). -->
+    <ProjectReference Include="..\Camera.VideoControl\Camera.VideoControl.csproj" />
+    <ProjectReference Include="..\Camera.Sunell\Camera.Sunell.csproj" />
     <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
     <ProjectReference Include="..\Sequence\Sequence.csproj" />
   </ItemGroup>

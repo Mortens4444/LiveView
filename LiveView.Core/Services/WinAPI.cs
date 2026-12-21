@@ -58,9 +58,14 @@ namespace LiveView.Core.Services
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
+        /// <summary>
+        /// The first window of every process. A process without a window of its own (CameraApp showing its camera with a 32-bit copy, see X86CameraHost)
+        /// gets the window of its child process.
+        /// </summary>
         public static Dictionary<Process, IntPtr> FindMainWindows(IEnumerable<Process> processes)
         {
             var processWindowHandles = new Dictionary<Process, IntPtr>();
+            Dictionary<uint, uint> parents = null;
 
             EnumWindows((hWnd, lParam) =>
             {
@@ -71,13 +76,89 @@ namespace LiveView.Core.Services
                     if (windowProcessId == process.Id && !processWindowHandles.ContainsKey(process))
                     {
                         processWindowHandles[process] = hWnd;
-                        break;
+                        return true;
+                    }
+                }
+
+                parents = parents ?? GetParentProcessIds();
+                if (parents.TryGetValue(windowProcessId, out var parentProcessId))
+                {
+                    foreach (var process in processes)
+                    {
+                        if (parentProcessId == process.Id && !processWindowHandles.ContainsKey(process))
+                        {
+                            processWindowHandles[process] = hWnd;
+                            break;
+                        }
                     }
                 }
                 return true;
             }, IntPtr.Zero);
 
             return processWindowHandles;
+        }
+
+        /// <summary>The parent process id of every running process.</summary>
+        private static Dictionary<uint, uint> GetParentProcessIds()
+        {
+            var result = new Dictionary<uint, uint>();
+            var snapshot = CreateToolhelp32Snapshot(SnapshotProcess, 0);
+            if (snapshot == IntPtr.Zero || snapshot == new IntPtr(-1))
+            {
+                return result;
+            }
+
+            try
+            {
+                var entry = new ProcessEntry32 { Size = (uint)Marshal.SizeOf<ProcessEntry32>() };
+                if (Process32First(snapshot, ref entry))
+                {
+                    do
+                    {
+                        result[entry.ProcessId] = entry.ParentProcessId;
+                    }
+                    while (Process32Next(snapshot, ref entry));
+                }
+            }
+            finally
+            {
+                CloseHandle(snapshot);
+            }
+
+            return result;
+        }
+
+        private const uint SnapshotProcess = 0x00000002;
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint processId);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "Process32FirstW")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool Process32First(IntPtr snapshot, ref ProcessEntry32 entry);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "Process32NextW")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool Process32Next(IntPtr snapshot, ref ProcessEntry32 entry);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr handle);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct ProcessEntry32
+        {
+            public uint Size;
+            public uint Usage;
+            public uint ProcessId;
+            public UIntPtr DefaultHeapId;
+            public uint ModuleId;
+            public uint Threads;
+            public uint ParentProcessId;
+            public int PriorityClassBase;
+            public uint Flags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+            public string ExeFile;
         }
     }
 }

@@ -7200,6 +7200,9 @@
     <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
     <!-- Not used by LiveView, only built before it: the recorder service is copied next to LiveView (CopyRecorderService), so the installer finds it. -->
     <ProjectReference Include="..\LiveView.Recorder\LiveView.Recorder.csproj" ReferenceOutputAssembly="false" />
+    <!-- Built before LiveView only: the 32-bit copies of CameraApp are copied next to it (PostBuild). -->
+    <ProjectReference Include="..\Camera.VideoControl\Camera.VideoControl.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Camera.Sunell\Camera.Sunell.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Sequence\Sequence.csproj" />
   </ItemGroup>
 
@@ -7234,20 +7237,24 @@
 
   <!--
     Only in the build of a target framework: the outer build of TargetFrameworks has no TargetFramework and no TargetDir.
-    The recorder is not Windows specific (net11.0); the native libraries of the other platforms are not copied (the Linux daemon is published separately).
+    The recorder is not Windows specific (net11.0); the native libraries of the other platforms are not copied (the Linux daemon is published separately),
+    and neither are the folders a publish for a runtime (e.g. linux-x64) leaves in its output.
   -->
   <Target Name="CopyRecorderService" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
     <PropertyGroup>
       <RecorderOutput>$(MSBuildThisFileDirectory)..\LiveView.Recorder\bin\$(Configuration)\net11.0\</RecorderOutput>
     </PropertyGroup>
     <ItemGroup>
-      <RecorderServiceFile Include="$(RecorderOutput)**\*" Exclude="$(RecorderOutput)runtimes\linux*\**;$(RecorderOutput)runtimes\osx*\**;$(RecorderOutput)runtimes\maccatalyst*\**;$(RecorderOutput)runtimes\tizen*\**" />
+      <RecorderServiceFile Include="$(RecorderOutput)**\*" Exclude="$(RecorderOutput)linux-*\**;$(RecorderOutput)linux-musl-*\**;$(RecorderOutput)osx-*\**;$(RecorderOutput)win-*\**;$(RecorderOutput)runtimes\linux*\**;$(RecorderOutput)runtimes\osx*\**;$(RecorderOutput)runtimes\maccatalyst*\**;$(RecorderOutput)runtimes\tizen*\**" />
     </ItemGroup>
     <Copy SourceFiles="@(RecorderServiceFile)" DestinationFiles="@(RecorderServiceFile->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
     <Exec Command="xcopy &quot;$(SolutionDir)CameraApp\bin\$(Configuration)\$(TargetFramework)\CameraApp.*&quot; &quot;$(TargetDir)&quot; /Y&#xD;&#xA;" />
+    <!-- The 32-bit copies of CameraApp for the ActiveX and the Sunell cameras (see X86CameraHost). -->
+    <Exec Command="xcopy &quot;$(SolutionDir)Camera.VideoControl\bin\$(Configuration)\$(TargetFramework)\Camera.VideoControl.*&quot; &quot;$(TargetDir)&quot; /Y" />
+    <Exec Command="xcopy &quot;$(SolutionDir)Camera.Sunell\bin\$(Configuration)\$(TargetFramework)\Camera.Sunell.*&quot; &quot;$(TargetDir)&quot; /Y" />
   </Target>
 
 </Project>

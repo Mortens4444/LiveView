@@ -12,7 +12,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.Permissions.Services;
 using Sequence.Dto;
+using Sequence.Forms;
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -62,7 +64,12 @@ namespace Sequence.Services
             
             try
             {
-                if (camera is AxVideoPictureCameraInfo videoPictureCameraInfo)
+                var hostedMode = GetHostedMode(camera);
+                if (hostedMode.HasValue)
+                {
+                    result = StartHostedCameraWindow(display, camera, gridInSequence.grid, hostedMode.Value);
+                }
+                else if (camera is AxVideoPictureCameraInfo videoPictureCameraInfo)
                 {
                     var rectangle = GridCameraLayoutService.Get(display, gridInSequence.grid, camera.GridCamera, LocationType.Window);
                     result = new AxVideoCameraWindow(permissionManager, cameraRepository, cameraPermissionRepository, permissionRepository, operationRepository,
@@ -155,6 +162,50 @@ namespace Sequence.Services
             }
 
             return result;
+        }
+
+        /// <summary>The mode of a camera this (64-bit) process cannot show itself, see <see cref="X86CameraHost"/>; null for the others.</summary>
+        private static Database.Enums.CameraMode? GetHostedMode(CameraInfo camera)
+        {
+            Database.Enums.CameraMode mode;
+            switch (camera)
+            {
+                case AxVideoPictureCameraInfo _:
+                    mode = Database.Enums.CameraMode.AxVideoPlayer;
+                    break;
+                case SunellCameraInfo _:
+                    mode = Database.Enums.CameraMode.SunellCamera;
+                    break;
+                case SunellLegacyCameraInfo _:
+                    mode = Database.Enums.CameraMode.SunellLegacyCamera;
+                    break;
+                default:
+                    return null;
+            }
+
+            return X86CameraHost.IsNeeded(mode) ? mode : (Database.Enums.CameraMode?)null;
+        }
+
+        /// <summary>
+        /// The 32-bit copy of CameraApp shows the camera in the rectangle of its grid cell (on the screen, above the Sequence window);
+        /// the returned window stands for it in the grid.
+        /// </summary>
+        private Form StartHostedCameraWindow(DisplayDto display, CameraInfo camera, Grid grid, Database.Enums.CameraMode mode)
+        {
+            var rectangle = GridCameraLayoutService.Get(display, grid, camera.GridCamera, LocationType.Screen);
+            var arguments = new[]
+            {
+                "0",
+                (permissionManager.CurrentUser?.Tag.Id ?? 0).ToString(CultureInfo.InvariantCulture),
+                (camera.GridCamera.CameraId ?? 0).ToString(CultureInfo.InvariantCulture),
+                rectangle.Left.ToString(CultureInfo.InvariantCulture),
+                rectangle.Top.ToString(CultureInfo.InvariantCulture),
+                rectangle.Width.ToString(CultureInfo.InvariantCulture),
+                rectangle.Height.ToString(CultureInfo.InvariantCulture),
+                ((int)mode).ToString(CultureInfo.InvariantCulture)
+            };
+            logger.LogInformation($"Camera {camera.GridCamera.CameraId} ({mode}) is shown by {X86CameraHost.GetHostExe(mode)}: {String.Join(" ", arguments)}");
+            return new HostedCameraWindow(X86CameraHost.Start(mode, arguments, ProcessUtils.GetProcessId()));
         }
     }
 }

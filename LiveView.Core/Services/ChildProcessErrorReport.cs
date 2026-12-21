@@ -33,12 +33,10 @@ namespace LiveView.Core.Services
 
             try
             {
-                using (var currentProcess = Process.GetCurrentProcess())
-                {
-                    var path = GetPath(currentProcess.Id);
-                    Directory.CreateDirectory(Path.GetDirectoryName(path));
-                    File.WriteAllText(path, exception.ToString());
-                }
+                // The 32-bit copy of CameraApp reports for the process its starter knows (see X86CameraHost).
+                var path = GetPath(ProcessUtils.GetProcessId());
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(path, exception.ToString());
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

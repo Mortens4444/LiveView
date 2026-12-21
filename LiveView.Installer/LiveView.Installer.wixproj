@@ -18,8 +18,13 @@
     <PackageReference Include="WixToolset.Firewall.wixext" Version="7.0.1" />
   </ItemGroup>
   <ItemGroup>
+    <!--
+      Built with its own platform (AnyCPU), into LiveView\bin\Release\net11.0-windows that the harvested files come from (LvFilesSource).
+      Without it the x64 platform of the installer was passed on: every project was built again into bin\x64 (gigabytes, never used).
+    -->
     <ProjectReference Include="..\LiveView\LiveView.csproj">
       <TargetFrameworks>net11.0-windows</TargetFrameworks>
+      <SetPlatform>Platform=AnyCPU</SetPlatform>
     </ProjectReference>
   </ItemGroup>
 </Project>

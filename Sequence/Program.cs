@@ -1,7 +1,7 @@
+using CameraForms.Services;
 using Database.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mtf.Controls.Video.Sunell.IPR67;
 using Mtf.MessageBoxes.Exceptions;
 using Sequence.Forms;
 using Sequence.Services;
@@ -50,12 +50,22 @@ namespace Sequence
             var displayId = Convert.ToInt32(args[3], CultureInfo.InvariantCulture);
             var isMdi = Convert.ToBoolean(args[4], CultureInfo.InvariantCulture);
 
-            SunellVideoWindow.SdkInit();
+            // The Sunell SDK is 32-bit: a 64-bit Sequence shows the Sunell cameras with Camera.Sunell.exe (see X86CameraHost).
+            var sunellSdk = !Environment.Is64BitProcess;
+            if (sunellSdk)
+            {
+                SunellSdk.Init();
+            }
+
             using (var form = new MainForm(serviceProvider, agentId, userId, sequenceId, displayId, isMdi))
             {
                 Application.Run(form);
             }
-            SunellVideoWindow.SdkQuit();
+
+            if (sunellSdk)
+            {
+                SunellSdk.Quit();
+            }
         }
     }
 }

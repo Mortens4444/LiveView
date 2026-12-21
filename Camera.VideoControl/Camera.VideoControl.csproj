@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The 32-bit copy of CameraApp for the cameras of the ActiveX video control (VideoControl4.ocx is registered only as 32-bit).
+    CameraApp (64-bit) and Sequence start it for these cameras, see LiveView.Core.Services.X86CameraHost.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net11.0-windows</TargetFrameworks>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>x86</PlatformTarget>
+    <WarningLevel>9999</WarningLevel>
+    <RootNamespace>CameraApp.VideoControl</RootNamespace>
+    <!-- The settings of CameraApp (connection strings, keys). -->
+    <AppConfig>..\CameraApp\App.config</AppConfig>
+    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CameraApp\CameraApp.csproj" />
+  </ItemGroup>
+
+</Project>

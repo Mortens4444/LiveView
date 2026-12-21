@@ -10,9 +10,16 @@ namespace LiveView.Core.Services
 {
     public static class ProcessUtils
     {
+        /// <summary>
+        /// The id of this process as LiveView knows it: the own id, or, in the 32-bit copy of CameraApp, the id of the process that started it
+        /// (LiveView and the agent stop that one, and the copy stops with it), see <see cref="X86CameraHost"/>.
+        /// </summary>
         public static int GetProcessId()
         {
-            return Environment.ProcessId;
+            var reported = Environment.GetEnvironmentVariable(X86CameraHost.ProcessIdVariable);
+            return Int32.TryParse(reported, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var processId) && processId > 0
+                ? processId
+                : Environment.ProcessId;
         }
 
         public static void ChangeExternalProcessesVisibility(List<Process> processes, CmdShow cmdShow)

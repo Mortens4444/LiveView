@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- AnyCPU (64-bit): the cameras that need 32-bit libraries (ActiveX video control, Sunell SDK) are shown by Camera.VideoControl.exe and Camera.Sunell.exe, see X86CameraHost. -->
     <OutputType>WinExe</OutputType>
     <TargetFrameworks>net11.0-windows</TargetFrameworks>
     <Nullable>disable</Nullable>
@@ -8,7 +9,6 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AnalysisLevel>latest-all</AnalysisLevel>
     <WarningLevel>9999</WarningLevel>
-    <PlatformTarget>x86</PlatformTarget>
     <ApplicationIcon>main_form.ico</ApplicationIcon>
   </PropertyGroup>
 

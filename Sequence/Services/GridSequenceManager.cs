@@ -194,7 +194,8 @@ namespace Sequence.Services
             {
                 var rectangle = GridCameraLayoutService.Get(display, gridInSequence.grid, camera.GridCamera, LocationType.Screen);
                 var cameraId = camera is VideoCaptureSourceCameraInfo videoCaptureSourceCameraInfo ? $"{videoCaptureSourceCameraInfo.ServerIp} {videoCaptureSourceCameraInfo.VideoSourceName}" : camera.GridCamera.CameraId?.ToString(CultureInfo.InvariantCulture) ?? "0";
-                return AppStarter.Start(Database.Constants.CameraAppExe, $"{permissionManager.CurrentUser.Tag.Id} {cameraId} {rectangle.Left} {rectangle.Top} {rectangle.Width} {rectangle.Height} {(int)camera.GridCamera.CameraMode}", logger);
+                // The first argument is the agent (0: this computer); without it CameraApp did not recognize the arguments.
+                return AppStarter.Start(Database.Constants.CameraAppExe, $"0 {permissionManager.CurrentUser.Tag.Id} {cameraId} {rectangle.Left} {rectangle.Top} {rectangle.Width} {rectangle.Height} {(int)camera.GridCamera.CameraMode}", logger);
             })).ToList();
 
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);

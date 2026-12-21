@@ -1,13 +1,12 @@
 using CameraApp.Services;
 using CameraForms.Enums;
+using CameraForms.Services;
 using Database.Enums;
 using Database.Services;
 using LiveView.Core.Extensions;
 using LiveView.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mtf.Controls.Video.Sunell.IPR67;
-using Mtf.Controls.Video.Sunell.IPR67.SunellSdk;
 using Mtf.MessageBoxes;
 using Mtf.MessageBoxes.Exceptions;
 using System;
@@ -18,7 +17,7 @@ using System.Windows.Forms;
 
 namespace CameraApp
 {
-    internal static class Program
+    public static class Program
     {
         public static ExceptionHandler ExceptionHandler { get; } = new ExceptionHandler();
 
@@ -29,6 +28,15 @@ namespace CameraApp
         /// </summary>
         [STAThread]
         private static void Main(string[] args)
+        {
+            Run(args);
+        }
+
+        /// <summary>
+        /// Shows one camera. Also the entry point of the 32-bit copies (Camera.VideoControl.exe, Camera.Sunell.exe): a camera that needs a 32-bit library
+        /// (ActiveX video control, Sunell SDK) is shown by them when this process is 64-bit, see <see cref="X86CameraHost"/>.
+        /// </summary>
+        public static void Run(string[] args)
         {
             if (AppConfig.GetBoolean(Database.Constants.AttachDebugger))
             {
@@ -60,20 +68,35 @@ namespace CameraApp
                 ExceptionHandler.SetLogger(logger);
 
                 var context = CameraLaunchContextParser.Parse(args, serviceProvider);
-                if (context.CameraMode == CameraMode.SunellCamera && (context.StartType != StartType.StartCameraInRectangle && context.StartType != StartType.StartVideoSourceInRectangle))
+                if (X86CameraHost.IsNeeded(context.CameraMode))
                 {
-                    SunellVideoWindow.SdkInit();
+                    Console.WriteLine($"Camera mode {context.CameraMode} needs 32-bit libraries, it is shown by {X86CameraHost.GetHostExe(context.CameraMode)}.");
+                    Environment.ExitCode = X86CameraHost.Run(context.CameraMode, args);
+                    return;
+                }
+
+                // The SDK belongs to the process: also a camera started in a rectangle (by a 64-bit Sequence) needs it.
+                var sunell = context.CameraMode == CameraMode.SunellCamera;
+                if (sunell)
+                {
+                    SunellSdk.Init();
                 }
 
                 var factory = new CameraWindowFactory();
                 using (var form = factory.Create(context) ?? throw new NotSupportedException($"The camera mode '{context.CameraMode}' cannot be shown in full screen. Choose another full screen mode in the camera properties."))
                 {
+                    // In a rectangle of a Sequence grid: stays above the Sequence window (it is not its MDI child, it belongs to another process).
+                    if (X86CameraHost.IsHosted && (context.StartType == StartType.StartCameraInRectangle || context.StartType == StartType.StartVideoSourceInRectangle))
+                    {
+                        form.TopMost = true;
+                    }
+
                     Application.Run(form);
                 }
 
-                if (context.CameraMode == CameraMode.SunellCamera && (context.StartType != StartType.StartCameraInRectangle && context.StartType != StartType.StartVideoSourceInRectangle))
+                if (sunell)
                 {
-                    SunellVideoWindow.SdkQuit();
+                    SunellSdk.Quit();
                 }
             }
             catch (Exception ex)
