@@ -131,15 +131,20 @@ namespace LiveView
 
             // Closes itself after DatabaseWarningTimeoutInMs (the countdown is on the OK button, the pin keeps it open),
             // so an unattended start (e.g. after a power failure) does not stop here.
-            InfoBox.Show(
-                "Database not available",
-                $"The database is not available:{Environment.NewLine}{reason}{Environment.NewLine}{Environment.NewLine}" +
-                "The application starts with temporary in-memory storage. Video servers, cameras, options, window positions and display settings are saved to:" + Environment.NewLine +
-                DatabaseInitializer.InMemoryStorageFilePath + Environment.NewLine + Environment.NewLine +
-                "Everything else you create or change (users, groups, grids, sequences, logs) " +
-                "is kept only while the application is running and is lost when it is closed." + Environment.NewLine + Environment.NewLine +
-                "To use the database, fix the connection strings (or start the SQL Server) and restart the application.",
-                DatabaseWarningTimeoutInMs);
+            using (var owner = new TopMostDialogOwner())
+            {
+                InfoBox.Show(
+                    owner.Form,
+                    "Database not available",
+                    $"The database is not available:{Environment.NewLine}{reason}{Environment.NewLine}{Environment.NewLine}" +
+                    "The application starts with temporary in-memory storage. Video servers, cameras, options, window positions and display settings are saved to:" + Environment.NewLine +
+                    DatabaseInitializer.InMemoryStorageFilePath + Environment.NewLine + Environment.NewLine +
+                    "Everything else you create or change (users, groups, grids, sequences, logs) " +
+                    "is kept only while the application is running and is lost when it is closed." + Environment.NewLine + Environment.NewLine +
+                    "To use the database, fix the connection strings (or start the SQL Server) and restart the application.",
+                    DatabaseWarningTimeoutInMs);
+            }
+
             return false;
         }
 

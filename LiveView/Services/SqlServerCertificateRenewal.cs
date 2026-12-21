@@ -48,9 +48,13 @@ namespace LiveView.Services
             var question = $"The certificate of the SQL Server ({instanceName}) cannot be accepted:{Environment.NewLine}{exception.GetBaseException().Message}{Environment.NewLine}{Environment.NewLine}" +
                 "LiveView can create a new certificate for it (valid for 10 years) and restart the SQL Server. This needs administrator rights." + Environment.NewLine + Environment.NewLine +
                 "Renew the certificate now?";
-            if (ConfirmBox.Show("SQL Server certificate", question, QuestionTimeoutInMs, Decide.No) != System.Windows.Forms.DialogResult.Yes)
+            Console.Error.WriteLine($"Asking whether to renew the certificate of the SQL Server ({instanceName}).");
+            using (var owner = new TopMostDialogOwner())
             {
-                return false;
+                if (ConfirmBox.Show(owner.Form, "SQL Server certificate", question, QuestionTimeoutInMs, Decide.No) != System.Windows.Forms.DialogResult.Yes)
+                {
+                    return false;
+                }
             }
 
             try
