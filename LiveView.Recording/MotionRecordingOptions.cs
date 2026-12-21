@@ -14,8 +14,8 @@ namespace LiveView.Recording
         /// <summary>The images of a camera without an own folder go to Folder\camera name\yyyy-MM-dd\, see <see cref="GetCameraFolder"/>.</summary>
         public string Folder { get; set; } = String.Empty;
 
-        /// <summary>Days whose images are kept (today included), older day folders are deleted.</summary>
-        public int RetentionDays { get; set; } = 3;
+        /// <summary>Days whose images and videos are kept (today included), older day folders are deleted.</summary>
+        public int RetentionDays { get; set; } = 7;
 
         /// <summary>How many images are compared (and saved during motion) per second. The other frames of the stream are skipped.</summary>
         public double ImagesPerSecond { get; set; } = 2;
@@ -34,6 +34,24 @@ namespace LiveView.Recording
 
         /// <summary>The image has motion when more than this percent of its pixels changed.</summary>
         public double MinimumChangedPercent { get; set; } = 1.5;
+
+        /// <summary>The compared images of a motion (<see cref="ImagesPerSecond"/>) are saved as JPEG files (HH-mm-ss.fff.jpg) too, besides the video.</summary>
+        public bool SaveImages { get; set; }
+
+        /// <summary>
+        /// Every image of a motion, as the camera sent it, is saved as a video (HH-mm-ss.fff.avi, Motion JPEG), from <see cref="VideoSecondsBeforeMotion"/>
+        /// before the motion to <see cref="ImagesAfterMotion"/> / <see cref="ImagesPerSecond"/> seconds after it.
+        /// </summary>
+        public bool SaveVideo { get; set; } = true;
+
+        /// <summary>The video starts this many seconds before the motion was detected.</summary>
+        public double VideoSecondsBeforeMotion { get; set; } = 1;
+
+        /// <summary>A longer motion is saved in several videos of this length.</summary>
+        public int MaxVideoMinutes { get; set; } = 10;
+
+        /// <summary>The video starts this long before the motion.</summary>
+        public TimeSpan VideoBeforeMotion => TimeSpan.FromSeconds(VideoSecondsBeforeMotion);
 
         /// <summary>
         /// The folder of the day folders of <paramref name="camera"/>: its own <see cref="RecorderCamera.Folder"/>, or Folder\camera name.
@@ -64,6 +82,8 @@ namespace LiveView.Recording
             ImagesAfterMotion = Math.Max(0, ImagesAfterMotion);
             NoiseThreshold = Math.Max(1, Math.Min(255, NoiseThreshold));
             MinimumChangedPercent = Double.IsNaN(MinimumChangedPercent) ? 1.5 : Math.Max(0, Math.Min(100, MinimumChangedPercent));
+            MaxVideoMinutes = Math.Max(1, Math.Min(120, MaxVideoMinutes));
+            VideoSecondsBeforeMotion = Double.IsNaN(VideoSecondsBeforeMotion) ? 1 : Math.Max(0, Math.Min(60, VideoSecondsBeforeMotion));
             return this;
         }
 
@@ -71,7 +91,8 @@ namespace LiveView.Recording
         {
             return $"default folder: {(String.IsNullOrWhiteSpace(Folder) ? "none" : Folder)}, retention: {RetentionDays} days, {ImagesPerSecond.ToString(CultureInfo.InvariantCulture)} images/s, " +
                 $"{ImagesBeforeMotion} images before and {ImagesAfterMotion} after motion, noise threshold: {NoiseThreshold}, brightness compensation: {CompensateBrightness}, " +
-                $"motion above {MinimumChangedPercent.ToString(CultureInfo.InvariantCulture)}% changed";
+                $"motion above {MinimumChangedPercent.ToString(CultureInfo.InvariantCulture)}% changed, saved: {(SaveImages ? "images" : "no images")}, " +
+                $"{(SaveVideo ? $"video (from {VideoSecondsBeforeMotion.ToString(CultureInfo.InvariantCulture)} s before the motion, at most {MaxVideoMinutes} minutes per file)" : "no video")}";
         }
     }
 }

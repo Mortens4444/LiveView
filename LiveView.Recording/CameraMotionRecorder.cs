@@ -3,18 +3,32 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 
 namespace LiveView.Recording
 {
     /// <summary>
     /// Records the motion of one camera from the images its <see cref="CameraStreamReader"/> passes to it:
-    /// <see cref="MotionRecordingOptions.ImagesPerSecond"/> images per second are compared to the previous one, and while there is motion
-    /// they are saved, together with the images before the motion and after its end. The images are saved as the camera sent them (no re-encoding).
+    /// <see cref="MotionRecordingOptions.ImagesPerSecond"/> images per second are compared to the previous one. While there is motion
+    /// <list type="bullet">
+    /// <item>the compared images are saved as JPEG files, together with the images before the motion and after its end
+    /// (<see cref="MotionRecordingOptions.SaveImages"/>);</item>
+    /// <item>every image of the stream goes into a video, from a few seconds before the motion to a few seconds after it
+    /// (<see cref="MotionRecordingOptions.SaveVideo"/>, see <see cref="MjpegAviWriter"/>).</item>
+    /// </list>
+    /// The images are saved as the camera sent them (no re-encoding).
     /// Only the cameras of the settings with <see cref="RecorderCamera.Record"/> have one; the other cameras are only shown.
+    /// Not thread safe: the reader of the camera calls it from one task.
     /// </summary>
-    public sealed class CameraMotionRecorder
+    public sealed class CameraMotionRecorder : IDisposable
     {
+        public static readonly TimeSpan DefaultWarmUp = TimeSpan.FromSeconds(3);
+
+        /// <summary>A video is continued in a new file above this size (AVI 1.0 files must stay below 2 GB).</summary>
+        public const long MaxVideoBytes = 1L << 30;
+
+        /// <summary>At most this many images are kept for the start of a video (a camera with a very high frame rate).</summary>
+        private const int MaxVideoFramesBeforeMotion = 1000;
+
         private readonly RecorderCamera camera;
         private readonly MotionRecordingOptions options;
         private readonly IMotionMeter motionMeter;
@@ -22,6 +36,7 @@ namespace LiveView.Recording
         private readonly Func<DateTime> clock;
         private readonly TimeSpan sampleInterval;
         private readonly Queue<KeyValuePair<DateTime, byte[]>> imagesBeforeMotion = new Queue<KeyValuePair<DateTime, byte[]>>();
+        private readonly Queue<KeyValuePair<DateTime, byte[]>> videoFramesBeforeMotion = new Queue<KeyValuePair<DateTime, byte[]>>();
 
         private DateTime lastSampleTime = DateTime.MinValue;
         private DateTime? warmUpEnd;
@@ -29,9 +44,9 @@ namespace LiveView.Recording
         private int imagesAfterMotionLeft;
         private int savedImages;
         private int totalSavedImages;
+        private int totalSavedVideos;
+        private MjpegAviWriter video;
         private string lastSaveError;
-
-        public static readonly TimeSpan DefaultWarmUp = TimeSpan.FromSeconds(3);
 
         public CameraMotionRecorder(RecorderCamera camera, MotionRecordingOptions options, IMotionMeter motionMeter, ILogger logger, Func<DateTime> clock = null)
         {
@@ -56,12 +71,30 @@ namespace LiveView.Recording
         /// <summary>Images saved since the start.</summary>
         public int SavedImages => totalSavedImages;
 
+        /// <summary>Videos finished since the start.</summary>
+        public int SavedVideos => totalSavedVideos;
+
         private string CameraDescription => camera.Description;
 
-        /// <summary>Processes one image of the stream. Called for every image, only <see cref="MotionRecordingOptions.ImagesPerSecond"/> are used.</summary>
+        /// <summary>
+        /// Processes one image of the stream. Called for every image: all of them can go into the video, only <see cref="MotionRecordingOptions.ImagesPerSecond"/>
+        /// are compared (and saved as images).
+        /// </summary>
         public void ProcessFrame(byte[] jpeg)
         {
             var now = clock();
+            if (options.SaveVideo)
+            {
+                if (video != null)
+                {
+                    WriteVideoFrame(new KeyValuePair<DateTime, byte[]>(now, jpeg));
+                }
+                else
+                {
+                    RememberVideoFrameBeforeMotion(new KeyValuePair<DateTime, byte[]>(now, jpeg));
+                }
+            }
+
             if (now - lastSampleTime < sampleInterval)
             {
                 return;
@@ -84,21 +117,15 @@ namespace LiveView.Recording
             {
                 if (!motion)
                 {
-                    motion = true;
-                    savedImages = 0;
-                    logger.LogInformation($"Motion on camera {CameraDescription} ({changedPercent.Value.ToString("0.0", CultureInfo.InvariantCulture)}% changed), images are saved to {CameraFolder}.");
-                    while (imagesBeforeMotion.Count > 0)
-                    {
-                        Save(imagesBeforeMotion.Dequeue());
-                    }
+                    StartMotion(changedPercent.Value);
                 }
 
                 imagesAfterMotionLeft = options.ImagesAfterMotion;
-                Save(new KeyValuePair<DateTime, byte[]>(now, jpeg));
+                SaveImage(new KeyValuePair<DateTime, byte[]>(now, jpeg));
             }
             else if (motion && imagesAfterMotionLeft > 0)
             {
-                Save(new KeyValuePair<DateTime, byte[]>(now, jpeg));
+                SaveImage(new KeyValuePair<DateTime, byte[]>(now, jpeg));
                 imagesAfterMotionLeft--;
                 if (imagesAfterMotionLeft == 0)
                 {
@@ -123,21 +150,50 @@ namespace LiveView.Recording
                 EndMotion();
             }
             imagesBeforeMotion.Clear();
+            videoFramesBeforeMotion.Clear();
             motionMeter.Reset();
             lastSampleTime = DateTime.MinValue;
             warmUpEnd = null;
+        }
+
+        /// <summary>A video in progress is finished (the recording stops).</summary>
+        public void Dispose()
+        {
+            CloseVideo();
+        }
+
+        private void StartMotion(double changedPercent)
+        {
+            motion = true;
+            savedImages = 0;
+            logger.LogInformation($"Motion on camera {CameraDescription} ({changedPercent.ToString("0.0", CultureInfo.InvariantCulture)}% changed), it is saved to {CameraFolder}.");
+            while (imagesBeforeMotion.Count > 0)
+            {
+                SaveImage(imagesBeforeMotion.Dequeue());
+            }
+
+            if (options.SaveVideo)
+            {
+                // The video starts with the images before the motion; the current image is the last of them.
+                while (videoFramesBeforeMotion.Count > 0)
+                {
+                    WriteVideoFrame(videoFramesBeforeMotion.Dequeue());
+                }
+            }
         }
 
         private void EndMotion()
         {
             motion = false;
             imagesAfterMotionLeft = 0;
-            logger.LogInformation($"Motion on camera {CameraDescription} ended, {savedImages} images saved.");
+            var videoInfo = video != null ? $", video: {video.Path} ({video.Frames} images, {video.Duration.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s)" : String.Empty;
+            CloseVideo();
+            logger.LogInformation($"Motion on camera {CameraDescription} ended, {savedImages} images saved{videoInfo}.");
         }
 
         private void RememberImageBeforeMotion(KeyValuePair<DateTime, byte[]> image)
         {
-            if (options.ImagesBeforeMotion <= 0)
+            if (options.ImagesBeforeMotion <= 0 || !options.SaveImages)
             {
                 return;
             }
@@ -149,13 +205,27 @@ namespace LiveView.Recording
             }
         }
 
-        private void Save(KeyValuePair<DateTime, byte[]> image)
+        private void RememberVideoFrameBeforeMotion(KeyValuePair<DateTime, byte[]> frame)
         {
-            var dayFolder = Path.Combine(CameraFolder, image.Key.ToString(MotionRecordingRetention.DayFolderFormat, CultureInfo.InvariantCulture));
-            var path = Path.Combine(dayFolder, image.Key.ToString("HH-mm-ss.fff", CultureInfo.InvariantCulture) + ".jpg");
+            videoFramesBeforeMotion.Enqueue(frame);
+            var first = frame.Key - options.VideoBeforeMotion;
+            while (videoFramesBeforeMotion.Count > MaxVideoFramesBeforeMotion || (videoFramesBeforeMotion.Count > 1 && videoFramesBeforeMotion.Peek().Key < first))
+            {
+                videoFramesBeforeMotion.Dequeue();
+            }
+        }
+
+        private void SaveImage(KeyValuePair<DateTime, byte[]> image)
+        {
+            if (!options.SaveImages)
+            {
+                return;
+            }
+
+            var path = Path.Combine(GetDayFolder(image.Key), image.Key.ToString("HH-mm-ss.fff", CultureInfo.InvariantCulture) + ".jpg");
             try
             {
-                Directory.CreateDirectory(dayFolder);
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
                 File.WriteAllBytes(path, image.Value);
                 savedImages++;
                 totalSavedImages++;
@@ -163,12 +233,75 @@ namespace LiveView.Recording
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                // A full or missing disk is logged once, not for every image.
-                if (lastSaveError != ex.Message)
+                ReportSaveError(path, ex);
+            }
+        }
+
+        /// <summary>Opens the video at its first image, and continues it in a new file when it became too long.</summary>
+        private void WriteVideoFrame(KeyValuePair<DateTime, byte[]> frame)
+        {
+            if (video != null && (video.Duration >= TimeSpan.FromMinutes(options.MaxVideoMinutes) || video.Length >= MaxVideoBytes))
+            {
+                CloseVideo();
+            }
+
+            string path = null;
+            try
+            {
+                if (video == null)
                 {
-                    lastSaveError = ex.Message;
-                    logger.LogError($"Motion recording of camera {CameraDescription} cannot save {path}: {ex.Message}");
+                    path = Path.Combine(GetDayFolder(frame.Key), frame.Key.ToString("HH-mm-ss.fff", CultureInfo.InvariantCulture) + ".avi");
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    video = new MjpegAviWriter(path);
                 }
+
+                path = video.Path;
+                video.WriteFrame(frame.Value, frame.Key);
+                lastSaveError = null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                ReportSaveError(path, ex);
+                CloseVideo();
+            }
+        }
+
+        private void CloseVideo()
+        {
+            if (video == null)
+            {
+                return;
+            }
+
+            var finished = video;
+            video = null;
+            try
+            {
+                var frames = finished.Frames;
+                finished.Dispose();
+                if (frames > 0)
+                {
+                    totalSavedVideos++;
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                ReportSaveError(finished.Path, ex);
+            }
+        }
+
+        private string GetDayFolder(DateTime time)
+        {
+            return Path.Combine(CameraFolder, time.ToString(MotionRecordingRetention.DayFolderFormat, CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>A full or missing disk is logged once, not for every image.</summary>
+        private void ReportSaveError(string path, Exception exception)
+        {
+            if (lastSaveError != exception.Message)
+            {
+                lastSaveError = exception.Message;
+                logger.LogError($"Motion recording of camera {CameraDescription} cannot save {path}: {exception.Message}");
             }
         }
     }

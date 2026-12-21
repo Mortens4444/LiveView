@@ -2,871 +2,871 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
     <Fragment>
         <DirectoryRef Id="INSTALLFOLDER">
-            <Component Id="cmpoORHqVNTFJwlSvEAxVhsCJpAwew" Guid="{D1F394A1-ADF9-4927-B8D4-BFA0A390D36E}">
+            <Component Id="cmpoORHqVNTFJwlSvEAxVhsCJpAwew" Guid="{04C5E6D5-3491-44DF-830A-4E7C3BB0A1EA}">
                 <File Id="filejmD5wP.rn5UnWq1luIDnB735G8" KeyPath="yes" Source="$(var.LvFilesSource)\AxInterop.VIDEOCONTROL4Lib.dll" />
             </Component>
-            <Component Id="cmp6nLT7ameCWE5.D_cmnPJCYyLQew" Guid="{39C4BCA7-D60A-48BE-AA83-66CCE9706618}">
+            <Component Id="cmp6nLT7ameCWE5.D_cmnPJCYyLQew" Guid="{7AAF20D6-7E80-4FE6-9639-76962D022227}">
                 <File Id="fil8N_uP.F1GDXQXIAJo9VugCTEuko" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.Sunell.deps.json" />
             </Component>
-            <Component Id="cmp7UuqnJjmbdW0CsMYm5.BttVf78k" Guid="{02D084CC-F6C1-4F83-A7ED-4B78B13752E5}">
+            <Component Id="cmp7UuqnJjmbdW0CsMYm5.BttVf78k" Guid="{7239F307-1659-4F05-AAD6-7563AC86E725}">
                 <File Id="filVy01stO2AaG__1cDoI3vbw4zvsk" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.Sunell.dll" />
             </Component>
-            <Component Id="cmp34HcmuFshGTADjtvLNVmA95B1AI" Guid="{9971E2F7-672E-4001-84F1-E4731B421B72}">
+            <Component Id="cmp34HcmuFshGTADjtvLNVmA95B1AI" Guid="{83CD3B4E-6FE8-424C-9B0D-9BC344C0A580}">
                 <File Id="filmb2eoIyDvm_WwaM8GNYUZgJpvds" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.Sunell.dll.config" />
             </Component>
-            <Component Id="cmpnAuVWl12OX8XUnXp0kuvBoF2F7Y" Guid="{B6D3AD05-CE89-489B-91D8-0B4DD8E28A1F}">
+            <Component Id="cmpnAuVWl12OX8XUnXp0kuvBoF2F7Y" Guid="{8637D671-C69A-46E9-9734-6130E95BA44A}">
                 <File Id="fil2AnmHX56fn7boCtF9Tda.lBGOjs" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.Sunell.exe" />
             </Component>
-            <Component Id="cmpbYfxvJhiTxGa6UDChUG7BcqoUlc" Guid="{477EB9F4-B613-4914-960A-B376346C5524}">
+            <Component Id="cmpbYfxvJhiTxGa6UDChUG7BcqoUlc" Guid="{60F93AAA-7E07-44F3-9EEC-B66BB5EA3D13}">
                 <File Id="filCmyr9CPfx1AoznpiZgIE03zUDRE" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.Sunell.pdb" />
             </Component>
-            <Component Id="cmp60xgzTr8scwTIGtMqY41XNwUK0Q" Guid="{38E4B75A-3203-4095-A969-0D224E25ACA7}">
+            <Component Id="cmp60xgzTr8scwTIGtMqY41XNwUK0Q" Guid="{B36BE413-034F-432F-8EB4-AA6DB78ED58C}">
                 <File Id="fil9oEk.KRn..DYUC7bAhTQdr2p4YY" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.Sunell.runtimeconfig.json" />
             </Component>
-            <Component Id="cmp1PmuhQCL3vgf9Seilo4EZ_YoBE0" Guid="{39436498-801A-4BD8-AC3F-BF3E1CAAE81B}">
+            <Component Id="cmp1PmuhQCL3vgf9Seilo4EZ_YoBE0" Guid="{8CE3DCDB-3F28-49C5-A49C-478446566ECE}">
                 <File Id="filWz3IvFx12xviLlRJ4.a0cutHYKQ" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.VideoControl.deps.json" />
             </Component>
-            <Component Id="cmphSGQ4jrD7Pos2rVHAc4HfuYfdbE" Guid="{D2BDB5EE-DE6E-4127-93E3-6AC484751C25}">
+            <Component Id="cmphSGQ4jrD7Pos2rVHAc4HfuYfdbE" Guid="{19BE0FEC-9768-4840-8411-A0CC4471A9D4}">
                 <File Id="fil6sgKkUEKCBZyWreFjrEKJFAqKP4" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.VideoControl.dll" />
             </Component>
-            <Component Id="cmpKMar9wkxlx5_r7Pz3RgBpynmu4g" Guid="{60D66767-20AD-4298-B100-A847A8FF79C2}">
+            <Component Id="cmpKMar9wkxlx5_r7Pz3RgBpynmu4g" Guid="{7C6307AC-819D-4DD2-B6EE-AA3E908942A2}">
                 <File Id="fil5EaHJJo.Hw28.7efh6_TK6.078g" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.VideoControl.dll.config" />
             </Component>
-            <Component Id="cmpv1rLfgQtRxaNPudOp4uZF9WT4gU" Guid="{1B099F2D-82F1-4036-8E0A-64A0F04E4266}">
+            <Component Id="cmpv1rLfgQtRxaNPudOp4uZF9WT4gU" Guid="{84B24C25-A90F-4F44-A352-E3AF7490A660}">
                 <File Id="fil8JFJFrOhpl9afEBdRLDEGCvl_gk" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.VideoControl.exe" />
             </Component>
-            <Component Id="cmpAThRGwlryhixZcfgSSMwUkFBYvI" Guid="{B83580B6-A6D3-4A5C-B9DC-8162AC75529D}">
+            <Component Id="cmpAThRGwlryhixZcfgSSMwUkFBYvI" Guid="{26E1EB35-8074-4892-9FDA-11D003354AC8}">
                 <File Id="filED7pXwNk1jHLv2F6jLotlPbXtls" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.VideoControl.pdb" />
             </Component>
-            <Component Id="cmpQlcQvRYsXFxsWC6i4VU6JwHObbM" Guid="{E7EC3761-BD46-4825-ACAB-2C3C6C31F11B}">
+            <Component Id="cmpQlcQvRYsXFxsWC6i4VU6JwHObbM" Guid="{608E1AE9-AD14-4054-9210-C90A06E58F33}">
                 <File Id="filkHJkzOjONm0gPFI6yiwblNCFB3A" KeyPath="yes" Source="$(var.LvFilesSource)\Camera.VideoControl.runtimeconfig.json" />
             </Component>
-            <Component Id="cmpbcZjeGuceytGoAPGJc59xTltRog" Guid="{8E7EC669-188B-45DE-9C8B-EB63E61E2E66}">
+            <Component Id="cmpbcZjeGuceytGoAPGJc59xTltRog" Guid="{E9C1E4FA-AE77-4AB7-97F4-FEB7DEC1B75B}">
                 <File Id="filRChIDb6_LI.0A6u_uk.5umh06DA" KeyPath="yes" Source="$(var.LvFilesSource)\CameraApp.deps.json" />
             </Component>
-            <Component Id="cmpZqj7pIHzeMh_QWkIksg0fXyaOeI" Guid="{BFF62FB3-BD01-40C6-AFE2-8E1BF0F96B6A}">
+            <Component Id="cmpZqj7pIHzeMh_QWkIksg0fXyaOeI" Guid="{E8A608FB-076F-4A64-8A3D-D4EF9DE60F89}">
                 <File Id="filxHD.7PoJ0dBqZg2e0aH8BPJj3vI" KeyPath="yes" Source="$(var.LvFilesSource)\CameraApp.dll" />
             </Component>
-            <Component Id="cmphrLHX1qaNa.tg1HBkiVSmoOhp78" Guid="{89F84095-95DC-4B43-BE66-DCDACE4B2AA2}">
+            <Component Id="cmphrLHX1qaNa.tg1HBkiVSmoOhp78" Guid="{3B3B8816-4259-4475-BE25-BA7A8D533FE4}">
                 <File Id="filPkhVoMbYAA7UW.cbDvNKKF9kLuQ" KeyPath="yes" Source="$(var.LvFilesSource)\CameraApp.dll.config" />
             </Component>
-            <Component Id="cmpbcIRkcQRRxDwazX0M6t6e5flsKg" Guid="{966E6218-A715-4F1C-92BE-DD34E50AFDC6}">
+            <Component Id="cmpbcIRkcQRRxDwazX0M6t6e5flsKg" Guid="{4FE08C75-F181-4C59-A5F2-C9BD469399EC}">
                 <File Id="filjNo6mW0odljtVcAYKwlrBR4Ylw8" KeyPath="yes" Source="$(var.LvFilesSource)\CameraApp.exe" />
             </Component>
-            <Component Id="cmp5Ev7ATii3MQOX6oLiaQrjmwcVmk" Guid="{89DCAF2F-F8B4-4410-9E8B-CE2FCF7220E4}">
+            <Component Id="cmp5Ev7ATii3MQOX6oLiaQrjmwcVmk" Guid="{155932C3-1F96-443E-A42B-3CE3A3FBA48E}">
                 <File Id="filN2gS6TZKg8TRxCSqPpC.VufyAOc" KeyPath="yes" Source="$(var.LvFilesSource)\CameraApp.pdb" />
             </Component>
-            <Component Id="cmpw.KUrnSfkTDA1NwNtt8y.mW12Pk" Guid="{183FEC0E-EA3F-4EF7-8D0E-4A4DE0DAB790}">
+            <Component Id="cmpw.KUrnSfkTDA1NwNtt8y.mW12Pk" Guid="{7EC47839-169E-4874-BC12-E1046357E8A8}">
                 <File Id="fildUXurLcC6suFBc_NXqDblIPsec0" KeyPath="yes" Source="$(var.LvFilesSource)\CameraApp.runtimeconfig.json" />
             </Component>
-            <Component Id="cmp77HqUe9wu0LewXQ6jKzrbH5lecY" Guid="{97BF5F9E-D894-4DF8-B458-616D0DD49C1B}">
+            <Component Id="cmp77HqUe9wu0LewXQ6jKzrbH5lecY" Guid="{30566D76-F4DB-43B8-BD54-A338596F3FB3}">
                 <File Id="fil4tJCpn3mmgD1475SoYslwZcYCqI" KeyPath="yes" Source="$(var.LvFilesSource)\CameraForms.dll" />
             </Component>
-            <Component Id="cmpP3160ccC1yjqaVzIjhqX9ZnY6es" Guid="{7E771BF8-59A5-4AE6-BFC1-3741AC404EA8}">
+            <Component Id="cmpP3160ccC1yjqaVzIjhqX9ZnY6es" Guid="{2FE0BA8F-165D-4F36-AB66-019766424288}">
                 <File Id="filDKyR0KlSGuW40WBU38aHiP.ZT0c" KeyPath="yes" Source="$(var.LvFilesSource)\CameraForms.pdb" />
             </Component>
-            <Component Id="cmpVwNl1FeGatpsFA1bmTsUdHfUx_I" Guid="{F14447B2-D522-455D-B157-8C6A4AD6FF37}">
+            <Component Id="cmpVwNl1FeGatpsFA1bmTsUdHfUx_I" Guid="{3A009241-04B4-4892-B08E-B83134D445F5}">
                 <File Id="filj6aOWa3IEYqcnPzj3e2x5MnPjN8" KeyPath="yes" Source="$(var.LvFilesSource)\Dapper.dll" />
             </Component>
-            <Component Id="cmpRFQNdgGKAj0Tr8gYGgnJjbJvuvY" Guid="{9CA75BCC-199F-4689-9C98-0F5C65F6B111}">
+            <Component Id="cmpRFQNdgGKAj0Tr8gYGgnJjbJvuvY" Guid="{0E1404D4-2687-47E1-A3BA-E6B061093BAD}">
                 <File Id="fil7zPkCRlHxnajU3q_R0wrn9JHgCs" KeyPath="yes" Source="$(var.LvFilesSource)\Database.dll" />
             </Component>
-            <Component Id="cmpCEgXn7uy_2UrOhq97yvcyAYM1uk" Guid="{2E8C04FC-D32A-47B6-8084-A4F2235124BA}">
+            <Component Id="cmpCEgXn7uy_2UrOhq97yvcyAYM1uk" Guid="{0B554A5D-56CE-46B9-8DA1-DFA2B1A9FB8E}">
                 <File Id="filh3pnYnUawqkra6Ve3fLdL2XfFOA" KeyPath="yes" Source="$(var.LvFilesSource)\Database.pdb" />
             </Component>
-            <Component Id="cmpI2hv.vB4_i0HxSRrQSmBnItK8Wg" Guid="{41826FFE-09E8-412C-89F1-C490A5DD52E2}">
+            <Component Id="cmpI2hv.vB4_i0HxSRrQSmBnItK8Wg" Guid="{5F97AB9F-E8DA-4B65-8A5F-FDEF96458782}">
                 <File Id="filTvRetRgV3dfYMpQ40mYcS79Vd.g" KeyPath="yes" Source="$(var.LvFilesSource)\ffmpeg.exe" />
             </Component>
-            <Component Id="cmpslebGKrIZN_DlslUrmY6Gq4Lkbs" Guid="{20C585F1-E80B-448D-A1FF-3324C8A01CFA}">
+            <Component Id="cmpslebGKrIZN_DlslUrmY6Gq4Lkbs" Guid="{167725EF-1DE3-4DC4-B171-C1DDC5990253}">
                 <File Id="filqBJvSfk6ueW7uggFPXM4H8LyqVw" KeyPath="yes" Source="$(var.LvFilesSource)\ffplay.exe" />
             </Component>
-            <Component Id="cmpaow08vwNjKL17ABzx_gwzlKEghU" Guid="{11462FEB-E152-4E03-9E56-200C71336A64}">
+            <Component Id="cmpaow08vwNjKL17ABzx_gwzlKEghU" Guid="{4778D42D-0ACC-4E45-96CA-5FCA7F2DE095}">
                 <File Id="filL0pJ.9NXGO7PwRmQcunnlQwjVkE" KeyPath="yes" Source="$(var.LvFilesSource)\ffprobe.exe" />
             </Component>
-            <Component Id="cmpMnghBEwNvtHz._WEjeZzTzdrVGw" Guid="{98330D82-14C1-43BD-A520-FAD88785B301}">
+            <Component Id="cmpMnghBEwNvtHz._WEjeZzTzdrVGw" Guid="{D622147B-EBD4-4ECD-A58D-8125DFAED61A}">
                 <File Id="filq6ewCOsfSdE_LIVR61pkuffFvRM" KeyPath="yes" Source="$(var.LvFilesSource)\Interop.VIDEOCONTROL4Lib.dll" />
             </Component>
-            <Component Id="cmp3SEjVhJB8c892OJvGfU1dDiBph0" Guid="{0F5E7B11-C851-40E1-B0B7-AE0DCBD8603D}">
+            <Component Id="cmp3SEjVhJB8c892OJvGfU1dDiBph0" Guid="{C733A60F-56F4-42D8-B84B-E0D5505189B7}">
                 <File Id="fil6F7W0pt0zBESWoRSdKoXUwNTuis" KeyPath="yes" Source="$(var.LvFilesSource)\Languages.ods" />
             </Component>
-            <Component Id="cmpxwul2qt3wRBpPk7QEgt71Pvxhy0" Guid="{FB80D41D-49BF-415B-8E0F-F9172E06472F}">
+            <Component Id="cmpxwul2qt3wRBpPk7QEgt71Pvxhy0" Guid="{B29FB8E1-DAE6-4764-A7F2-D71F34E15018}">
                 <File Id="filTAegU1MZzXUTUD2W63Ek9KTxEbU" KeyPath="yes" Source="$(var.LvFilesSource)\LibVLCSharp.dll" />
             </Component>
-            <Component Id="cmpQnXy1AFhvaJzR_O0oYr9VmQdhs8" Guid="{513B7CDF-D266-4395-ABBB-4DC5B3281F41}">
+            <Component Id="cmpQnXy1AFhvaJzR_O0oYr9VmQdhs8" Guid="{18FE5B07-B74A-4083-9B04-C0E831446087}">
                 <File Id="fil2I4mRcpWRUyPY1EKb4jfcCf8_hM" KeyPath="yes" Source="$(var.LvFilesSource)\LibVLCSharp.WinForms.dll" />
             </Component>
-            <Component Id="cmpDnpK7myxzlVwijg0oe92bAXtwrU" Guid="{883B72AE-333D-44C9-8FF8-77335FEE9AD5}">
+            <Component Id="cmpDnpK7myxzlVwijg0oe92bAXtwrU" Guid="{8CEABF77-D192-420A-A8DE-E0EA9ABF3C01}">
                 <File Id="filXwYA4Ul7ElKj2r4w5mbVIz4H8gU" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Agent.deps.json" />
             </Component>
-            <Component Id="cmpyja6sVq2tBtu8a3LIjvsAk98Njg" Guid="{4DC5C03B-C4F7-41F9-B479-42BADCE13458}">
+            <Component Id="cmpyja6sVq2tBtu8a3LIjvsAk98Njg" Guid="{44F0F97C-DD2A-41FF-9FBC-017B27EB714E}">
                 <File Id="filEU6KA6QjKR6rFpEenti6EJouVBw" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Agent.dll" />
             </Component>
-            <Component Id="cmp3W1HiJTj6JmZJ.l_5yb2aSyrSUQ" Guid="{363F0C8C-5F5D-41E6-91BF-DADFE4F9104C}">
+            <Component Id="cmp3W1HiJTj6JmZJ.l_5yb2aSyrSUQ" Guid="{0D6BD4FC-40A3-4463-B532-F898C92339B1}">
                 <File Id="filcXncEvXSn7Ei.Q_.rTVbPbB_1Qk" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Agent.dll.config" />
             </Component>
-            <Component Id="cmpPoTZ5D6szBeda4JjokEr2bfuZhc" Guid="{B30BD76C-43C3-48C0-9F96-2950E4544BE9}">
+            <Component Id="cmpPoTZ5D6szBeda4JjokEr2bfuZhc" Guid="{83333033-D3F3-46A2-87E3-73259F826008}">
                 <File Id="filhY9cWPbaKPftEmnrD2VQuGQk0eM" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Agent.exe" />
             </Component>
-            <Component Id="cmpitTMcbJz9.os8FPL2l1klGgY2fY" Guid="{88B8B381-41F9-4D1C-8E2B-A0D65F4CF381}">
+            <Component Id="cmpitTMcbJz9.os8FPL2l1klGgY2fY" Guid="{5D1F9B75-5FCB-48A9-B24E-31F84FF5E255}">
                 <File Id="filqprhRB7d8yV8blzQNy_UvzEHh1g" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Agent.pdb" />
             </Component>
-            <Component Id="cmp9G0J7OMXcX1jowwOAnH6_Fv4j5g" Guid="{4B10F186-E92F-4EF0-8775-2DDF67DE071E}">
+            <Component Id="cmp9G0J7OMXcX1jowwOAnH6_Fv4j5g" Guid="{4508CAA4-0D1A-464C-8156-257E3764E109}">
                 <File Id="filDPwrH4dL.J1gxzmcXnGncbzozuc" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Agent.runtimeconfig.json" />
             </Component>
-            <Component Id="cmp9w3r8QaUjmu0HgxyTda7GxIqUhc" Guid="{94E9A596-966A-4F13-B7AC-7B4DCF102E80}">
+            <Component Id="cmp9w3r8QaUjmu0HgxyTda7GxIqUhc" Guid="{7EEAF909-E5CE-4186-A5CF-FB057A64EE7F}">
                 <File Id="filY6KwlOAxBS34xHYGcXujgPBrvMQ" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Core.dll" />
             </Component>
-            <Component Id="cmpsd10XIG85woiv1mrGEpI_P0w2bg" Guid="{BDBF0150-8AEC-43BD-A0EC-99194A1CBC48}">
+            <Component Id="cmpsd10XIG85woiv1mrGEpI_P0w2bg" Guid="{7E0A18A1-A39F-49B5-BA0D-7A31F5F4026E}">
                 <File Id="fileABa7kdA1dMQrXsdsdKUv9HqLWc" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Core.pdb" />
             </Component>
-            <Component Id="cmphQ7HUpRLum9kYLTXiPNblaseIwI" Guid="{02022F8B-5F6F-4CF6-8451-1E1071A7B6CA}">
+            <Component Id="cmphQ7HUpRLum9kYLTXiPNblaseIwI" Guid="{823D6FD9-3BCD-440A-A875-D67455B0B880}">
                 <File Id="fil2klTLHn4H6ERLPvbcOv9epmAN7Y" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.deps.json" />
             </Component>
-            <Component Id="cmpM6SNlRAhcivgE2BpLkKAWlXk_NI" Guid="{ECB5B88A-AC50-4B86-B87F-34A0AA3525EA}">
+            <Component Id="cmpM6SNlRAhcivgE2BpLkKAWlXk_NI" Guid="{893675D2-BA47-4919-B6E2-23ACE00AFAB5}">
                 <File Id="filz5HX46MscKjHF609V2nhbLkYlNg" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.dll" />
             </Component>
-            <Component Id="cmpkYHaAoXtQqLOe5mnj4_Yd1EdSew" Guid="{752D46F7-0603-4C3C-B68E-33431745D83D}">
+            <Component Id="cmpkYHaAoXtQqLOe5mnj4_Yd1EdSew" Guid="{91FDCAAD-667A-4E5B-AB82-83BF960E02BF}">
                 <File Id="filxAGAZQy2vsBFEp5Daoz5KsoVwAM" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.dll.config" />
             </Component>
-            <Component Id="cmpCA6caJtYpj6Mp1ov0u84v5vCTlk" Guid="{17AF3689-DED4-4BA4-86D8-7E8C71AB8DF7}">
+            <Component Id="cmpCA6caJtYpj6Mp1ov0u84v5vCTlk" Guid="{6BFBD9ED-D7F7-4D1F-A22D-3DC2727E3201}">
                 <File Id="filOxlbAoOOpOK6GvA2Iyl3xBNo.s8" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.exe" />
             </Component>
-            <Component Id="cmpJK6bQG63vKh8LZh7AASS4bYy.gk" Guid="{7E6BCABF-70F7-4B3C-A8F6-AEFA11B07AEE}">
+            <Component Id="cmpJK6bQG63vKh8LZh7AASS4bYy.gk" Guid="{5D165CC2-5477-4536-87BB-C2E713AE985A}">
                 <File Id="filforZO5daoIvVxWUkasnUgM6CPME" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.pdb" />
             </Component>
-            <Component Id="cmpqBGxFU3zrQsWnL_5YrH39dj7YUI" Guid="{C1EE2101-28C1-4291-9315-4FCF187AB032}">
+            <Component Id="cmpqBGxFU3zrQsWnL_5YrH39dj7YUI" Guid="{C80C8913-8508-4DEC-82D9-322DE7D2A1B1}">
                 <File Id="fil269jismC1MD5yCcBW_G3Csj4evI" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Recorder.deps.json" />
             </Component>
-            <Component Id="cmpm0gCAg69CDnn0reX0hiSHnNf_Jc" Guid="{977B7132-C6F5-4600-9261-D766EDAF79AB}">
+            <Component Id="cmpm0gCAg69CDnn0reX0hiSHnNf_Jc" Guid="{AD2CC68F-5BFE-4B85-8B88-166A86AED8A7}">
                 <File Id="fil7oig7zYOR3ThsIhsOUAR6tcoD5A" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Recorder.dll" />
             </Component>
-            <Component Id="cmpGK592ThTc_9yIfFbBM_UpxBzV9M" Guid="{D954BE2A-7BFE-405A-87E3-2605ACB919F4}">
+            <Component Id="cmpGK592ThTc_9yIfFbBM_UpxBzV9M" Guid="{4ED00FD7-C162-4F16-9F9B-185308851144}">
                 <File Id="filIK_cpQKl23vP7ruPFYGQmjO5IeM" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Recorder.pdb" />
             </Component>
-            <Component Id="cmprC453ms3LzHitYbuMXGRUIwQtCE" Guid="{29C620B4-9A55-4E21-830D-2DEE4585E99F}">
+            <Component Id="cmprC453ms3LzHitYbuMXGRUIwQtCE" Guid="{87AB70DF-F04B-4C2E-8BBF-E613D1276FFC}">
                 <File Id="filA1wbY9xbwhVjL4BdRUNhTqbvZl0" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Recorder.runtimeconfig.json" />
             </Component>
-            <Component Id="cmpK5tt1.fxXrBgrtvddXN0mavBu78" Guid="{937500C7-F7AA-467F-A5F3-B0128E5C8D22}">
+            <Component Id="cmpK5tt1.fxXrBgrtvddXN0mavBu78" Guid="{73BF1C24-CAB6-4DF1-8525-F0A27384E0F1}">
                 <File Id="filIbGTD22s1gVCrrj6LNTbYfhZdSo" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Recording.dll" />
             </Component>
-            <Component Id="cmpJdUnD3N9Z2InQCO85JMdBh4WDnY" Guid="{D5181FB6-FC35-468C-AF83-ED4CE40ACB6B}">
+            <Component Id="cmpJdUnD3N9Z2InQCO85JMdBh4WDnY" Guid="{A94913B9-F385-46C7-93B2-C0B1404070FD}">
                 <File Id="filqdmEPzCr24oe5H81XEFdjFSLsms" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Recording.pdb" />
             </Component>
-            <Component Id="cmpzC7PUPwxbEF5B5ZTPQhAolFdZqc" Guid="{09CF622A-5D47-4352-870B-3FDD477771EA}">
+            <Component Id="cmpzC7PUPwxbEF5B5ZTPQhAolFdZqc" Guid="{2B4D8AF3-E3F6-4303-BF7A-824A0DAEA951}">
                 <File Id="fil1trFX6p7Q6VsddTNJ6JGPns0KMo" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.runtimeconfig.json" />
             </Component>
-            <Component Id="cmpVwbyJ5fL.o82n9kUcXHAtlSEJi4" Guid="{9A69A854-41BF-433C-9AC9-018DA451CCFD}">
+            <Component Id="cmpVwbyJ5fL.o82n9kUcXHAtlSEJi4" Guid="{2084E28B-4A9C-4A1C-B2F0-24B8E00DEDF9}">
                 <File Id="filHRUp3Q6VXM_w7.tkgFRYosef9pU" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.ApplicationInsights.dll" />
             </Component>
-            <Component Id="cmp0Q3yLnIbT3Id3QUtC2M0kJ.ogAI" Guid="{5AE300D7-E6C1-41D9-A87D-815C3850C4CC}">
+            <Component Id="cmp0Q3yLnIbT3Id3QUtC2M0kJ.ogAI" Guid="{BFF2C72C-7AC1-4679-AD05-0B27790DE7C8}">
                 <File Id="filUMu9r3msiOmDvNeUWxK_RQksFgU" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Bcl.Cryptography.dll" />
             </Component>
-            <Component Id="cmpK9VSodqkAKS8wPF1lszG1Cacesg" Guid="{A7175C99-080A-4754-94D2-CC6F8ACEC776}">
+            <Component Id="cmpK9VSodqkAKS8wPF1lszG1Cacesg" Guid="{88DF9216-172B-4AF9-B8E2-FB41BF1C1494}">
                 <File Id="filnb3mvi3cg.isbu.ewFLTVo1iQA8" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Data.SqlClient.dll" />
             </Component>
-            <Component Id="cmpqZ0koIVwwP83ZYEEOAxEp7v45w4" Guid="{E899C656-6C3F-4C8B-8376-2C3566D935C8}">
+            <Component Id="cmpqZ0koIVwwP83ZYEEOAxEp7v45w4" Guid="{840A6F84-FF89-4D08-8D9D-4129243452A4}">
                 <File Id="filT59uHjwca5bopBRUsqenj0yHMYI" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Data.SqlClient.Extensions.Abstractions.dll" />
             </Component>
-            <Component Id="cmp46.4W68Mo5g98p7QTNoo7iDdjm0" Guid="{6E94DD6D-1C30-4C72-B87A-060E7213EF99}">
+            <Component Id="cmp46.4W68Mo5g98p7QTNoo7iDdjm0" Guid="{E1264FAA-2824-4352-8356-EEC106A998AD}">
                 <File Id="filQ3g2qKjWaFVmNh7P9meEqAwNqhg" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Data.SqlClient.Internal.Logging.dll" />
             </Component>
-            <Component Id="cmpHUggvh72rQpd8idEVyccFIAT1cg" Guid="{FC55636F-B121-4701-A55B-53DFCFC6EEB8}">
+            <Component Id="cmpHUggvh72rQpd8idEVyccFIAT1cg" Guid="{43AB538D-0D44-44F6-BF84-7FA0B7DEDB52}">
                 <File Id="filagnPHbFEDYBeh5X1wyOblPgfSi8" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Data.Sqlite.dll" />
             </Component>
-            <Component Id="cmpc9hYPklEguaRQ0vzmIU42TwlYu4" Guid="{AC2DC72E-1E3C-4993-BE0D-F7ABBB68356B}">
+            <Component Id="cmpc9hYPklEguaRQ0vzmIU42TwlYu4" Guid="{47F7FE6A-5731-4115-ADF3-7F7A9435F791}">
                 <File Id="filfQVC6QOayQLxHz9QRRcRFVng_bY" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Caching.Memory.dll" />
             </Component>
-            <Component Id="cmptf6b.nolsDtM4JDvW5YHRlxxEqQ" Guid="{CF6FE32B-4AA1-4C11-8B18-DC6BBFD026E0}">
+            <Component Id="cmptf6b.nolsDtM4JDvW5YHRlxxEqQ" Guid="{E7C5FE7C-E2CF-49D1-B78D-EEAC6CBFFA5C}">
                 <File Id="filuzL7o0zf5Lg3GwOGxpwtA8jCNnY" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Configuration.Binder.dll" />
             </Component>
-            <Component Id="cmpk6XmgqewGR63KBuA7mN.3s42E44" Guid="{8460D2AA-2095-4290-A9E6-8492DA50692E}">
+            <Component Id="cmpk6XmgqewGR63KBuA7mN.3s42E44" Guid="{82BE96A8-18B7-4BE0-BA88-76C690D4A761}">
                 <File Id="fil06adirXF9N8pp7YX8v4TytbTG6c" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Configuration.CommandLine.dll" />
             </Component>
-            <Component Id="cmp_JLpAcK_R4ryBRYdzdrFNlG5ORk" Guid="{42C3BD3A-16F3-483D-A96A-5659D33B39F9}">
+            <Component Id="cmp_JLpAcK_R4ryBRYdzdrFNlG5ORk" Guid="{09AEF575-FFC8-4C47-AB87-48EBEF1DD083}">
                 <File Id="filLvOq29ppcsQew2Nih1aAlySZrHQ" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Configuration.dll" />
             </Component>
-            <Component Id="cmpvtfstQbGh3sjeXwXV.kbdYeabuc" Guid="{0ED329F8-45BD-4C89-BF19-16B99FCB0630}">
+            <Component Id="cmpvtfstQbGh3sjeXwXV.kbdYeabuc" Guid="{15701150-33E5-4C6A-B6C9-D12EF3D04178}">
                 <File Id="filMQmGjQnXtxq6klQ.t2aC8_dpZaE" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Configuration.EnvironmentVariables.dll" />
             </Component>
-            <Component Id="cmp6GpAjRrPeKqwKn.QgxVm3Iuaowc" Guid="{DE0A08B6-D53E-4311-A63E-FC9F694E46DB}">
+            <Component Id="cmp6GpAjRrPeKqwKn.QgxVm3Iuaowc" Guid="{1D0A4ACC-2A26-4792-A392-D82E3712B247}">
                 <File Id="filXsBCHzWpuqyTIWPOn_uzEsAP.xI" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Configuration.FileExtensions.dll" />
             </Component>
-            <Component Id="cmpVWhTUgTdGAfoL1IIx8yLpvIyqaw" Guid="{969717FA-C8E4-4544-A14B-75B5F3760AF8}">
+            <Component Id="cmpVWhTUgTdGAfoL1IIx8yLpvIyqaw" Guid="{524DCE26-FD7E-4C93-A04E-2DED782C8942}">
                 <File Id="filSTSDuG25STGY4ULLjDgc56pa6XQ" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Configuration.Json.dll" />
             </Component>
-            <Component Id="cmp0BqgK45phW.DWLYY.VhhksBeE2w" Guid="{C478DB50-F8F6-444D-A0C6-0961CD3426CB}">
+            <Component Id="cmp0BqgK45phW.DWLYY.VhhksBeE2w" Guid="{FF6970E8-757D-4647-B20F-4546FE63B43F}">
                 <File Id="filkS6gO5WZskmsI3se0uQzuRwynA0" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Configuration.UserSecrets.dll" />
             </Component>
-            <Component Id="cmpptcqFK6fKvlKClRr7anAH2T10IA" Guid="{2762E694-1849-4A36-9656-917C317386D4}">
+            <Component Id="cmpptcqFK6fKvlKClRr7anAH2T10IA" Guid="{E5AF2239-6684-4583-B9EE-A09403CC788A}">
                 <File Id="filSJOrUJKgnObO47RKLelCAm_vWeI" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.DependencyInjection.dll" />
             </Component>
-            <Component Id="cmpDZwe6caOEMGRfNVrrUX4CLMXc0g" Guid="{BD070CDE-1F2A-48C0-8472-D2F4AFA48350}">
+            <Component Id="cmpDZwe6caOEMGRfNVrrUX4CLMXc0g" Guid="{12A1E19B-FA86-41CF-AE73-A177BC228198}">
                 <File Id="filXTjSmit0mCunF79I4OTPzIuLkto" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.DependencyModel.dll" />
             </Component>
-            <Component Id="cmprOU7doOvQ.DzYuH2h8ZUOU0NFVI" Guid="{B62ACD6F-89A1-4992-82D4-B61856E7383A}">
+            <Component Id="cmprOU7doOvQ.DzYuH2h8ZUOU0NFVI" Guid="{F45287E8-FB6E-434F-82B1-957005B0B0A0}">
                 <File Id="fillSOBEXPLdwW.KgWajxtnwRbmvls" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Diagnostics.dll" />
             </Component>
-            <Component Id="cmpadzsKkdQ0kpoy.HB_s6mQclJ3a4" Guid="{D2AB4F3C-B7F1-410D-AF17-8A47A2C95E75}">
+            <Component Id="cmpadzsKkdQ0kpoy.HB_s6mQclJ3a4" Guid="{6B0436D1-5844-475F-8480-D58B633F587D}">
                 <File Id="filWV4jXns5inUtey520J2S664Jubs" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.FileProviders.Physical.dll" />
             </Component>
-            <Component Id="cmp8yZkc6AgL9nJgJi4aci_grxHjeY" Guid="{6E02A5A0-5523-4070-9264-7B1D51A2CD39}">
+            <Component Id="cmp8yZkc6AgL9nJgJi4aci_grxHjeY" Guid="{3F4D2C29-5F8F-4BF8-B197-F28A8D539DEC}">
                 <File Id="filsAxQXgq3bPI_gqfhxKZudbVjm6k" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.FileSystemGlobbing.dll" />
             </Component>
-            <Component Id="cmpzX0Y31hhr4PBnaQzgFtXbpJ6h9k" Guid="{87C5142C-108C-4073-A565-562CDACA4D06}">
+            <Component Id="cmpzX0Y31hhr4PBnaQzgFtXbpJ6h9k" Guid="{0479036F-F0AF-4FCF-A423-009347C31F8D}">
                 <File Id="filJO46UkwfJd6U3PYf9.hTNetwN1c" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Hosting.dll" />
             </Component>
-            <Component Id="cmpTtxdp2RBlKV6PzaT6Kcrphxne5o" Guid="{7DF8E70B-A774-418A-89E1-EBF2AC5BEC1D}">
+            <Component Id="cmpTtxdp2RBlKV6PzaT6Kcrphxne5o" Guid="{CD01EF71-64CC-4FE5-937A-93DD3FB8D347}">
                 <File Id="filE2ff9ka5.Fm.DkGR5Z090CJxrlU" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Hosting.Systemd.dll" />
             </Component>
-            <Component Id="cmpUXM5pw59xQ4L4wZk3WDmz8l04mY" Guid="{D88D9617-FFDD-4E3E-BAF5-7011901A161C}">
+            <Component Id="cmpUXM5pw59xQ4L4wZk3WDmz8l04mY" Guid="{12D8B82C-EF19-4279-9290-573A045C695A}">
                 <File Id="filftXqsBYvUjZwVqnAZQwOJb8lGmU" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Hosting.WindowsServices.dll" />
             </Component>
-            <Component Id="cmpCgt3eCjLaNGx89Z2_UvEcpEpMJ8" Guid="{B6DED3CA-3FD3-4D17-A180-FA94620CADB2}">
+            <Component Id="cmpCgt3eCjLaNGx89Z2_UvEcpEpMJ8" Guid="{270FEC78-C302-4FE7-8A85-A90D5C89899C}">
                 <File Id="filSF8gbLSRv6uqeptE5xS6R1S9X6s" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Logging.Configuration.dll" />
             </Component>
-            <Component Id="cmpSZBsZyK5d7.0rLk3n9vc2TkfACc" Guid="{7684E47D-41C1-4981-86C4-1D796BC5B59B}">
+            <Component Id="cmpSZBsZyK5d7.0rLk3n9vc2TkfACc" Guid="{75E48F29-F4F0-4765-91EC-3DB746AB8E77}">
                 <File Id="fil7rSEE6gU3UcCP5_7xFwuDWTZ5J4" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Logging.Console.dll" />
             </Component>
-            <Component Id="cmpx_AXOcmMDXg3dlUi7Jj.3baQaUI" Guid="{F306BC75-F42F-4E67-A200-AD0DDB0C5670}">
+            <Component Id="cmpx_AXOcmMDXg3dlUi7Jj.3baQaUI" Guid="{94EEE287-BD71-48D6-AF50-97FF47C7809E}">
                 <File Id="filya7xzP5oOaVnEa0Li0_UuNpQAYw" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Logging.Debug.dll" />
             </Component>
-            <Component Id="cmp9DU_tRdw4cT4DZKwqb8SuCJjbUk" Guid="{7BB604B7-B6B3-4AA7-B01F-301A0AEE896F}">
+            <Component Id="cmp9DU_tRdw4cT4DZKwqb8SuCJjbUk" Guid="{E94DB979-5B68-4A6F-81E8-AEF1CB31541E}">
                 <File Id="filI06K1DgxUW6U4LGM_X3G8389GeM" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Logging.dll" />
             </Component>
-            <Component Id="cmpq.THUt4zecQGADkVXu1TlKoI8I0" Guid="{68FC72A3-509F-4747-92BB-76CA79F2771E}">
+            <Component Id="cmpq.THUt4zecQGADkVXu1TlKoI8I0" Guid="{F3A33B22-391B-4F55-9F51-DBC262157EDB}">
                 <File Id="filtjxYxY2C3vbdwk_Iaf686TBRM0A" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Logging.EventLog.dll" />
             </Component>
-            <Component Id="cmpbnu2F8ssBixcrnKRH4j_7R4jY90" Guid="{EA65D276-6FC1-4056-917A-ABD97CBB690B}">
+            <Component Id="cmpbnu2F8ssBixcrnKRH4j_7R4jY90" Guid="{34CABE81-85DD-41CD-A0F5-2F2C074CF473}">
                 <File Id="fil_YkTBHZ.FnohAk3xLjKZZlgizJ0" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Logging.EventSource.dll" />
             </Component>
-            <Component Id="cmpRHALtaLPmIhqMgm5mHMNKy9M0rY" Guid="{3ADB4F16-11DD-44FB-A0AE-B70C8EA2F476}">
+            <Component Id="cmpRHALtaLPmIhqMgm5mHMNKy9M0rY" Guid="{841F625D-C3AA-43F8-9B93-0D9C84F40E86}">
                 <File Id="filaewtqnc.qByHVAIHQ9r4RhFxEMM" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Extensions.Options.ConfigurationExtensions.dll" />
             </Component>
-            <Component Id="cmp1aMM_0BsgKRyNOswGc3Eo8L4Cr8" Guid="{65C7512E-72AF-4F91-A832-FD60DDAECE35}">
+            <Component Id="cmp1aMM_0BsgKRyNOswGc3Eo8L4Cr8" Guid="{291567A9-EEAD-4919-9F51-796BEE8238C4}">
                 <File Id="fil3ydNLb91LcjBEOtfyLo8s6baFLo" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.SqlServer.Server.dll" />
             </Component>
-            <Component Id="cmpOiaOXsaRA0nHWJuatxL0rY2WOIU" Guid="{68FD25EC-7CC4-40DA-86BF-A6BDB7728654}">
+            <Component Id="cmpOiaOXsaRA0nHWJuatxL0rY2WOIU" Guid="{B8CC68F7-7E3F-4FD1-A54D-6C9F4986758D}">
                 <File Id="filz0qALtsmKDnChoOrnq2nHfnR2dY" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Testing.Extensions.MSBuild.dll" />
             </Component>
-            <Component Id="cmpXrbfQW88fofz95G9mCLIdz_70uQ" Guid="{1740E17D-B8C5-4CF1-890F-920E93451BC4}">
+            <Component Id="cmpXrbfQW88fofz95G9mCLIdz_70uQ" Guid="{8AA75D32-1736-436D-9779-D4A6C29CA8EF}">
                 <File Id="filPMtOXnabRyMaPzg5f4CBTbKS5cw" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Testing.Extensions.Telemetry.dll" />
             </Component>
-            <Component Id="cmp77OF10exI_AMHjZkE8ayjc_Ordw" Guid="{409DB357-DBEF-4C2B-9CF8-E72AAD3834B8}">
+            <Component Id="cmp77OF10exI_AMHjZkE8ayjc_Ordw" Guid="{BABFC302-9A3E-4CF3-AD23-46F812B8FDB3}">
                 <File Id="filxvkVzq_KzNGZ85hqGl5.t6DzrLY" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Testing.Extensions.TrxReport.Abstractions.dll" />
             </Component>
-            <Component Id="cmp81rnxwrLSCtD21M._4U4tvbSMkE" Guid="{E1EBB234-E6E3-4791-B6C6-42E8F2999CFF}">
+            <Component Id="cmp81rnxwrLSCtD21M._4U4tvbSMkE" Guid="{19C62318-7717-49E4-984C-02EE69830C1F}">
                 <File Id="filpVQeivn1wSpM5WWD0UqEgi3EiEQ" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Testing.Extensions.VSTestBridge.dll" />
             </Component>
-            <Component Id="cmp_Vl0j2gmf6gie20.MB2muvC_f6Y" Guid="{4AA18AE9-81FA-4676-A038-DD5D6B5F09AF}">
+            <Component Id="cmp_Vl0j2gmf6gie20.MB2muvC_f6Y" Guid="{CFC97EB6-E992-4FBB-BC89-3302A108577A}">
                 <File Id="fil.fE2OarYKaUo5MQMdGMa3APyUHk" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.Testing.Platform.dll" />
             </Component>
-            <Component Id="cmpt1i20kQ796SNW21m2OEGT337gqU" Guid="{4721412B-59C7-4601-9FCE-20FF202FF23D}">
+            <Component Id="cmpt1i20kQ796SNW21m2OEGT337gqU" Guid="{AC9895D2-2FAA-49D4-A488-68939D77AA3D}">
                 <File Id="fils6kgV4dCkt1JESf4t.VY2kOsEqg" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.TestPlatform.AdapterUtilities.dll" />
             </Component>
-            <Component Id="cmpu9VPMdh.OZqV9.IIJLMURqZqLkA" Guid="{D70CCB5D-F72F-4128-B298-FF29880F3E29}">
+            <Component Id="cmpu9VPMdh.OZqV9.IIJLMURqZqLkA" Guid="{61F7C109-77CA-4AC7-A78C-D835191221C1}">
                 <File Id="filMwM0SbMDXsHd955LHGtagpRKuBk" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.TestPlatform.CoreUtilities.dll" />
             </Component>
-            <Component Id="cmpZdKjdaoEjAnefKqyf.qXfrMl5tM" Guid="{673CC621-94E1-4B57-9193-C2518568FE66}">
+            <Component Id="cmpZdKjdaoEjAnefKqyf.qXfrMl5tM" Guid="{E6354362-52F9-4944-9B70-D8A8DEC48FB2}">
                 <File Id="filvI6WRCFKs.CITL2EDHLIBbJSwg8" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.TestPlatform.PlatformAbstractions.dll" />
             </Component>
-            <Component Id="cmp1jKhxwU0L.iqmXzZBS.VOvES3ks" Guid="{68992E50-677C-426D-A5E8-CE1D8BBC5584}">
+            <Component Id="cmp1jKhxwU0L.iqmXzZBS.VOvES3ks" Guid="{AD41E386-CCC0-4817-934B-2335D81A9CA3}">
                 <File Id="fil83Rsl_Ot2YH68_0WqtVt_QVYcOU" KeyPath="yes" Source="$(var.LvFilesSource)\Microsoft.VisualStudio.TestPlatform.ObjectModel.dll" />
             </Component>
-            <Component Id="cmpBdGJ.4Z6TP1B44vLjtcNE6hoVZs" Guid="{6A72157A-A018-4FDE-8A26-943FFD910243}">
+            <Component Id="cmpBdGJ.4Z6TP1B44vLjtcNE6hoVZs" Guid="{7A676F81-2CEC-4776-9D56-4F794952153E}">
                 <File Id="fil4xYD1ZNI9JWmbA14JkiJGKjKC3w" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.dll" />
             </Component>
-            <Component Id="cmpbyEQuKKBeME8EzIQelwKeY.xUIk" Guid="{4119361D-E2FA-474A-8301-65E3EA201CFC}">
+            <Component Id="cmpbyEQuKKBeME8EzIQelwKeY.xUIk" Guid="{409878AA-BFF7-48D1-A8A6-84195BC912BB}">
                 <File Id="fild9xBldsUm8N4urefuZtpk7ZXy1A" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.Interfaces.dll" />
             </Component>
-            <Component Id="cmpl6zNy8E93KGMX3BQCdJpf9wFU2s" Guid="{0681344C-FC6D-4783-B75F-30ACE3B2762B}">
+            <Component Id="cmpl6zNy8E93KGMX3BQCdJpf9wFU2s" Guid="{716E1713-072E-42E5-A2CC-9DF7ECA44B81}">
                 <File Id="filfxF4l.6nDfU8Wt_3S2rYulvwco0" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.Video.ActiveX.dll" />
             </Component>
-            <Component Id="cmpWPAPTHSxUsOK4KmckEYD_qwkh_0" Guid="{C3488DF2-F943-426B-98E0-26691A710983}">
+            <Component Id="cmpWPAPTHSxUsOK4KmckEYD_qwkh_0" Guid="{75253586-EA78-42E1-9242-20DE8EAF5FA3}">
                 <File Id="filFcvaL5at6L3VUVxeKPGu1Y2uRDQ" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.Video.dll" />
             </Component>
-            <Component Id="cmpRTOe8ykqMdRMLk0PN2th1Z5yM5Y" Guid="{4788E925-2ED0-4D91-AA6D-16D7023411DC}">
+            <Component Id="cmpRTOe8ykqMdRMLk0PN2th1Z5yM5Y" Guid="{F4CD0693-EBDB-4EC6-AD4E-EC5B587780E8}">
                 <File Id="filpruyIWnFczSKqeRBYLBDQLW4zhM" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.Video.FFmpeg.dll" />
             </Component>
-            <Component Id="cmpYV6T.WzkOOBUT4LOVBgKuUOdtng" Guid="{1A80757C-0DC5-4476-A286-57D17FDF6B56}">
+            <Component Id="cmpYV6T.WzkOOBUT4LOVBgKuUOdtng" Guid="{1D0AE442-93B9-4D6C-A09D-AC008D145117}">
                 <File Id="filLQaCJBn3lbVkgzZxk3KDCzVsUFA" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.Video.OpenCvSharp.dll" />
             </Component>
-            <Component Id="cmpES8ncHZTNzBkFwHBcChPp_y8N34" Guid="{4A23F043-9FF8-4EF8-B712-25BA557A624A}">
+            <Component Id="cmpES8ncHZTNzBkFwHBcChPp_y8N34" Guid="{2F0A239F-2B42-44FF-AF47-708EBCB4510F}">
                 <File Id="filHj7ne0_qZWbnHHKbTDH2x_S8mnY" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.Video.Sunell.IPR66.dll" />
             </Component>
-            <Component Id="cmpZ1suL8S6B43LRfadQpaZcYZuB3w" Guid="{5B3D4811-4337-4069-863C-F9B7684D4D11}">
+            <Component Id="cmpZ1suL8S6B43LRfadQpaZcYZuB3w" Guid="{DBC4E4AA-7A1E-444A-A1A1-881A7B41CB8F}">
                 <File Id="filO7fzqdKfRkb6WqgrNdijFFVpl2o" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.Video.Sunell.IPR67.dll" />
             </Component>
-            <Component Id="cmpwPMRqHoGvXPCEBQc_13L_bTqvHM" Guid="{7FD12D9A-8984-4B01-B763-117A3C0DA60A}">
+            <Component Id="cmpwPMRqHoGvXPCEBQc_13L_bTqvHM" Guid="{473489DA-9E2B-42A3-9958-4EE110D304CA}">
                 <File Id="fil5TrdG4YmWbWJR.64GlVEZzKrpnY" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Controls.Video.VLC.dll" />
             </Component>
-            <Component Id="cmpcQdl4v9kzE9yFiSHkC3mmxG2Wl4" Guid="{EB6DF469-0E70-4D53-9E2A-96B0034B980C}">
+            <Component Id="cmpcQdl4v9kzE9yFiSHkC3mmxG2Wl4" Guid="{FF7E2F85-B34A-4228-BD52-42E9586A208F}">
                 <File Id="fil0T5MebYbL7htvbhX7YlpJf1U6Ug" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Cryptography.dll" />
             </Component>
-            <Component Id="cmpOjYUwizRDvahFXbd1QjGsKWP5YU" Guid="{ED96F773-F56A-456F-9DAB-2313DD66A1D3}">
+            <Component Id="cmpOjYUwizRDvahFXbd1QjGsKWP5YU" Guid="{38232862-1D4D-4F58-8201-79A290088607}">
                 <File Id="filpvuKVwFJXp8ffvaXZT.gVqlWzto" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Database.dll" />
             </Component>
-            <Component Id="cmpaBdFRni5urHswf5SHWm2GR5eb8E" Guid="{0AA0C909-D666-4F51-A374-A9F19CA44923}">
+            <Component Id="cmpaBdFRni5urHswf5SHWm2GR5eb8E" Guid="{C98159B6-8E18-44ED-BDD3-CE28ED1CB51C}">
                 <File Id="filZfXntaJIndNjAddofiOI1imhSA8" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Extensions.dll" />
             </Component>
-            <Component Id="cmpX2JRCQGWiEC3pJ_Mf2pK91kTeNw" Guid="{C1613743-BEC8-4E57-8FF9-1377CE247FCD}">
+            <Component Id="cmpX2JRCQGWiEC3pJ_Mf2pK91kTeNw" Guid="{FEEAFBBA-C6C2-4CD6-8DD6-E386364EBDC6}">
                 <File Id="filjKV5g._YbV3EuGshZ13ghV7Z348" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.HardwareKey.dll" />
             </Component>
-            <Component Id="cmpKMm4liDX95v1RZcUD1xc4J7Qj70" Guid="{CCC11E08-E347-4CCB-9927-F3C5BC84B10F}">
+            <Component Id="cmpKMm4liDX95v1RZcUD1xc4J7Qj70" Guid="{D773AD30-47AD-4B95-A073-ECEE83CAFF21}">
                 <File Id="filEMiDCBZ0ropp9MZZUmuyrxkZhzE" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Joystick.dll" />
             </Component>
-            <Component Id="cmpLLxVdH35wzHnlxtR2Ge1wyZfj74" Guid="{44C4E336-7ACF-474C-A5D9-9D9BDC621206}">
+            <Component Id="cmpLLxVdH35wzHnlxtR2Ge1wyZfj74" Guid="{683B4D31-A41A-4AD3-A2EC-2664D6450892}">
                 <File Id="filDiT59xRbruwZBEGBoqVavx0EPzk" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.LanguageService.dll" />
             </Component>
-            <Component Id="cmpvoLfjQlfLoZdFLsFAeFMm8c6CEU" Guid="{1A2B0819-90E9-4C1D-BF94-C0B12F6226DE}">
+            <Component Id="cmpvoLfjQlfLoZdFLsFAeFMm8c6CEU" Guid="{D56D842D-5D8A-45A2-889B-F9552CA58A12}">
                 <File Id="filxL9j5FkxymahLPwwo3U_Lf.DSog" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.LanguageService.Windows.Forms.dll" />
             </Component>
-            <Component Id="cmpFTVRYePvxGFRjhxPeDQcARW9E8c" Guid="{EBD35B96-270D-4F71-BB3C-5E17763ED4E0}">
+            <Component Id="cmpFTVRYePvxGFRjhxPeDQcARW9E8c" Guid="{4601C16C-89DA-493E-A2A0-6729FDAC6622}">
                 <File Id="fila6Hi71sUANp99cyBE8KB2c_YtFY" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.MessageBoxes.dll" />
             </Component>
-            <Component Id="cmpIRpc9Gobi3a4YyZO_CnxJ.LNArk" Guid="{96D0083B-E45F-44E4-BA5E-BAD8C49FB90F}">
+            <Component Id="cmpIRpc9Gobi3a4YyZO_CnxJ.LNArk" Guid="{6439DB3A-286D-4812-B074-747CA6C5F069}">
                 <File Id="filosrXVPMLd7ZVyS8Z3..75oJDMcs" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Network.dll" />
             </Component>
-            <Component Id="cmpv0Zz99qhPGWDxa7N88CCmj2liXE" Guid="{B6A8CB2D-0D82-4613-A8D5-C6F08159FEF2}">
+            <Component Id="cmpv0Zz99qhPGWDxa7N88CCmj2liXE" Guid="{AF816B5C-E723-4AFA-91F9-F1F39165AA15}">
                 <File Id="filWT8VP2T1Zq0A5O0M83aCgrwlbhU" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Network.Interfaces.dll" />
             </Component>
-            <Component Id="cmpFya_lC6HTMwlyMUFkWiQrKD6zCc" Guid="{E332CC9D-DEB1-4A5E-AB0C-30D8154479DF}">
+            <Component Id="cmpFya_lC6HTMwlyMUFkWiQrKD6zCc" Guid="{608A1633-85E0-41DC-9CCB-033F07F6999E}">
                 <File Id="fil5bB5B9YYPHnO_mQ1yPAu9b1blG0" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Permissions.dll" />
             </Component>
-            <Component Id="cmpyDH77e.FeQO8AkGAWSoT6dhHiVQ" Guid="{41EFE589-BB12-481D-9055-374A7E7FD68F}">
+            <Component Id="cmpyDH77e.FeQO8AkGAWSoT6dhHiVQ" Guid="{21C2D33E-5AF9-45D3-BDD6-EAC42EA0A7F1}">
                 <File Id="filDYLfOxmG3sgh84aOICms7.bKnh4" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Serial.dll" />
             </Component>
-            <Component Id="cmpcEuPr_kg.5KFr.jcO0myMHdzGDY" Guid="{83A13791-B67A-4926-A898-C8F928CC7F2F}">
+            <Component Id="cmpcEuPr_kg.5KFr.jcO0myMHdzGDY" Guid="{4519ADBE-02F5-4C81-ABFC-BA97FF1A3F38}">
                 <File Id="filC12QviNxD9eu3TfKv1wVcFlZX7M" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Windows.Forms.Extensions.dll" />
             </Component>
-            <Component Id="cmpEPpAHhZsO1X_XqbyKru0jkXoisM" Guid="{5BD4E733-ACE6-4946-B2F1-02B722D3C32C}">
+            <Component Id="cmpEPpAHhZsO1X_XqbyKru0jkXoisM" Guid="{0192A49E-AD8D-4D14-8571-56B6222B1282}">
                 <File Id="filT8_uzCVDu0ivt8Fv4Y7jimTpo_A" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Wmi.dll" />
             </Component>
-            <Component Id="cmpCQk5A1YHF1SYEDqYA0jtWtGsBTY" Guid="{97CB8C9E-44F7-4AB4-9192-925EC3538246}">
+            <Component Id="cmpCQk5A1YHF1SYEDqYA0jtWtGsBTY" Guid="{4DBB46C5-6A3F-4EC4-8753-ED7BA3F346FD}">
                 <File Id="filN1C._C6qp51u0O9lU0MXDWVA580" KeyPath="yes" Source="$(var.LvFilesSource)\nunit.engine.api.dll" />
             </Component>
-            <Component Id="cmpE.6hxKMfWiZW8nA3WZtHRJj1RzE" Guid="{81A1CEE9-7FFD-49BF-BA54-15C1C5A1D2FB}">
+            <Component Id="cmpE.6hxKMfWiZW8nA3WZtHRJj1RzE" Guid="{F2945C2B-1AF7-4001-AC81-E2CE49953039}">
                 <File Id="filfkDpFyiEsHS7yfXlASkl8G29j6o" KeyPath="yes" Source="$(var.LvFilesSource)\nunit.engine.core.dll" />
             </Component>
-            <Component Id="cmpGcAkttTDM.K_BHinK5flmX7d_1A" Guid="{4D8077D4-8A42-452C-9080-07C958CCD054}">
+            <Component Id="cmpGcAkttTDM.K_BHinK5flmX7d_1A" Guid="{B30AE366-FE82-40E4-A938-A50A3933C413}">
                 <File Id="filcIg1S6u8lrsMC2MfdHWNskI_32E" KeyPath="yes" Source="$(var.LvFilesSource)\nunit.engine.dll" />
             </Component>
-            <Component Id="cmpJRtQL0Sq6Hx7FjRN75690CxXq3I" Guid="{A70AE672-876E-4C19-BCD6-3448715502AE}">
+            <Component Id="cmpJRtQL0Sq6Hx7FjRN75690CxXq3I" Guid="{610C351E-9AAB-424F-88AF-877B947756CF}">
                 <File Id="filP4A.QsEeWiGl97WD1E2d9LgFbJU" KeyPath="yes" Source="$(var.LvFilesSource)\NUnit3.TestAdapter.dll" />
             </Component>
-            <Component Id="cmpUac3_HC9F__iJX.hCliHDZmYcPA" Guid="{311F5A8A-BE18-46DF-B25F-755B3E38B5BB}">
+            <Component Id="cmpUac3_HC9F__iJX.hCliHDZmYcPA" Guid="{E367CC34-5890-4769-9A38-1894EDB1B5DE}">
                 <File Id="fil0TzoF872hKBC3YexDQ9wQCIdXGI" KeyPath="yes" Source="$(var.LvFilesSource)\NUnit3.TestAdapter.pdb" />
             </Component>
-            <Component Id="cmprN6J_zS2IjrOFRB0YyaTtFRB7pI" Guid="{C215D68F-6305-42C9-AB33-6E9977383F4F}">
+            <Component Id="cmprN6J_zS2IjrOFRB0YyaTtFRB7pI" Guid="{31947272-712E-483A-A856-2C8E8C394A9C}">
                 <File Id="filEEWeIs3GY2n9ErZFMmTdiOezDIA" KeyPath="yes" Source="$(var.LvFilesSource)\NvdaiDll.dll" />
             </Component>
-            <Component Id="cmp62jH57eAntLf_EQ62Ut3hu8Qaqc" Guid="{68756F34-0EE3-4B11-A319-FC53EB1AB305}">
+            <Component Id="cmp62jH57eAntLf_EQ62Ut3hu8Qaqc" Guid="{34EF08EE-99D7-4F76-BCC8-8DC70AB5D214}">
                 <File Id="filPQACF_f8UQRAIRb73cwbP3gSVHs" KeyPath="yes" Source="$(var.LvFilesSource)\NvdaiDll_D.dll" />
             </Component>
-            <Component Id="cmpYbQdGYt0_LqtIyu1_7s4DW1Po2w" Guid="{DA440323-D771-428D-A969-E5AE412B3CAF}">
+            <Component Id="cmpYbQdGYt0_LqtIyu1_7s4DW1Po2w" Guid="{C9D3212B-464E-4C3B-A1F0-AF0AF8006961}">
                 <File Id="filX5PWjKm6gp7KcyGqkCXlJJRsq9U" KeyPath="yes" Source="$(var.LvFilesSource)\NvdalDll.dll" />
             </Component>
-            <Component Id="cmpp0xHpUTePvmEApMMp1aj.ucPCio" Guid="{E3B15C77-95E4-4304-9D2B-721F99F5CE03}">
+            <Component Id="cmpp0xHpUTePvmEApMMp1aj.ucPCio" Guid="{7FA2785B-47B0-4FAF-B84B-99DC272AEC1F}">
                 <File Id="filXzQEkMTWZvDidqPvBTtsLjcRFJQ" KeyPath="yes" Source="$(var.LvFilesSource)\NvdalDll_D.dll" />
             </Component>
-            <Component Id="cmp8bsJzpL3KctNsHJz97j_dAgHVHY" Guid="{DF472498-8477-43A2-9E13-A246D0BACE67}">
+            <Component Id="cmp8bsJzpL3KctNsHJz97j_dAgHVHY" Guid="{CCB8B20D-5FF3-4F9A-9B12-A406B5A49C5B}">
                 <File Id="fillJeDJYDn4Hr5sC6KjiUwewaNS74" KeyPath="yes" Source="$(var.LvFilesSource)\NvdcDll.dll" />
             </Component>
-            <Component Id="cmpLuKmMd2im5KiOkR6pKJhh0NMhKA" Guid="{08D3C0B1-855A-4BF2-BA4F-F2C6B8E7F459}">
+            <Component Id="cmpLuKmMd2im5KiOkR6pKJhh0NMhKA" Guid="{C4C32587-5A62-4D25-9860-EF00DE5FF30C}">
                 <File Id="filwVHbdmeUVfcPIf61wYkcttJkM6s" KeyPath="yes" Source="$(var.LvFilesSource)\Nvdcdll_D.dll" />
             </Component>
-            <Component Id="cmpmQrbv6t9uRMiMuWetj59bzDQeJg" Guid="{B6777409-B8CB-46C7-A4A8-E4376C51943F}">
+            <Component Id="cmpmQrbv6t9uRMiMuWetj59bzDQeJg" Guid="{45405251-BE33-4147-94A1-E6D2DE846DFF}">
                 <File Id="filFbCYwtJvzN3i6bHmLKs6ESxDvrA" KeyPath="yes" Source="$(var.LvFilesSource)\NvdcNetSDK.dll" />
             </Component>
-            <Component Id="cmpBJAKfu.r9oIecKP_eMkTOLL7EiU" Guid="{C7BCD96E-FC45-424B-BB00-EB8FCF2EB908}">
+            <Component Id="cmpBJAKfu.r9oIecKP_eMkTOLL7EiU" Guid="{DEE2F305-81EA-4FA6-9FF4-1B4193B070AA}">
                 <File Id="filfCtsEBDDGp2PG00Vym6G3n7jGcQ" KeyPath="yes" Source="$(var.LvFilesSource)\NvdcPlayerDll.dll" />
             </Component>
-            <Component Id="cmpa30jiuRfevLNL1qJALc0PSKY1yE" Guid="{35A38090-4D21-4C2F-B5BB-D7DF5358DC47}">
+            <Component Id="cmpa30jiuRfevLNL1qJALc0PSKY1yE" Guid="{4DB99650-5CB2-4FFA-AC9C-5BD3993679C2}">
                 <File Id="filn5xbgk59I9VUKqeIkcJBwCwY3_U" KeyPath="yes" Source="$(var.LvFilesSource)\NvdcPlayerDll_D.dll" />
             </Component>
-            <Component Id="cmpaGpx17hjNBAVhXmd6wr01YmEE7Y" Guid="{A1D65D09-6565-485A-A4E5-9C3E0F24FB08}">
+            <Component Id="cmpaGpx17hjNBAVhXmd6wr01YmEE7Y" Guid="{799B3A8A-C1A8-46DB-ABB0-69CDFB4C02E5}">
                 <File Id="filOuIbUYMtIaSoxaeLxQhdkYsO_38" KeyPath="yes" Source="$(var.LvFilesSource)\OpenCvSharp.dll" />
             </Component>
-            <Component Id="cmpqOstLvXYQbXSDYW8qJXKGQU3JPY" Guid="{A24F7CB5-F7AC-4D01-8354-94E1E886F5D6}">
+            <Component Id="cmpqOstLvXYQbXSDYW8qJXKGQU3JPY" Guid="{0854B4B6-D937-43DA-B07A-2C6D34E97B77}">
                 <File Id="filEIgqAgoyK4RiNLbP6_zevhB6Zos" KeyPath="yes" Source="$(var.LvFilesSource)\OpenCvSharp.Extensions.dll" />
             </Component>
-            <Component Id="cmpNVe3ldmTY3J.jZhX94KHO2ljpoo" Guid="{AF8043AE-C5F9-4F75-BA15-8E40E5D8755B}">
+            <Component Id="cmpNVe3ldmTY3J.jZhX94KHO2ljpoo" Guid="{8AA6EF28-43AA-4451-A4A0-0A4F4DA872FB}">
                 <File Id="fil2UDt24pEywqmr7xnga2fvDO_L1E" KeyPath="yes" Source="$(var.LvFilesSource)\recorder.sample.json" />
             </Component>
-            <Component Id="cmpFFFq52JCiHx75jyUDeMM7smoj5c" Guid="{9C8D1D8A-9193-4C90-8856-2491300D96E8}">
+            <Component Id="cmpFFFq52JCiHx75jyUDeMM7smoj5c" Guid="{AF368529-55E6-4340-B5F9-D85397440676}">
                 <File Id="fil.VPhE.BsNBESWOPMJ2SNeQaWjiM" KeyPath="yes" Source="$(var.LvFilesSource)\sdk.dll" />
             </Component>
-            <Component Id="cmp28E8v8EXEcl5xqnSbc6XhIHSxmA" Guid="{7B89B56D-4037-4E07-AA76-845BD7C8C42E}">
+            <Component Id="cmp28E8v8EXEcl5xqnSbc6XhIHSxmA" Guid="{5F3ED7A6-20C5-4A25-A4AA-EEAEC81E3710}">
                 <File Id="filrHl_mZjq4w5qh.pKlZXeImj5t_A" KeyPath="yes" Source="$(var.LvFilesSource)\Sdk_C_Sharp_Lib.dll" />
             </Component>
-            <Component Id="cmpM5PQvznwpzZY368n8wLVCykIGos" Guid="{1E9F3B76-D56F-4A7D-82A3-D8E25E1B8548}">
+            <Component Id="cmpM5PQvznwpzZY368n8wLVCykIGos" Guid="{6BC58C3B-A169-4DE7-8F1E-37F98A045A02}">
                 <File Id="fil8URUNhvcSGEMOd4QDEZyu5_aSnE" KeyPath="yes" Source="$(var.LvFilesSource)\SensorUI.dll" />
             </Component>
-            <Component Id="cmpzekq6PynkHj9nXkqDyVqnRksQlM" Guid="{15B861FC-6C66-4CEA-876E-B78AB9C269C1}">
+            <Component Id="cmpzekq6PynkHj9nXkqDyVqnRksQlM" Guid="{07896A24-C043-4234-8169-33156C0C581F}">
                 <File Id="fil6TBB811cm0EOBEjZuMEBLnybo8E" KeyPath="yes" Source="$(var.LvFilesSource)\SensorUI_D.dll" />
             </Component>
-            <Component Id="cmp5F84XHHy7rERLMC2A.N797.DGWQ" Guid="{40FE05D7-C2F7-46F7-BA46-881643CF017D}">
+            <Component Id="cmp5F84XHHy7rERLMC2A.N797.DGWQ" Guid="{486AC2FC-0E4D-4F3F-9E36-67813145BDD1}">
                 <File Id="filr_anRKYqvYLOzluulgQebd2xj74" KeyPath="yes" Source="$(var.LvFilesSource)\Sequence.deps.json" />
             </Component>
-            <Component Id="cmpuZ26OrrtFRdwHU9hEjnmDqu2oNY" Guid="{57ABEDC3-826A-4E4D-8093-70AB3EDF703E}">
+            <Component Id="cmpuZ26OrrtFRdwHU9hEjnmDqu2oNY" Guid="{3372BDC2-2CCE-4016-AD0F-461E13B817D4}">
                 <File Id="filUB2pGG_hkdRCVULHJc4HQRe5y4I" KeyPath="yes" Source="$(var.LvFilesSource)\Sequence.dll" />
             </Component>
-            <Component Id="cmpksVszZvFtkBNQQpv.T7iO0FdL_8" Guid="{1CC497BD-CCBF-493F-938D-70C7C5EFFF2B}">
+            <Component Id="cmpksVszZvFtkBNQQpv.T7iO0FdL_8" Guid="{584B1CBC-6252-4E2F-A717-8B21D315E2E5}">
                 <File Id="filmEIebbj2IS22BawaXROZV8.hZyY" KeyPath="yes" Source="$(var.LvFilesSource)\Sequence.dll.config" />
             </Component>
-            <Component Id="cmpv2_y8Bx6WA0Fl680FnxvmkwFSq8" Guid="{386420C0-769C-47D9-973A-BA9E51EAB568}">
+            <Component Id="cmpv2_y8Bx6WA0Fl680FnxvmkwFSq8" Guid="{BD05D8D5-0CDE-49F4-B2B9-E1D9DEE4A58A}">
                 <File Id="fil.HHTAN8no9FoJdKKulmqR.Bk2OI" KeyPath="yes" Source="$(var.LvFilesSource)\Sequence.exe" />
             </Component>
-            <Component Id="cmpE23AjCVIaXIJNV8huz5l5qAJ870" Guid="{A3F76AA3-2632-41A1-A99D-EB6E0E815A62}">
+            <Component Id="cmpE23AjCVIaXIJNV8huz5l5qAJ870" Guid="{48D9AF80-8E45-4463-A1FB-D63CAD3AA919}">
                 <File Id="filyxw8Us_V0k6n5ruftNGR0wZ8m9U" KeyPath="yes" Source="$(var.LvFilesSource)\Sequence.pdb" />
             </Component>
-            <Component Id="cmpOSReaA2vBUwF1SruFXAEyD3orYM" Guid="{327A78FA-E329-4849-962B-E3338778FBB8}">
+            <Component Id="cmpOSReaA2vBUwF1SruFXAEyD3orYM" Guid="{D7E6BA48-00A9-4A0D-8061-5F09253B73BC}">
                 <File Id="fileggwAyfk3icsxYqXF._A1yGPWQw" KeyPath="yes" Source="$(var.LvFilesSource)\Sequence.runtimeconfig.json" />
             </Component>
-            <Component Id="cmpFMSQMbr3SB1kftfe8cdFuldeiSE" Guid="{5BF7C6D8-AA57-43C2-99A0-930C7A9C3DC2}">
+            <Component Id="cmpFMSQMbr3SB1kftfe8cdFuldeiSE" Guid="{58B17F5D-EB49-4884-914D-355AA45406CD}">
                 <File Id="fil575rxMpeM4GPUz.OmIWeN7I5vBM" KeyPath="yes" Source="$(var.LvFilesSource)\SharpDX.DirectInput.dll" />
             </Component>
-            <Component Id="cmp4o55xfP23_xzY2IzKRZJuD67Pb8" Guid="{31644E5B-3A12-49DC-971A-A97AD6FC34E2}">
+            <Component Id="cmp4o55xfP23_xzY2IzKRZJuD67Pb8" Guid="{A1AB5112-2B3B-4E10-851A-0E45254C8505}">
                 <File Id="fili3fmirpMpgeFxaULuSZEcLIKfqQ" KeyPath="yes" Source="$(var.LvFilesSource)\SharpDX.dll" />
             </Component>
-            <Component Id="cmp2jrZRBCGOSStyWwNgmFqLQ0b22c" Guid="{EAC145CE-C0CB-4DAC-9156-FC22DC65F47E}">
+            <Component Id="cmp2jrZRBCGOSStyWwNgmFqLQ0b22c" Guid="{CC266685-1903-4A2A-AAF0-D4F99C89A02E}">
                 <File Id="filzG6HgcstrMKmq8Hhw65lRiHZW8g" KeyPath="yes" Source="$(var.LvFilesSource)\SkiaSharp.dll" />
             </Component>
-            <Component Id="cmp2EoKeIYfmpwKXi9heOxU8sKCgGA" Guid="{74FD0B80-6910-4251-853B-8D2255DFD879}">
+            <Component Id="cmp2EoKeIYfmpwKXi9heOxU8sKCgGA" Guid="{1ADDB7CE-89FA-42A3-A111-4BC4099C6900}">
                 <File Id="fil0oQLRuzHgUk2ZvlEUTQ9C2PmbhI" KeyPath="yes" Source="$(var.LvFilesSource)\SQLitePCLRaw.core.dll" />
             </Component>
-            <Component Id="cmp9mn.YnmzCqjJ9l4vmUreVMAAXFQ" Guid="{1D7F9414-035C-4982-9F30-F6BF5A383AA6}">
+            <Component Id="cmp9mn.YnmzCqjJ9l4vmUreVMAAXFQ" Guid="{1C7863AF-ED4C-428A-B360-4D867DAEBB1E}">
                 <File Id="filDCVVux4Pf68SSwbA1WV3TXCCA5U" KeyPath="yes" Source="$(var.LvFilesSource)\System.Diagnostics.EventLog.dll" />
             </Component>
-            <Component Id="cmpvMHcwQno8ASpzCN6SySp7eFKi.k" Guid="{4436AF78-DA4C-49B8-8DB0-0CB1EDEAD4D6}">
+            <Component Id="cmpvMHcwQno8ASpzCN6SySp7eFKi.k" Guid="{4417ED38-5BB9-4719-819A-1E38FB5963D8}">
                 <File Id="filJPSt1R4PJ7rJpTuZIhQJL4bO6N8" KeyPath="yes" Source="$(var.LvFilesSource)\System.IO.Ports.dll" />
             </Component>
-            <Component Id="cmpKlSX01skb6MSudzd6opYnsSGrmw" Guid="{C0C6DEE5-A2C8-478C-9A59-D1FC56BD4D5C}">
+            <Component Id="cmpKlSX01skb6MSudzd6opYnsSGrmw" Guid="{56A160F0-0D9A-45D2-B51A-1F2CEA9D8C8E}">
                 <File Id="filyvaD4yNN5hcTnbprltmChCY8cYw" KeyPath="yes" Source="$(var.LvFilesSource)\System.Management.dll" />
             </Component>
-            <Component Id="cmpMc25vYpKQ8MhCcOJ4Lzk0sqXqQU" Guid="{44D0AB2A-0A9C-4EE3-9EEC-0CEAD6A7E611}">
+            <Component Id="cmpMc25vYpKQ8MhCcOJ4Lzk0sqXqQU" Guid="{63504FAF-266C-4938-9C6E-AFDD8C7FD908}">
                 <File Id="filoPdzhW5PK9DirS.PHZHUFWj2ZJk" KeyPath="yes" Source="$(var.LvFilesSource)\System.Security.Cryptography.ProtectedData.dll" />
             </Component>
-            <Component Id="cmp_AqA_oUg_ZuKarBtxP9FKkA7X04" Guid="{EB3CD22F-BB14-490D-8077-1B259385A347}">
+            <Component Id="cmp_AqA_oUg_ZuKarBtxP9FKkA7X04" Guid="{0FE681F6-F302-4B83-9DF4-B1C5E6EC95AA}">
                 <File Id="fil_E4tw0CT5deX1RgWY92.8QXoLUQ" KeyPath="yes" Source="$(var.LvFilesSource)\System.ServiceProcess.ServiceController.dll" />
             </Component>
-            <Component Id="cmpr1mBTSfhN_dNZVzXidU8yFCj_5I" Guid="{43ED2881-3197-44A3-AB92-D2F3E5478E0C}">
+            <Component Id="cmpr1mBTSfhN_dNZVzXidU8yFCj_5I" Guid="{2168A97B-970B-4E9C-A5E9-CCD53A1B59E1}">
                 <File Id="filmKc4OCuO_swj_v3JJWfVPTwZBko" KeyPath="yes" Source="$(var.LvFilesSource)\System.Threading.RateLimiting.dll" />
             </Component>
-            <Component Id="cmpP648851fVdN8K7DLXRfgOUA.tm4" Guid="{A589026C-53A7-488A-A21D-C6A637BDA70E}">
+            <Component Id="cmpP648851fVdN8K7DLXRfgOUA.tm4" Guid="{66E25D1D-A4C6-4B08-94C8-FB294AE832EB}">
                 <File Id="filwZVO0BcYTXDvuS7AJ_.tZNKlV.s" KeyPath="yes" Source="$(var.LvFilesSource)\testcentric.engine.metadata.dll" />
             </Component>
-            <Component Id="cmpp8M9hj19cn.lhb2xtCB.Mq.Wb9U" Guid="{453DCCB8-55F7-4BBA-A365-B7A18E125098}">
+            <Component Id="cmpp8M9hj19cn.lhb2xtCB.Mq.Wb9U" Guid="{33F926BD-698A-4981-A629-718F54FEAF0F}">
                 <File Id="filXM4KPCQmYwRtEOTUxfAYRWeE_VI" KeyPath="yes" Source="$(var.LvFilesSource)\UpgradeClient.dll" />
             </Component>
-            <Component Id="cmpUIUF4nukt9K3KQOZHktBjZ2idYc" Guid="{1E0765DA-4135-498A-A1A6-B2CD631009B9}">
+            <Component Id="cmpUIUF4nukt9K3KQOZHktBjZ2idYc" Guid="{819A1C7B-185E-45B5-B458-8868B69B5E2B}">
                 <File Id="filPCEbd3Ie48W4k8SIlvXsb.Cuj7Y" KeyPath="yes" Source="$(var.LvFilesSource)\zxing.dll" />
             </Component>
             <Directory Id="dir2mlbBLlBwKdEgvgs1bePBaAEK_c" Name="cs">
-                <Component Id="cmpOmgFtEfjTng5C2matmMbfCb3yd8" Guid="{07BB8A61-D6A9-4EBD-8AEB-EEB6980322AE}">
+                <Component Id="cmpOmgFtEfjTng5C2matmMbfCb3yd8" Guid="{ADD140C3-0D2D-4E69-8F2B-B9651F6470E5}">
                     <File Id="filGTYdRqswi7mWEYgwdU0BaIcfm6w" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmp.QUcQHohV7U3Oo5OPifuxzqUgxA" Guid="{06FE334F-8413-4BFC-B051-BA3C1EFFEB76}">
+                <Component Id="cmp.QUcQHohV7U3Oo5OPifuxzqUgxA" Guid="{22935DE0-F613-4676-8745-F0B7507C9EA6}">
                     <File Id="filraS139sgMOdGpTs1BDczIhZFhf4" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmppQ_m2IcCCd8UMPzwgn_eG3KBTDg" Guid="{3338CA08-6BF8-460D-BA3B-D7F3F7C5EF59}">
+                <Component Id="cmppQ_m2IcCCd8UMPzwgn_eG3KBTDg" Guid="{CE90A3FC-1E58-4CB7-932C-4BF221531B2F}">
                     <File Id="fil8pnDxKiJHxrNcPBTLIrcxQnxQK4" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpP.fPBYbNWLmSHW8c2Yd3NfrHUM8" Guid="{75CE16AD-2F98-4B50-B033-CE31F6C14132}">
+                <Component Id="cmpP.fPBYbNWLmSHW8c2Yd3NfrHUM8" Guid="{5FAB742A-700B-4816-B713-26B70ED5EC22}">
                     <File Id="filSG820YEWd_FhPH.bCD3MqbSmjSI" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpxuVHfxhTn_HmSWpdIkacIO1tVtM" Guid="{1D73BFAD-EFCE-4677-AA09-FD7D0C8C75C0}">
+                <Component Id="cmpxuVHfxhTn_HmSWpdIkacIO1tVtM" Guid="{C889490A-B978-4613-9767-0EDFF4C8DCE1}">
                     <File Id="fil_9RyvogABZ.chIgoY3HjzRduu9c" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpOsv4GD1p_YMaXDwv6eLZFMxWfg8" Guid="{9F5BD219-22C0-429F-946C-3B38797DFB0F}">
+                <Component Id="cmpOsv4GD1p_YMaXDwv6eLZFMxWfg8" Guid="{B3DEB0C1-BF44-49A6-8455-B03F64936AD7}">
                     <File Id="filTfuGvP906ApnDBU6Zf_DYypgwcA" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpCay7i9ZFNUsntjfUCJdWl0ua3RA" Guid="{5721D8AE-0180-4E33-BAD2-4463CCEDD327}">
+                <Component Id="cmpCay7i9ZFNUsntjfUCJdWl0ua3RA" Guid="{1CE2609B-D67D-43EC-B57D-6B2F732E9FF2}">
                     <File Id="filENARp7fAEEmPVBXcpAnnIjv6ios" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmp8E5tfvh_yAyXmLwY3H9NwMtlZJo" Guid="{421D9069-ABA2-494D-96E2-40B4D598721F}">
+                <Component Id="cmp8E5tfvh_yAyXmLwY3H9NwMtlZJo" Guid="{DBE75951-3F9E-4A62-9D2F-CC18D0DB430A}">
                     <File Id="filDLFkUTAU8gYM34DCYrwOXJBfUEY" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpVApc3SIabGxFBvEGY22gcPRblZI" Guid="{615AE3E7-E286-4543-9554-E4582B454343}">
+                <Component Id="cmpVApc3SIabGxFBvEGY22gcPRblZI" Guid="{DAE43370-6B59-43BB-B6EC-615E8A39EBDF}">
                     <File Id="filxItqs9xr1xw1gJw8v4T8hsYk1Ys" KeyPath="yes" Source="$(var.LvFilesSource)\cs\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirYhQb29cO.d1OYXG4mHYGKNN9zTA" Name="de">
-                <Component Id="cmpW4dsK1lPiGgW_0GEk6aURH2BneM" Guid="{88F6817B-A13F-479A-AAEB-975D7B734DF1}">
+                <Component Id="cmpW4dsK1lPiGgW_0GEk6aURH2BneM" Guid="{1A422860-10D6-4EC7-AAE9-B17A8FE0B317}">
                     <File Id="filpCWK7.dOzWl8_eKNJxKrWgme6zE" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpBYgTksVgmxkqJQQOeS5FhGODQ2A" Guid="{A79B5EC9-AEF6-4BD9-8ECB-51A244629592}">
+                <Component Id="cmpBYgTksVgmxkqJQQOeS5FhGODQ2A" Guid="{5D844038-F7E2-4AFB-9F66-AA0E63E87615}">
                     <File Id="filAhPQfKEt4uhzqLRd3L6oew_CR2o" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpM5Rp0ieOBOWeU770ec_QSRTGlDA" Guid="{97A2F105-49DD-4826-8AD5-735185D28EA1}">
+                <Component Id="cmpM5Rp0ieOBOWeU770ec_QSRTGlDA" Guid="{9A33AC5C-F156-4914-A9D6-8C482F39C18F}">
                     <File Id="filUeBCIDhK_OJQL7YkV0O93gqUVyA" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpXIGhsQSt6Yzw79RlJijleTeDphs" Guid="{DADD2DF1-1918-4AD0-883D-B92C618B0AFA}">
+                <Component Id="cmpXIGhsQSt6Yzw79RlJijleTeDphs" Guid="{9266F11A-C378-4C10-96AA-0C9DC5C82748}">
                     <File Id="filIa6ZVdJ.2izDujCKU3RuS3opNok" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpWjNPIMzendIww4jXMt1fyGsErwU" Guid="{CE905A83-F3D8-4EA2-B5AB-FA9B83D7B516}">
+                <Component Id="cmpWjNPIMzendIww4jXMt1fyGsErwU" Guid="{41878DFE-82A3-4040-8338-351FD2783664}">
                     <File Id="fil9NIWb_0aiqeew8ty8saAYMwd7TE" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpQ3eikl0aNJCLHU1Fw7XIY7QTYk4" Guid="{78B81BBA-01C1-42E2-902E-3B97CBD8C2ED}">
+                <Component Id="cmpQ3eikl0aNJCLHU1Fw7XIY7QTYk4" Guid="{9BFDD938-29CE-4D06-9344-A50F7B865326}">
                     <File Id="filRoqBAL4PXMFTXTkqoIwbsFKz1yQ" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpCRcW211HOQVfXrHSz8yupN0VMik" Guid="{C36E6E2B-4AB5-48A1-9E74-CEDB4419C838}">
+                <Component Id="cmpCRcW211HOQVfXrHSz8yupN0VMik" Guid="{07432357-FDF2-4140-8D01-B6069A8A8718}">
                     <File Id="filLkQu4_hpoR0yxx2BroZuEhRJRIo" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpCQy4sVzOGoI__tdeNowYRhUw5Ck" Guid="{4F46366C-CB6F-46C0-B3BE-BCDEF2A8586D}">
+                <Component Id="cmpCQy4sVzOGoI__tdeNowYRhUw5Ck" Guid="{F94E529F-D0ED-4D5E-8959-11D7CD89B90E}">
                     <File Id="fil.EWrAO2jFaGoTAewgaELmP72_us" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmp_tnmfcQFntUMBS5cN6dl3eLjbf8" Guid="{A304ED48-FC5D-45AA-9A61-DB42D2687EF8}">
+                <Component Id="cmp_tnmfcQFntUMBS5cN6dl3eLjbf8" Guid="{A995227B-9B5B-416E-AF36-BCA1EAB017B7}">
                     <File Id="filt3DBorEUZnJ2ON6FdaxMmiSpntk" KeyPath="yes" Source="$(var.LvFilesSource)\de\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirNS45DHmu6vuFrry4S5dsR7r4yng" Name="es">
-                <Component Id="cmpy..5Z7UqyzR_vjdp9ZAUwHCWUxc" Guid="{BEE73452-4A15-4279-8D25-9EC3EB2EDCEC}">
+                <Component Id="cmpy..5Z7UqyzR_vjdp9ZAUwHCWUxc" Guid="{618B6E54-9BF2-436D-86E9-94B38D919899}">
                     <File Id="filHMDcZa749I7zZqJPc4ky.VcAt6w" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmp7D2Mv5oeIFZ07NX4riUhFah0knk" Guid="{E68E6803-842A-44F1-BF72-F2B4729FDB83}">
+                <Component Id="cmp7D2Mv5oeIFZ07NX4riUhFah0knk" Guid="{930D06DB-1267-4A75-898E-B5F4C0E0DDEA}">
                     <File Id="filJMyCqloPs2q1mcPRx4nanmpIwp0" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpW0g8NwS3sYo0f3KdJW5gN_m3DZQ" Guid="{E224409A-ED11-4529-B033-96E381304AF6}">
+                <Component Id="cmpW0g8NwS3sYo0f3KdJW5gN_m3DZQ" Guid="{9AB8DA4E-7E2F-4165-A3C5-1A37129D582B}">
                     <File Id="filO3YjlYg8pYzIQTEoppLOrDeZe0g" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpESE.oeZic6JTc4ZUgQttQ5Od_oU" Guid="{A4574125-6136-4345-8EC3-E7FB3B05DFDB}">
+                <Component Id="cmpESE.oeZic6JTc4ZUgQttQ5Od_oU" Guid="{1EB9913A-671B-4054-BD38-7DDAF7B3888F}">
                     <File Id="filTaAwl01d5VhoFGEoT.lwzAIIfb0" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpbAbkZMnLmasCLKkJyqh_oVy3jKM" Guid="{A579AECC-0D91-4914-8653-047E44AECF1A}">
+                <Component Id="cmpbAbkZMnLmasCLKkJyqh_oVy3jKM" Guid="{1386F2CA-B4D8-47AC-93B8-F911D496F024}">
                     <File Id="filZpnWobxTi_8FBHA56tBLcm5NtLo" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpDhGby8TE8W2blqZ2fcHsAuJQogE" Guid="{6B7EAB8A-2478-4D0F-AD42-4E13D0301F77}">
+                <Component Id="cmpDhGby8TE8W2blqZ2fcHsAuJQogE" Guid="{9DB65B26-4EE0-4275-94DF-861630B2B0B8}">
                     <File Id="filuZRRT5J6OcP3B9c26JC.s1RTw68" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmp6f7W8F1D28bjdehusFCkBUmYWXg" Guid="{0D4CBA7D-6F72-44EE-A067-CA6FC8B891D2}">
+                <Component Id="cmp6f7W8F1D28bjdehusFCkBUmYWXg" Guid="{100D1095-761B-4B14-AE44-44C5C0931093}">
                     <File Id="filAaocJHtKNaQigs1I1_Q8fs0OwGA" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpUHqFB.X1FMplowjZJ36BBUa4ams" Guid="{5CE82234-4FA9-4FB2-A362-364FBB935CE4}">
+                <Component Id="cmpUHqFB.X1FMplowjZJ36BBUa4ams" Guid="{8F06E775-8877-4D99-8D18-A2A972CC45AE}">
                     <File Id="filyTEvIJ_jAcgCtzusvO3VQ7VQBKs" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpdsaJgd76kufnr5cajlmQ_nR6c_U" Guid="{5407701C-7B8F-45C7-91D4-784B8D2AF01A}">
+                <Component Id="cmpdsaJgd76kufnr5cajlmQ_nR6c_U" Guid="{68C31719-A20D-48A9-B146-2D9801D64DE3}">
                     <File Id="fil5KvUUGjgVacOR7egNUEB9vHRFFA" KeyPath="yes" Source="$(var.LvFilesSource)\es\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirE44SP7YW7IvitQ_FlA2zW.jHAf8" Name="fr">
-                <Component Id="cmp5MmLI8iWkdo7XwRY0WA3mRZOgBc" Guid="{C017CE40-F5E3-4400-BC07-DA86EB4098FF}">
+                <Component Id="cmp5MmLI8iWkdo7XwRY0WA3mRZOgBc" Guid="{6DCE6A81-A2CF-4609-BDF7-91A208814B90}">
                     <File Id="filYEXX5Nr9GFzmyVlERZtbeYbh8xQ" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpS0t6kUt1kKUiXCSlLRztRYEYBjo" Guid="{737DDF68-291C-4732-97C5-0144E1DDBE00}">
+                <Component Id="cmpS0t6kUt1kKUiXCSlLRztRYEYBjo" Guid="{98EAD695-0F92-4C5A-96B2-5445F2058483}">
                     <File Id="fil7UWZHA_HgSsyFnvPPEDN7XmHiNI" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpcuUvGMyOk3ooosNEO6CptO47PfA" Guid="{8C64BCB2-0338-42B1-A1FD-79AAFBE02D6A}">
+                <Component Id="cmpcuUvGMyOk3ooosNEO6CptO47PfA" Guid="{73939AB1-DAF3-455C-A33F-AC60691600A2}">
                     <File Id="filHrceKIrDR05K7ScWxxCrunep1Qc" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpFvTkG1pTt.L0ObiGfNNNQklQB4U" Guid="{A81AEAB7-72C2-42D2-8C9B-CE593D376BE0}">
+                <Component Id="cmpFvTkG1pTt.L0ObiGfNNNQklQB4U" Guid="{E948B9AE-00B5-4A11-BC5E-F10AE0661FB2}">
                     <File Id="filQSjVZRV6fDiVF8SjZPNBGNwQbgE" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpn68tcgeTCFjaYEOJEwKOEap72UQ" Guid="{D0B36821-C1C5-4051-8D56-90AA10FF3F1B}">
+                <Component Id="cmpn68tcgeTCFjaYEOJEwKOEap72UQ" Guid="{F2340E79-4AA3-4797-8371-D45BEA2F29E5}">
                     <File Id="filYIFEw1rDdfLbf8z7ledVNrguWiY" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpQftgEhrXhuO4rgdC4fFZVRG1qHE" Guid="{229DADA4-10C4-4EB4-BD67-A0E1CBA9EBDF}">
+                <Component Id="cmpQftgEhrXhuO4rgdC4fFZVRG1qHE" Guid="{C6F0C055-A68E-4730-9A25-81E2FD62FC82}">
                     <File Id="filKS93VW71F58lV0MRjKJ0QdH_ry0" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpzoyfHG4mC3HGxSBZQtS0JZqvERc" Guid="{DE7A4371-505A-44DD-B133-C3D7F7009269}">
+                <Component Id="cmpzoyfHG4mC3HGxSBZQtS0JZqvERc" Guid="{226266D4-C9B4-4C83-81AD-73E4BD9EA615}">
                     <File Id="filzXeonMTgd0l5eiQ5OEdDUESNqR4" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpMlUqO1puW4gMBnXVZWVb7RnprOs" Guid="{5A7CECE0-72F1-4490-872A-E0BB1A6D6B13}">
+                <Component Id="cmpMlUqO1puW4gMBnXVZWVb7RnprOs" Guid="{89C052B0-7B77-4002-84EF-C92085F28B9E}">
                     <File Id="filtwgnqSjpdr732oQQsKaJsYqlEmg" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpnxg1u6pDoWs73ZZ4wN4jjgzvfP8" Guid="{37D09E51-E071-4473-B1E1-CD23D60D52D4}">
+                <Component Id="cmpnxg1u6pDoWs73ZZ4wN4jjgzvfP8" Guid="{3A5009C6-43A9-404D-BC40-B67879518B6B}">
                     <File Id="fila_.SSAWUDE7zxlpTFxkuP1QT3ds" KeyPath="yes" Source="$(var.LvFilesSource)\fr\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="diryO7IGgLsLPwuSGromLEiDGv2a3w" Name="it">
-                <Component Id="cmpZc6T05ln.gNtL1OFcqVSTsA_dkQ" Guid="{5C95FFD3-6A8C-4FA8-9C8B-6998A8A3BF2B}">
+                <Component Id="cmpZc6T05ln.gNtL1OFcqVSTsA_dkQ" Guid="{128BCA4D-3BD7-48BC-A58E-DFE82126B67D}">
                     <File Id="filQJIoqd98qv.S5iYzK58dPyIk9SU" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpCM8A3UtE0C.nuLRsedfZsWjKhDY" Guid="{F04ED001-50C6-40CB-87F3-64B9FE0AD3AD}">
+                <Component Id="cmpCM8A3UtE0C.nuLRsedfZsWjKhDY" Guid="{A0549F26-1B1E-452B-8B5B-340D33126BC7}">
                     <File Id="film4v_u9hVJA0_xvGix.7r5oAf6EU" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpWlnemOZBMGtyhhexGNmkNMP_hOM" Guid="{FE644DD5-137B-410C-B9D1-45786BCEF6FB}">
+                <Component Id="cmpWlnemOZBMGtyhhexGNmkNMP_hOM" Guid="{8724C442-0A6B-4BE4-8ED9-B0D46B2FED3C}">
                     <File Id="fil7nwneclNZ9pF2WMegrmpTl211Sc" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpCEap.rEqj6JoiTocy2aDePRw2uA" Guid="{16408EAA-14EE-4E72-9F3E-DD4C9F7C4798}">
+                <Component Id="cmpCEap.rEqj6JoiTocy2aDePRw2uA" Guid="{661F56C5-6F49-4427-BA3F-C5711EB8D6D5}">
                     <File Id="filYVL7y1S55_7gElFXhZXnBVxsjgI" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpevmrDhXAb6CEUFV3ezC.Sefqshw" Guid="{A3D68E34-4BEB-4B46-A86F-00864EE73EA6}">
+                <Component Id="cmpevmrDhXAb6CEUFV3ezC.Sefqshw" Guid="{B61F1B69-F059-4FB0-A4B8-CE519FA0496B}">
                     <File Id="filDKO3a0Gd5yMRmkQ7YalORC1M8_s" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpUUfcyH_gKIfgQZ9QAkr5.vbCqZ4" Guid="{3D6CFF27-0062-4A84-973F-1001B45D97EA}">
+                <Component Id="cmpUUfcyH_gKIfgQZ9QAkr5.vbCqZ4" Guid="{6EEFCF34-A64C-4025-A6B6-413B580BEEA1}">
                     <File Id="filOutQmhYd2WJ8Z6JrpGKaPeApeEA" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmprMTwCavz.AhlG2RItwsf82luXPE" Guid="{F1DE1AD8-A3BD-43EC-81FB-C55A18F90D9E}">
+                <Component Id="cmprMTwCavz.AhlG2RItwsf82luXPE" Guid="{B7FBB74A-8E24-4DD1-8846-1B822AF508BB}">
                     <File Id="filKX7UwYIFOXyN2MkgmhZIGLrTdu0" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmp4fnDY70vSBaQxNUVyDPm30a7jZ8" Guid="{4FFA8FB1-C344-40BE-BA4F-C083195C17D4}">
+                <Component Id="cmp4fnDY70vSBaQxNUVyDPm30a7jZ8" Guid="{52DD6D06-2205-4434-B184-A3FAA9757828}">
                     <File Id="fil4bNz4Ujda56W9l0lLOIGVEc2JGQ" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpDERHCkLrciROcyl4hnqH_NO.E0k" Guid="{D3951689-7313-4302-B7DB-6EDD96F3D419}">
+                <Component Id="cmpDERHCkLrciROcyl4hnqH_NO.E0k" Guid="{7119D15B-28D4-4F99-968F-E7380210B3AB}">
                     <File Id="filTXW7AjdsjzWPSHCDsoagDqbHmPA" KeyPath="yes" Source="$(var.LvFilesSource)\it\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirXM2nc6ihIeSV93wlwncPimktlDo" Name="ja">
-                <Component Id="cmpD1_3ev.f6VazSbd.VwtMm5n8jNg" Guid="{C330CFD9-8F5D-4073-A33F-307816F865E1}">
+                <Component Id="cmpD1_3ev.f6VazSbd.VwtMm5n8jNg" Guid="{A3087F4F-F0E2-4C99-BCD7-FA04A7F91C16}">
                     <File Id="filWF8AgNi8g2QyAPPd8o2M4jIf_jI" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpJiYDMs_nQjv2ButASjGXdTRNufY" Guid="{3FBA9BA6-DF9D-427C-9088-B7F5A34F6C67}">
+                <Component Id="cmpJiYDMs_nQjv2ButASjGXdTRNufY" Guid="{48D0326A-E908-4240-9362-842863570C95}">
                     <File Id="filXSsyT64JCC.bg8JmrGn6C7h5mVs" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpHDhz9K09zZwPmQG1UtFA1FTmaBk" Guid="{740567F3-3F85-427A-9285-45ECD7BF81E2}">
+                <Component Id="cmpHDhz9K09zZwPmQG1UtFA1FTmaBk" Guid="{CC6D5CE5-D6F0-4954-BF6F-21561F43B4D5}">
                     <File Id="filBm0o2_0jn4EtS5UqzNfByC8f1ok" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpS1pOjecOo1fSoxjQ.D4XaDZOfN4" Guid="{BB3344D5-6D40-437A-AD9F-83885E02CAEC}">
+                <Component Id="cmpS1pOjecOo1fSoxjQ.D4XaDZOfN4" Guid="{77F60AB2-1383-4A7D-8BC8-87B8D977189C}">
                     <File Id="filB7_3vNKZXwwe3o4b1laZo37P.Pw" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpHUdIkQQBvjehV7LzSGld8ofFTHU" Guid="{59C4B85B-3B16-492C-895C-F3AA858441EC}">
+                <Component Id="cmpHUdIkQQBvjehV7LzSGld8ofFTHU" Guid="{8AB7C777-2690-4502-918D-F3F1FECB1191}">
                     <File Id="filYMoq8hoDl8kBMKcPgLZ6xzl4GpY" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpgBKBn064b5CkEvfd6i.baAyvGZA" Guid="{063E8B0F-DBC7-41AA-B5C6-BC14D1623E7F}">
+                <Component Id="cmpgBKBn064b5CkEvfd6i.baAyvGZA" Guid="{06A32F4A-8754-43F2-9018-60EF323078D8}">
                     <File Id="filfjKY2ZbHaNzUXdXKuNshryy5Y0U" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpY4baFAAPV.OPnkJLqEO_oUkcyV8" Guid="{725A58DA-6E32-4B60-954D-D05E43CE8B3D}">
+                <Component Id="cmpY4baFAAPV.OPnkJLqEO_oUkcyV8" Guid="{DDD715BC-BB4D-4838-93A6-BD437A7BA8A6}">
                     <File Id="filN8OQ7pjRl7XndR5LwUlCM9YCtlg" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmphFud7BiLV3iWPiSBwK7ENKRHDtg" Guid="{373E0C7B-8E54-4BC8-BBC2-4D3468596C23}">
+                <Component Id="cmphFud7BiLV3iWPiSBwK7ENKRHDtg" Guid="{9172F6CD-5FCA-48D5-B76D-B25163EF117C}">
                     <File Id="filMe1CEhePTEFDSTxrHMnWnz3XyV4" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpZd2GrXvoyiqGttqAB8TBy32n16A" Guid="{E0C31F11-6A17-4E03-A9D7-89AF7D544247}">
+                <Component Id="cmpZd2GrXvoyiqGttqAB8TBy32n16A" Guid="{FB659488-12A1-4197-97BF-8E84B8C0CFAE}">
                     <File Id="filAC4YWP6ZZXhcVVtf_ZbBcIXwhaw" KeyPath="yes" Source="$(var.LvFilesSource)\ja\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dir.sgGVLhbQGG6PO69s8xeStHpnKA" Name="ko">
-                <Component Id="cmpE5Wnw8XNWA9A3TuaEu1tvofkQ5k" Guid="{9A3F3DE8-DEC4-47BA-B4B7-8831D40DEBD6}">
+                <Component Id="cmpE5Wnw8XNWA9A3TuaEu1tvofkQ5k" Guid="{4C58920F-DE68-4CD5-869D-B1679764BCCF}">
                     <File Id="filpWqzAJb1WSfKd4_jvVLPnlTRZb8" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpxc0ueFb5bMHqx2juptw2807GzBU" Guid="{A9FE729B-DBAF-426B-BF9A-1EF025BDC2E1}">
+                <Component Id="cmpxc0ueFb5bMHqx2juptw2807GzBU" Guid="{3B22F52F-C823-4768-86D3-750E2A83BB6F}">
                     <File Id="filFNf_V_.0U0wxFWZ.DpeAoRy3Lzw" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpdOkoXwmM7Bt9GyHF8FcXIA9VdOE" Guid="{A524A00B-3352-483A-AA91-A8AD5EB872CB}">
+                <Component Id="cmpdOkoXwmM7Bt9GyHF8FcXIA9VdOE" Guid="{FB837127-25AC-4F53-91AC-673E9AE47228}">
                     <File Id="filetuDMJxlejTamsaLSTx5rYOVvdg" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpsD9t9Z5f9HqLiSHcNhimmC7.nHU" Guid="{38F6F567-4DF7-4C91-91DF-F7838A1E6DB5}">
+                <Component Id="cmpsD9t9Z5f9HqLiSHcNhimmC7.nHU" Guid="{8104EAA9-C8AE-4B57-8CA4-97FA395E3371}">
                     <File Id="fil1fadCmfpkXUtebvVReAJ09LOV90" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpoUe7yQGTdf8wsYCRJxnTxCalcYo" Guid="{0F5E8CC7-9DC9-429D-9AC2-82E042E38EDA}">
+                <Component Id="cmpoUe7yQGTdf8wsYCRJxnTxCalcYo" Guid="{49B93590-CDA8-41AC-A99A-3244A1341F7A}">
                     <File Id="filEQtyXgWt07sxDpB8.mUcav41P_w" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmp1LE2Vc1e4gXGeJ53dS81npn.f90" Guid="{4186D160-4D98-4432-9FAE-4F313905286C}">
+                <Component Id="cmp1LE2Vc1e4gXGeJ53dS81npn.f90" Guid="{9B20954F-B5B6-4536-8CED-19E6D567FFA2}">
                     <File Id="filljRwz3hUIYS4VqrwTKBOQM72.kU" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmp3NV7PI8B14wImDhCPaRduWNnlm8" Guid="{CD3B8151-F36A-4999-9D32-0FB94F623058}">
+                <Component Id="cmp3NV7PI8B14wImDhCPaRduWNnlm8" Guid="{09A589C4-232B-477C-94D5-24A216693113}">
                     <File Id="filHV2Md1jTo9MLUWRsswhEJcDomlA" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmp_J2TmxGRIim_nunPzpCO581CpIs" Guid="{964536E0-5BC7-47D0-BDF4-DD4C8FD1D4F7}">
+                <Component Id="cmp_J2TmxGRIim_nunPzpCO581CpIs" Guid="{3D955E74-BAB8-4B28-AA21-6F923880F320}">
                     <File Id="fil1XLQxLlQ6AFcf_FIn10JcE.JlB8" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpjkmKox9EDYOQKBj9_vjH4qrb8_A" Guid="{EFFA1606-72E0-4102-B229-A702CE193CCC}">
+                <Component Id="cmpjkmKox9EDYOQKBj9_vjH4qrb8_A" Guid="{05FC8D09-9012-4850-82A3-3C1883B9F1A4}">
                     <File Id="filWVZ1vmzmVfAnswW9eEW4U2hwVus" KeyPath="yes" Source="$(var.LvFilesSource)\ko\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirsXjcAZepVJnHVWc3TWf7sGgg7pw" Name="pl">
-                <Component Id="cmp4oCq7h9h2PJX7OPpHKi.dknI9jU" Guid="{45D2D04E-85DC-4B09-9365-4AAEB32538D3}">
+                <Component Id="cmp4oCq7h9h2PJX7OPpHKi.dknI9jU" Guid="{021AAFEA-ECDA-48C9-A292-4EDCDB39B260}">
                     <File Id="filTNn4IAb1WsGsfxIXa0o7IWdQ42k" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpdkjZC8bo3apVoyFBWPCHcRyCNpM" Guid="{746EBBEB-A6A3-4F3F-BC8E-E89D6193A325}">
+                <Component Id="cmpdkjZC8bo3apVoyFBWPCHcRyCNpM" Guid="{39149978-6B99-45D9-A5EB-31641D3B563E}">
                     <File Id="filDUvn_1QvowotcgKG6MjPAMKJx.4" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmp4xBLmYJQMRUxD8GMsQ7zt6J9.dE" Guid="{0AA191ED-0141-4050-A44C-11248672FECC}">
+                <Component Id="cmp4xBLmYJQMRUxD8GMsQ7zt6J9.dE" Guid="{0A7F62F8-450E-4CD6-A98C-7966B5285F46}">
                     <File Id="filJehrAQ8RzpRgaGJsjotYHR7cOH4" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpPdi.EMLVmvMXgdUTnigkPOLO8Pw" Guid="{3C0A5B15-37D1-4E22-89D8-82D235B67C6B}">
+                <Component Id="cmpPdi.EMLVmvMXgdUTnigkPOLO8Pw" Guid="{904A9641-6215-4174-B9C3-E4E862A7079E}">
                     <File Id="filou1EIhf30Wi5xfJyNoPrbfPibfs" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmp7Y2ggHasEDakbgpFumJFVw4I_1M" Guid="{5484B58E-4355-40A8-BFDE-C31C97584FD5}">
+                <Component Id="cmp7Y2ggHasEDakbgpFumJFVw4I_1M" Guid="{5BD39930-A0CB-4BDC-9C61-9E390702CCF0}">
                     <File Id="filw9qLMOBb75PEwxw0GDLzNkfoGtc" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpT7qV2xNO6xVIaHJhoVvYrZTb5Ck" Guid="{1DD28E0A-D559-406A-B70C-B012E673A3DF}">
+                <Component Id="cmpT7qV2xNO6xVIaHJhoVvYrZTb5Ck" Guid="{7864CEB8-2615-4D97-AED8-057777855A70}">
                     <File Id="filsoqnkZH7v3RwM2RqZChpHRDnOQs" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmppenmY.EU.hY2.X.YpvKPbTXIRjg" Guid="{7D0E4B1F-7714-43CF-91B2-FC0B17C0315E}">
+                <Component Id="cmppenmY.EU.hY2.X.YpvKPbTXIRjg" Guid="{4E4D3AEC-4711-4230-BE5F-1342D339BCEF}">
                     <File Id="filrM4Opg3.uZ9AYn7QPYNf9k0Twr0" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpn8CDxMVTVRyn0uZh5ek8hsW1Ltw" Guid="{76153284-9495-4302-B844-6D047EDD9BAD}">
+                <Component Id="cmpn8CDxMVTVRyn0uZh5ek8hsW1Ltw" Guid="{394AF9D4-03DA-4DD6-B897-1F23BC997BA7}">
                     <File Id="fil1m.XRHK3Bo74JlEKAPR5JpcxRYo" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpMJggmNK9GWY09gfCnv9Gxs5DwO0" Guid="{D20F70D6-AF53-43DF-B9A7-C9CC1160C61F}">
+                <Component Id="cmpMJggmNK9GWY09gfCnv9Gxs5DwO0" Guid="{8836EDD7-76F6-46C3-86D5-1FD88EAEE177}">
                     <File Id="filuIISyzVmmpe1yb7z3uSGWiQlN08" KeyPath="yes" Source="$(var.LvFilesSource)\pl\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirbkyp9oCMQ0cQV_mcNgdow2C3q6M" Name="pt-BR">
-                <Component Id="cmpHjTlJK6R5XM9AcXTh1ffcj8sxHA" Guid="{DDE9735F-7396-46D5-B4AA-7806691C3771}">
+                <Component Id="cmpHjTlJK6R5XM9AcXTh1ffcj8sxHA" Guid="{2542AFF2-EC59-4758-A5D3-94D8AD73C415}">
                     <File Id="fil589Ohxm_JFz9P5AzBNGCGCJklPo" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpAvPrEMq9nzaLIzVITYK2Nlx1VDc" Guid="{28DA6AC7-42BB-49FC-829E-3C8EAAE4BA0E}">
+                <Component Id="cmpAvPrEMq9nzaLIzVITYK2Nlx1VDc" Guid="{027BCB91-24D1-4ADE-9EF5-058F5C96A106}">
                     <File Id="filEAWJv1Nt313lrSRESndajvh8jHE" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpg2hjM3hhpYsn17YXb644_wFLUsg" Guid="{F87ED3BD-E728-418B-8ABD-3AC92477D77E}">
+                <Component Id="cmpg2hjM3hhpYsn17YXb644_wFLUsg" Guid="{22CFD2EC-E5E2-4386-B97F-CAC1920BA9C4}">
                     <File Id="filtYXGWHxVfjTJ5O.NHxrz4HL93AU" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpU5syDzxvtCNocXj.mR3ynjQ1z1s" Guid="{961F2510-2B61-4FF4-B178-29DB742937BA}">
+                <Component Id="cmpU5syDzxvtCNocXj.mR3ynjQ1z1s" Guid="{70F16C44-DE27-4A9C-BC53-500830F4B413}">
                     <File Id="filLrOdlUOZ0bN1RGvqI0mQa.00WM8" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpLER1mnv3Z1cN_PXtI0i6v51NWZw" Guid="{5370C380-2F38-4425-86F6-04A3E8E9E9B4}">
+                <Component Id="cmpLER1mnv3Z1cN_PXtI0i6v51NWZw" Guid="{93C0C5D1-C738-47A5-A256-3A6BA24FAD77}">
                     <File Id="filmrB3ZQ41R6im.N3jPCw4S5ga0gY" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpNpu2LI4i_sB_7N4ImSJuZhjyOco" Guid="{AE801D36-7032-49FD-AAE2-68FB382227FD}">
+                <Component Id="cmpNpu2LI4i_sB_7N4ImSJuZhjyOco" Guid="{AADD7F17-380A-40FB-9BE9-1B5D66C00148}">
                     <File Id="filrwGzsroWKAOmdRqrUJyihTHuJ9c" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpdXtXHNw6G3KqlUMEH.YqyZIeD6k" Guid="{EDD070EC-91D9-47C2-B06F-41E9E7B83433}">
+                <Component Id="cmpdXtXHNw6G3KqlUMEH.YqyZIeD6k" Guid="{87ABC664-E1C2-4FF1-8AAB-7DB34DAB4A31}">
                     <File Id="filkrXD9BCdIH4QfPh.2SFg7MviE1k" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpiRBkP5dA_7oZNQphlPcpKOIqNTA" Guid="{B93D5522-0934-4AAC-828E-B7609FC27391}">
+                <Component Id="cmpiRBkP5dA_7oZNQphlPcpKOIqNTA" Guid="{FB669B0B-4369-41F1-AA66-26BD911BDFE9}">
                     <File Id="filf6DITjqtUtSndODVVx6OkC0rgwA" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmp.jqaa1LXMpLbhibfML9tuwfXibw" Guid="{FCB3F134-8BA7-4BB3-AB1D-864A914A93AA}">
+                <Component Id="cmp.jqaa1LXMpLbhibfML9tuwfXibw" Guid="{96B9A511-5306-4D71-B984-8F1865A00754}">
                     <File Id="fildh5a1mlJJsZNhkZtF3ihtYGY5bE" KeyPath="yes" Source="$(var.LvFilesSource)\pt-BR\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirH8s49tyvQCP0BwPwMYJcNgyLB5A" Name="ru">
-                <Component Id="cmp6ukdKh.ZlZxrLADMdhccuF1og1w" Guid="{6E4BB5F4-1A54-4ABB-834C-8E1E4A6F0382}">
+                <Component Id="cmp6ukdKh.ZlZxrLADMdhccuF1og1w" Guid="{3A7EDE03-80D3-4DFA-AD2E-3F306F568D29}">
                     <File Id="fil0ger2lRbFKf7rgIIcIxdoXFnM90" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpse_xfbHVHFOFDJSGC2Upd4LRm8s" Guid="{10D1F0F7-49EA-4D6E-90F1-DF2E38A27BAF}">
+                <Component Id="cmpse_xfbHVHFOFDJSGC2Upd4LRm8s" Guid="{833A1CC3-18CB-47C2-B68C-43529CA6D434}">
                     <File Id="filsLSWkl83UU.U4iHAVcMhxVGaXPY" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpWKar4jzDFAhND0pb7_wQjBoFuTM" Guid="{954C4545-0FBD-4656-A5FD-0BCB8B4092C4}">
+                <Component Id="cmpWKar4jzDFAhND0pb7_wQjBoFuTM" Guid="{16F9FE09-2A32-4CA4-BE54-9394E8DE4DAB}">
                     <File Id="filko92C8r3vnytWmQJHyGyc80tmCI" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmptT_yN5u3uCTXI.2UeKFiXWB5uDE" Guid="{D7613087-99D2-4F08-8AC9-016F7856CA1D}">
+                <Component Id="cmptT_yN5u3uCTXI.2UeKFiXWB5uDE" Guid="{95E814CE-B9CF-4409-B432-D3146B037CBC}">
                     <File Id="filKcS6ce9A6fZz0vpto5pdgzP9gaQ" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpKkg09xTvttRPoZI9Mm_tjKj6lDo" Guid="{6D9D3D33-C6D2-42B0-B716-31E0E94B88C4}">
+                <Component Id="cmpKkg09xTvttRPoZI9Mm_tjKj6lDo" Guid="{F64EB0C2-5A9A-4C83-8AF0-2CFFC6772F3B}">
                     <File Id="fildWvPCnOnOFWCuuQUvGZS1XWEZ3c" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmp8tKXgte.jrz1MfmOzcQKJFh7jRk" Guid="{4C061CE8-3EF1-4438-9352-DA7CAC6C0C00}">
+                <Component Id="cmp8tKXgte.jrz1MfmOzcQKJFh7jRk" Guid="{A1DDF251-9F3A-4D7C-8F41-51B8354D12AA}">
                     <File Id="filT9SHIw6ZW977G3X9N1NPAtfmPzo" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpowyyonuHY0mF24zwlHGIvVJhtZY" Guid="{138A0895-55E9-4181-87A6-EA18DABA13E6}">
+                <Component Id="cmpowyyonuHY0mF24zwlHGIvVJhtZY" Guid="{15E5E89D-8AB2-4933-916E-50160074CDED}">
                     <File Id="filWwsmCxBDZ9YQSoEwvKM9h4DFETo" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpbCCB8iajvil3sTTHqv6gSRF_RF0" Guid="{78851805-AD52-4C82-B4A6-07B595268ECC}">
+                <Component Id="cmpbCCB8iajvil3sTTHqv6gSRF_RF0" Guid="{891434B2-B700-4081-84D1-66553016E68C}">
                     <File Id="filmutcX6vPyajXTh99andk7riy3.g" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpP0rw4nKL_IxhXkVCCg28Z7UaB50" Guid="{700C4AA8-61C6-4CB2-948E-2911A4482670}">
+                <Component Id="cmpP0rw4nKL_IxhXkVCCg28Z7UaB50" Guid="{3C0CD745-FF30-4016-8DE2-74111CF995D6}">
                     <File Id="filYcTkMqala6_GBlg6ZwGh7nKRZqs" KeyPath="yes" Source="$(var.LvFilesSource)\ru\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirfAQ.n.ugMbQFLycEA_Wx792dYiI" Name="runtimes">
                 <Directory Id="dirx5PsdgFttefRGHt4kT4OPo7kXvA" Name="android-arm">
                     <Directory Id="dirluZABt6CKw64N_wXB5bRNNuhzCI" Name="native">
-                        <Component Id="cmputUeh_P_yTBjumef1nfZIfE63n4" Guid="{60BE16D2-4970-431B-9C9E-3C4A21AD3886}">
+                        <Component Id="cmputUeh_P_yTBjumef1nfZIfE63n4" Guid="{750387C6-13C5-4986-B788-0637C2447468}">
                             <File Id="filotLllHpB6muhfEnmoZOFQ5kCceA" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\android-arm\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirGkV7ekUcoWFFzJmTezwGE_DSKUU" Name="android-arm64">
                     <Directory Id="dirCS5_M6G.y0QChE.qXFauejbfC8c" Name="native">
-                        <Component Id="cmp3ApakPL0VQ71kPB9WRhUbXsh8Gc" Guid="{D367A3D8-2612-4814-8095-17D8F6B5E98C}">
+                        <Component Id="cmp3ApakPL0VQ71kPB9WRhUbXsh8Gc" Guid="{4FC56A39-B0BC-45B5-B5E1-1B4B85B5A29E}">
                             <File Id="fil_oGqbsgTh56yxeaAua4WScstmNI" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\android-arm64\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirFicXfRTdVXTi8aER6YAixtQfBOQ" Name="android-x64">
                     <Directory Id="dirFsVwG7mQePs5JQVEt5VD8JfwhVw" Name="native">
-                        <Component Id="cmpnTFYLm.lvcJSCOdm6XNPNwapARQ" Guid="{44CF7CF1-511D-4D41-A477-1E63A09A3854}">
+                        <Component Id="cmpnTFYLm.lvcJSCOdm6XNPNwapARQ" Guid="{981BCCCF-E92D-496B-9D43-ED28A7EE2C1C}">
                             <File Id="fil1nGh3YAdxQeTPNfsH0ae8fDXnUo" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\android-x64\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dir0GqszEO7EWoltsmvHqfmh3lDQgo" Name="android-x86">
                     <Directory Id="dirQzq4jloXIs4lbrfOGD0oBZIQOpI" Name="native">
-                        <Component Id="cmp0Jk5pekI8IgH_2Bu66SCxZFqs5Q" Guid="{DBB2C86A-4EF3-4C95-8B53-E11F066A5F01}">
+                        <Component Id="cmp0Jk5pekI8IgH_2Bu66SCxZFqs5Q" Guid="{79506F18-5D93-4ACA-BADA-3D8BB71E6986}">
                             <File Id="filGDQs.lSBPnbkHSP0.b5QL6yeDKk" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\android-x86\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dir1ODk42QllNiFza6ii.FcetxkTMA" Name="linux-arm">
                     <Directory Id="dirmYzZ5XyK_58jJdOpu5nfKdvLOKM" Name="native">
-                        <Component Id="cmpboLrASX4M6I_h.GT_9cnQ_NQalM" Guid="{1D16F069-0886-46DD-9C79-C680410EB83E}">
+                        <Component Id="cmpboLrASX4M6I_h.GT_9cnQ_NQalM" Guid="{85089ECA-3E42-4D87-B6CA-80617FA8645A}">
                             <File Id="filrRpPrrmJc6O98ETz4c5Ww3yvN28" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\linux-arm\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="direJxPg.NXdC_OZonMRw1Jtw311js" Name="linux-arm64">
                     <Directory Id="dirXuzYMrk0erM6gKds970p5s_UNNQ" Name="native">
-                        <Component Id="cmpXBhuOmGb_vjc94pOIOiUOCv1fI4" Guid="{ADB6F253-B60F-4A54-9B89-BFC2A2524C0C}">
+                        <Component Id="cmpXBhuOmGb_vjc94pOIOiUOCv1fI4" Guid="{8A898FE7-6EA2-49F1-91ED-842EA1048CF0}">
                             <File Id="filhXA.Y9UUa7hhUkBqhUhrJIGIcnw" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\linux-arm64\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirUVWxsnDFatnzjpkdP2Puj7725js" Name="linux-bionic-arm64">
                     <Directory Id="diri4WkVxjQkdxTfQPtGnaYBAcZ2CM" Name="native">
-                        <Component Id="cmpKyrzRogWLRnOB.gmSbrlUZbYXls" Guid="{25CD4E8A-0E33-41D3-A552-9B29EE0F3D57}">
+                        <Component Id="cmpKyrzRogWLRnOB.gmSbrlUZbYXls" Guid="{32FA4520-5698-4F64-8692-CD9A09A4F734}">
                             <File Id="filJ85EMqtyvEqJrGSOpo7LXuH8gvU" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\linux-bionic-arm64\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirvpA_g5JKo2UgmjrVU8NEG7o9QNs" Name="linux-bionic-x64">
                     <Directory Id="dirqzRmQWSHXTC5NjO2bMoNNZ9ZFZQ" Name="native">
-                        <Component Id="cmpuzmWkBgq_ZW32NQ4NC1gZxt7EIU" Guid="{80C0074C-2D7A-480E-A7B5-058DBEBDA736}">
+                        <Component Id="cmpuzmWkBgq_ZW32NQ4NC1gZxt7EIU" Guid="{E520C635-E561-4392-80DA-C7371D0024EA}">
                             <File Id="filpuJYn1FYKNPZM84GBOjqGzlrm8I" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\linux-bionic-x64\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirk_Ht_aB3POoPs4LTrQr6gpmA9T8" Name="linux-musl-arm">
                     <Directory Id="dir0Tr6WrzFbyUGyTE8OkQ8bIffUZM" Name="native">
-                        <Component Id="cmp13YEuRPhUWp__p4ZfoVOoLhEtiM" Guid="{3C8DAC62-058B-42D3-BF01-1CAF30D9E723}">
+                        <Component Id="cmp13YEuRPhUWp__p4ZfoVOoLhEtiM" Guid="{887DBEBA-27E1-4CE7-B88B-31E4C9CB89B2}">
                             <File Id="filQ78y8fr.P_MWusBHxOYgviAUn4M" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\linux-musl-arm\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirirJ5TZD3yWylQMlgnPcKmW_FpVI" Name="linux-musl-arm64">
                     <Directory Id="dire24vLT4AzJJVqA1RAnLDWZMjQUA" Name="native">
-                        <Component Id="cmpCCHTuebeuhRczFLDsr7AeJtdvys" Guid="{3D782481-0048-4EDD-B90C-FA5824C22237}">
+                        <Component Id="cmpCCHTuebeuhRczFLDsr7AeJtdvys" Guid="{0673878B-39E2-4FFC-93B1-DC2F040B334F}">
                             <File Id="filTZGam.xfWQfqKqJgQzwCLBSVPg4" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\linux-musl-arm64\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirvEx6xNwVcSOOY2UMcKGK57kaXik" Name="linux-musl-x64">
                     <Directory Id="dirfj6azhGUK9NrFr.D5gBtCcxfRUk" Name="native">
-                        <Component Id="cmp5.XZYEe8YHfFDqskaIJCV48YVvQ" Guid="{A2C8F628-B327-41FE-B6E8-68E1AEAF3149}">
+                        <Component Id="cmp5.XZYEe8YHfFDqskaIJCV48YVvQ" Guid="{6C34C021-53C6-4FC2-95A1-AAFAB77B1235}">
                             <File Id="fil2iVY85du5ues5MVDhdI0kKHKrnc" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\linux-musl-x64\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirweFsPfKitSWwrCRkv_PxefKMBGU" Name="linux-x64">
                     <Directory Id="dirI9ZP7li4nK6pdfXf1R9sgDN5UQ4" Name="native">
-                        <Component Id="cmpfzOVuwK6DsiOjjSYTU79Zh3N2EA" Guid="{24723438-1620-4F4D-917B-16CBF9061F6F}">
+                        <Component Id="cmpfzOVuwK6DsiOjjSYTU79Zh3N2EA" Guid="{826EE6ED-5C78-4313-9554-A142E0CEB0D9}">
                             <File Id="filEqYDT_aMl.J1cK6hJ.MsmzNF.Wo" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\linux-x64\native\libSystem.IO.Ports.Native.so" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirihuXchZK9JJo3wimZeUAV7XDLVQ" Name="maccatalyst-arm64">
                     <Directory Id="dir4YK9pMsc7uj1WLnw2PVGbFiq3Y8" Name="native">
-                        <Component Id="cmpLr5uj06PgIGUBqNuRbHt6z69kqQ" Guid="{46404987-D40D-421D-8C9A-2ED8BD3262BA}">
+                        <Component Id="cmpLr5uj06PgIGUBqNuRbHt6z69kqQ" Guid="{0F599540-48E2-4643-8293-F2C251917873}">
                             <File Id="filxQP2T53fD1sknqplYqljd9A7eEU" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\maccatalyst-arm64\native\libSystem.IO.Ports.Native.dylib" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirXPlRlvbaYck2npRQWxyoFyFhjoI" Name="maccatalyst-x64">
                     <Directory Id="dirrW2aVdl9o9eezdaqnKjfV4016oc" Name="native">
-                        <Component Id="cmpnyc4z2.lwfzGwPaKS9Z10MURdl0" Guid="{16D34883-CC91-4FEF-BE77-99776C391C65}">
+                        <Component Id="cmpnyc4z2.lwfzGwPaKS9Z10MURdl0" Guid="{AFC1D71B-572E-42E3-BB35-D317259BCF95}">
                             <File Id="filzWjZSAElGpMthkcVmIHnTJyOIbI" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\maccatalyst-x64\native\libSystem.IO.Ports.Native.dylib" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirZqzEyHgaH5yJWgxsmAVdvz3slFo" Name="osx">
                     <Directory Id="dir1ISkgP711t1iiFQmSD3W.4DopFw" Name="native">
-                        <Component Id="cmp7iHIU_5uKPsn9y58oNW7MNRFYNs" Guid="{032AC10C-634E-4FD7-8BFC-291B445C39AA}">
+                        <Component Id="cmp7iHIU_5uKPsn9y58oNW7MNRFYNs" Guid="{ED65CE24-F3C8-4C45-9150-355270F7C39C}">
                             <File Id="filyO8X8RFjSknLq4ikOPo0k5jYAVI" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\osx\native\libSkiaSharp.dylib" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirLucxKOG878dpfgzRcPS_vXK1aIM" Name="osx-arm64">
                     <Directory Id="dirlf8xcn2EQTxZbUDvdKNgP9o3IQk" Name="native">
-                        <Component Id="cmp0V.PQ881g0fXfVDaEzZTcRPwC8E" Guid="{1927D3BA-6116-40F0-B9DC-7D594D08B8E8}">
+                        <Component Id="cmp0V.PQ881g0fXfVDaEzZTcRPwC8E" Guid="{F52330D9-AAD2-4A43-8386-4F11EDB409C8}">
                             <File Id="fil_7PMendqBqsACQIjS6ES.eFoVeA" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\osx-arm64\native\libSystem.IO.Ports.Native.dylib" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirZ50AR6w74MI5YOPOqDxbd5g3pkU" Name="osx-x64">
                     <Directory Id="dir1r2NZvSw51eRdBNa8EOY8OmJpow" Name="native">
-                        <Component Id="cmpqrBeeTQzlj5pbpoa9kcZKJHotcM" Guid="{7468767B-A60F-45D4-8ACC-002693465845}">
+                        <Component Id="cmpqrBeeTQzlj5pbpoa9kcZKJHotcM" Guid="{1DE6D74A-700C-4182-AA46-34509C99A8B0}">
                             <File Id="filMGmWzQisx96aTum1_TuniLsaMHk" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\osx-x64\native\libSystem.IO.Ports.Native.dylib" />
                         </Component>
                     </Directory>
@@ -874,7 +874,7 @@
                 <Directory Id="dirAc1KhyhPX335zsCN8b.S.ROvIYs" Name="unix">
                     <Directory Id="dirnqUxNzobbhJiQgHS6MmWe0Ys1AI" Name="lib">
                         <Directory Id="dirIEsGesvlB_D5.aONI_FG8ZgkkGc" Name="net9.0">
-                            <Component Id="cmpyLQ2sYheV4kRDIKgiIhTscA.opg" Guid="{E09EFD0F-98AF-4EDD-98D6-057294F3D54C}">
+                            <Component Id="cmpyLQ2sYheV4kRDIKgiIhTscA.opg" Guid="{C361F669-3F87-4A78-B2F2-942147C0111C}">
                                 <File Id="fil.N8grO8I8zJ.JNQRYLLjXrPoRVg" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\unix\lib\net9.0\System.IO.Ports.dll" />
                             </Component>
                         </Directory>
@@ -883,21 +883,21 @@
                 <Directory Id="dir8DdDj.RTGHTYFUVPCrOFASJ6EEk" Name="win">
                     <Directory Id="dire9w9JBlMo.alyvmbebEDYHq2MQk" Name="lib">
                         <Directory Id="dirNS3z9IoDtJed2Y.7WKBueQT75V4" Name="net11.0">
-                            <Component Id="cmpBcU8SRcLIzXxMueOOXlhhWhBYc8" Guid="{B526DCBF-CC8D-4236-B9A1-377378021B1A}">
+                            <Component Id="cmpBcU8SRcLIzXxMueOOXlhhWhBYc8" Guid="{7B82B695-6C57-414B-8C27-C67BCB370165}">
                                 <File Id="filiaIxdikxQv0rmB5fYahbPDcMAC8" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win\lib\net11.0\System.Diagnostics.EventLog.dll" />
                             </Component>
-                            <Component Id="cmp6KeWpKq6tQ1B2P5iz5vE54lC5zI" Guid="{4FB11C3F-B092-4EE4-B793-EDDEB6D7EA79}">
+                            <Component Id="cmp6KeWpKq6tQ1B2P5iz5vE54lC5zI" Guid="{873D5703-F670-4852-A36B-C54E47BA95C3}">
                                 <File Id="filWnGcswi2PVTYqZugRA06cbRj.pA" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win\lib\net11.0\System.Diagnostics.EventLog.Messages.dll" />
                             </Component>
-                            <Component Id="cmpqJdvND1xgGAGrdqo_LRN7DI4ikA" Guid="{BC8615E9-2A75-4EDB-A99F-14E7521B6834}">
+                            <Component Id="cmpqJdvND1xgGAGrdqo_LRN7DI4ikA" Guid="{64E4FE12-F4AB-4D23-9AFC-97162DF969C6}">
                                 <File Id="filQrZCQwx2rQR7r2MO9tugNwM24i0" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win\lib\net11.0\System.ServiceProcess.ServiceController.dll" />
                             </Component>
                         </Directory>
                         <Directory Id="dirxKgjB7iJvIxbF1U5YY6y6haMDqM" Name="net9.0">
-                            <Component Id="cmpfF6rwtSwVCwRUHPlvAlcIxTvPPw" Guid="{A6A8E34C-C0D3-46BE-B86B-B9D67569ADA4}">
+                            <Component Id="cmpfF6rwtSwVCwRUHPlvAlcIxTvPPw" Guid="{10E92C4B-357B-4476-9B36-379F05DA37CE}">
                                 <File Id="filkgJ9GSPB.0KlCqMSYT0Nl4K3DkM" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win\lib\net9.0\System.IO.Ports.dll" />
                             </Component>
-                            <Component Id="cmpxNSyWr4W8yJjfXkDhEhcgwXZ1_o" Guid="{8129F5EC-C23E-4778-90E0-64E52CC12B6E}">
+                            <Component Id="cmpxNSyWr4W8yJjfXkDhEhcgwXZ1_o" Guid="{30A532C9-6B3E-40CE-9EB4-A9EAE4368735}">
                                 <File Id="fil4gO3xW1c2xKRn1WuL1MXb8OHExE" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win\lib\net9.0\System.Management.dll" />
                             </Component>
                         </Directory>
@@ -905,151 +905,151 @@
                 </Directory>
                 <Directory Id="dirB5keA_AP1F6fSP53UmF061wZEYU" Name="win-arm64">
                     <Directory Id="dir6pcC8nQylhp86sqRbyFUqllQce8" Name="native">
-                        <Component Id="cmpznXxDM0PZji0j.zOrEwAtj79DOA" Guid="{E8269B16-C9AB-42A4-A490-C2945BF1E948}">
+                        <Component Id="cmpznXxDM0PZji0j.zOrEwAtj79DOA" Guid="{0CC4623C-4D57-49D3-80A6-F1AD9C434ECA}">
                             <File Id="fil_cGNiZLfABvFRms347HojXmexV8" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-arm64\native\libSkiaSharp.dll" />
                         </Component>
-                        <Component Id="cmpHv747nt5dCPV2XDsIUn1UgZurlk" Guid="{1C1EC1DD-D151-442F-A53A-D2EF877FCF68}">
+                        <Component Id="cmpHv747nt5dCPV2XDsIUn1UgZurlk" Guid="{66306EE3-E715-4015-B952-810205133A11}">
                             <File Id="filr3jZ7iRVaUqxz1W8e3y7RSqMvpE" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-arm64\native\libSkiaSharp.pdb" />
                         </Component>
-                        <Component Id="cmpFo5XV8YroL_HGBJ7Pj1NCwxzoe8" Guid="{9E13BE92-CFC3-489B-8958-412309CF3C6B}">
+                        <Component Id="cmpFo5XV8YroL_HGBJ7Pj1NCwxzoe8" Guid="{0329CE4F-5276-4529-91E6-FC2E42967E8E}">
                             <File Id="filT6iG9asdiMO__.dHvYKsLr2gmHE" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dir0T2y4LJRjwSqPBrXnAAF4emW08k" Name="win-x64">
                     <Directory Id="dir81_a3cG5Dg.sCTOPta_gm7Qq7GM" Name="native">
-                        <Component Id="cmpg9oR1U3B_2wWMFx0O7I.OQfbjcg" Guid="{A2DB9F36-4155-4EF2-B1D3-45AAE8C04530}">
+                        <Component Id="cmpg9oR1U3B_2wWMFx0O7I.OQfbjcg" Guid="{9C60DEA7-BDAA-4E15-BCB7-137995FA9F92}">
                             <File Id="fil8I0H55IN1JhbKKz_WbkHge6p5rI" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\libSkiaSharp.dll" />
                         </Component>
-                        <Component Id="cmpsuM6P1suFCR_5wc3z.23OV0HAa0" Guid="{129E406A-94BB-45FD-B733-28D290B46F6A}">
+                        <Component Id="cmpsuM6P1suFCR_5wc3z.23OV0HAa0" Guid="{58355633-114D-4FE3-AFF6-72199C530CA6}">
                             <File Id="filOK_WIrjWAofsrMh0HP2Y1nC45tg" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\libSkiaSharp.pdb" />
                         </Component>
-                        <Component Id="cmp5NO6EvYVpEU.IONhbvBPB7_Ineo" Guid="{C8EFB5BB-B200-4026-B8ED-36D3F40EC7B0}">
+                        <Component Id="cmp5NO6EvYVpEU.IONhbvBPB7_Ineo" Guid="{AF8CA9D5-9CA2-4B85-B0A3-1B8D8C7D023C}">
                             <File Id="filAGcPlZuH3AGlvbmwNt4q9jeTXPU" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll" />
                         </Component>
-                        <Component Id="cmptQ3OSxT080Q68g7cNccI8T.0vSQ" Guid="{9F5BB2AC-D2B3-4493-8A19-B78F78E7DAE7}">
+                        <Component Id="cmptQ3OSxT080Q68g7cNccI8T.0vSQ" Guid="{00A4CACF-4E96-4281-BBA3-181CB8BF40DC}">
                             <File Id="fil1BTYj6AFT2QVVbx_HZBk8zFNbYk" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\OpenCvSharpExtern.dll" />
                         </Component>
-                        <Component Id="cmpkEH45iP0ccGbpSCc984TGljtv9Y" Guid="{542FAA3F-C43F-4EA5-8EF1-1E68847170DC}">
+                        <Component Id="cmpkEH45iP0ccGbpSCc984TGljtv9Y" Guid="{9A1E30F1-866F-4859-8459-21CF92598761}">
                             <File Id="filgGbJBvQzjPqqIsTQ3iUfWDhiXPU" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\opencv_videoio_ffmpeg4100_64.dll" />
                         </Component>
-                        <Component Id="cmpHscUdR15gKyL90LP6_j_rR1JwXw" Guid="{AB66825A-5CF6-434B-9285-877C26B3D268}">
+                        <Component Id="cmpHscUdR15gKyL90LP6_j_rR1JwXw" Guid="{295AF5DA-44E6-4F86-AC11-C619A96BF27A}">
                             <File Id="filYNoWCtVTm4pABshr0xUx3U1qZls" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\sx32w.dll" />
                         </Component>
                     </Directory>
                 </Directory>
                 <Directory Id="dirAGRnEqCtbrYY88dTCSkNZEtoVCQ" Name="win-x86">
                     <Directory Id="dirhgTz683e09TgKIrc_M5gDeiMP.Y" Name="native">
-                        <Component Id="cmpQGh0Co5uokpNM8L4UxTV7M2to.s" Guid="{BD32D5A7-44F1-48F3-93EC-937C0D69BB9C}">
+                        <Component Id="cmpQGh0Co5uokpNM8L4UxTV7M2to.s" Guid="{6D68C411-D52D-454E-B309-2050CC046031}">
                             <File Id="filG9Rnhy8XFvt7jFIcWxcK7fG2VUA" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\libSkiaSharp.dll" />
                         </Component>
-                        <Component Id="cmpzCWEW.AsGOpyAFPS8FS86IgVQsE" Guid="{65BA764E-CF57-44D2-9A9E-2844DDADE278}">
+                        <Component Id="cmpzCWEW.AsGOpyAFPS8FS86IgVQsE" Guid="{34DF209C-C14B-44AF-9D75-3429177A3CD4}">
                             <File Id="fillmbZohE2RvvhfzkHVIaZdteLFIM" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\libSkiaSharp.pdb" />
                         </Component>
-                        <Component Id="cmpvScRGE1ILHrCbhvXYj7bYq.n9Bo" Guid="{7A3A1100-BD91-4319-977B-5A51C81EDE45}">
+                        <Component Id="cmpvScRGE1ILHrCbhvXYj7bYq.n9Bo" Guid="{6485E661-12C4-44EE-ADF4-3AE6EE83B415}">
                             <File Id="filnRF951e.T40riCeXjSjId0Dbvw0" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll" />
                         </Component>
-                        <Component Id="cmp7.AkvPbTPj2s9Ouu7KijRutYzQY" Guid="{8ABA78C0-D9CE-4036-9C3F-67600056927C}">
+                        <Component Id="cmp7.AkvPbTPj2s9Ouu7KijRutYzQY" Guid="{A417586F-84AF-4468-8F0A-74177EB1B11C}">
                             <File Id="filKOzy8SmfFfyodfz2siZSBZUaSAQ" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\OpenCvSharpExtern.dll" />
                         </Component>
-                        <Component Id="cmpiouVAERRO5IwzAE6NGL2DFcXngs" Guid="{003EF963-13A7-4165-B642-6CDCC0B49758}">
+                        <Component Id="cmpiouVAERRO5IwzAE6NGL2DFcXngs" Guid="{A207ECEF-52B6-45B5-BFFF-419718224678}">
                             <File Id="filWq5uMEPpKJsrQNYeA2YUkKMRpng" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\opencv_videoio_ffmpeg4100.dll" />
                         </Component>
-                        <Component Id="cmpQzxEWWMwD5ydktpOO8dgGGYe9cc" Guid="{6F41A436-3B61-4337-B48D-A739C08F7430}">
+                        <Component Id="cmpQzxEWWMwD5ydktpOO8dgGGYe9cc" Guid="{583E256A-B3DC-4369-B907-D3CB09724365}">
                             <File Id="filYifk_4dswfCqyTLIZjsmfpOHAH4" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\sx32w.dll" />
                         </Component>
                     </Directory>
                 </Directory>
             </Directory>
             <Directory Id="dirpvERL_aJQjw4J1uVGYTSOVdKstk" Name="Scripts">
-                <Component Id="cmpwB4bMgG6p8h0SJsFT3a7ZMptnMM" Guid="{17BAB5FA-D037-4195-AC80-304861DD6509}">
+                <Component Id="cmpwB4bMgG6p8h0SJsFT3a7ZMptnMM" Guid="{4D13001F-1CB8-4793-8335-06312207F353}">
                     <File Id="filYxNIcw6Q2V_xQT241QSx_s_IcDI" KeyPath="yes" Source="$(var.LvFilesSource)\Scripts\RenewSqlServerCertificate.ps1" />
                 </Component>
             </Directory>
             <Directory Id="dirW5XwT.kOOck2aj9QjkdtnZA8tm8" Name="tr">
-                <Component Id="cmpDOio40XluwZCf0OWV7ScrItXdb4" Guid="{5F131BDE-242D-46DD-8AC9-CC24CD45DCEF}">
+                <Component Id="cmpDOio40XluwZCf0OWV7ScrItXdb4" Guid="{BCBC55C3-AE46-4902-96CC-B6BF0C78811A}">
                     <File Id="fileyda_O1Sy0Vtb3BjtD6LlSp4uoA" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpW0JBeJwUVVfCCfi1X54oXXBuPlc" Guid="{5659CA64-C0E6-487A-9C3E-ACEA215034F1}">
+                <Component Id="cmpW0JBeJwUVVfCCfi1X54oXXBuPlc" Guid="{583962DC-750A-416E-91D2-FCD45577B826}">
                     <File Id="filNuDqYMu3Q364pc_awx6boDeoKjE" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpM_djk231fhmfTTUtXi2vqipcbwE" Guid="{35656B36-3EC9-4AE3-BDFA-E66F70A34FA5}">
+                <Component Id="cmpM_djk231fhmfTTUtXi2vqipcbwE" Guid="{640CBBDE-2684-4E54-927F-5C313C919330}">
                     <File Id="fil7O.DT2stkja33serpF0beRR5YTc" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpDiL8w6wEbpvPLz6I_UGS9ukQOFo" Guid="{009FEBF4-89BE-4FB0-8B21-4447CC17A994}">
+                <Component Id="cmpDiL8w6wEbpvPLz6I_UGS9ukQOFo" Guid="{61EEAEB9-7F9E-4168-9289-16660D7276DF}">
                     <File Id="fil4sYNIbda2xNCsSFwjbl42UUyhC4" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpbRL997Rtjlc9XYjCOSTDfZoSN4Q" Guid="{2B71688C-1207-4FAB-B258-DABD861E10AD}">
+                <Component Id="cmpbRL997Rtjlc9XYjCOSTDfZoSN4Q" Guid="{92E71868-A171-462F-8330-2A358518626A}">
                     <File Id="filtl7jYwudBb6MJEcOQPnlqiEKR_A" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpVEGAS.iQhL28HOMwoc8ax6O0dAc" Guid="{E7DCA5DA-D8DB-48C3-89C8-4FB429207B55}">
+                <Component Id="cmpVEGAS.iQhL28HOMwoc8ax6O0dAc" Guid="{04CF547C-D648-4562-942B-E7ADD0091805}">
                     <File Id="filvoOUz7Yz3tfJGWaBjuHuapTh_2E" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpWkU9Neht42fj4Ijd6anpTjU3vIA" Guid="{2019AF81-4149-4837-B9F5-F33B43A1C2D2}">
+                <Component Id="cmpWkU9Neht42fj4Ijd6anpTjU3vIA" Guid="{29CB79D8-E6AC-43BF-9AA9-F71CC4152761}">
                     <File Id="filt1dQhac5zB15Uor2JqY6rmFJFB0" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmprpc2qqBXYLw.DSsRxvXb78Zwn70" Guid="{4B2B20B3-E234-44A5-8615-7ADDA1236A01}">
+                <Component Id="cmprpc2qqBXYLw.DSsRxvXb78Zwn70" Guid="{4B43AE6D-3D3F-4B37-BAAF-ABE0C23EA004}">
                     <File Id="filjICtaUAM4gCGWc7bFy1cgd43aOM" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmp6vxXLvDTICoE8iZBvBaF_maqTjM" Guid="{16F57C7D-DF84-41D9-8490-FBA5084FADF3}">
+                <Component Id="cmp6vxXLvDTICoE8iZBvBaF_maqTjM" Guid="{6CF59654-BC6D-4CEC-B175-31DAFA53A013}">
                     <File Id="filPGujSkHfqhkfjulnW4RyjOxtmcs" KeyPath="yes" Source="$(var.LvFilesSource)\tr\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dirOVyyMtCRZzKwg3wWsw1hr8QoVlQ" Name="zh-Hans">
-                <Component Id="cmpRyvy7mRON7o39ON_aMTW8QKrbJ0" Guid="{8238857B-D649-48F8-99D4-CC78D1732FBA}">
+                <Component Id="cmpRyvy7mRON7o39ON_aMTW8QKrbJ0" Guid="{FBCF8396-7E98-40B1-A480-5D8CF1988664}">
                     <File Id="fil1uUO3iSjmapH0cukra8HZJMpsoM" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmp_.X8MT5MpKMJVLuF7PmWdiCwljg" Guid="{4E26DD44-0AE2-4C02-9DD7-925F74252F54}">
+                <Component Id="cmp_.X8MT5MpKMJVLuF7PmWdiCwljg" Guid="{82A2BF38-B413-4E3A-9BED-8E4BD7A856A5}">
                     <File Id="filaKXsyd2njpChJeUfC3p97L6rafs" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmptSsgEKWVp9UmIbKejz9yCT4TSl8" Guid="{2668A0CD-9091-4325-8D81-EDE79AAAA6BE}">
+                <Component Id="cmptSsgEKWVp9UmIbKejz9yCT4TSl8" Guid="{24CE5478-FE51-4E3F-A3C6-BD04C1B2FD59}">
                     <File Id="filTVT7hv1Bxsan5Nk9xu5U_0UMQ68" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpCF2a5yvSyWI97jj0S0P4E4l59tM" Guid="{8226A150-645B-4A94-9E74-7CA8752F7B2D}">
+                <Component Id="cmpCF2a5yvSyWI97jj0S0P4E4l59tM" Guid="{3F611D11-1413-41F9-B58B-3BE7264E69B4}">
                     <File Id="filGd6bADJ25Kb9JysmTdIkXOCwRrQ" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpcSBRlc0GGTHrVkFgMnbAb2F8cH0" Guid="{7410B825-DE77-4F58-B632-51F9685BA844}">
+                <Component Id="cmpcSBRlc0GGTHrVkFgMnbAb2F8cH0" Guid="{CDD9101C-3F38-4CD0-9164-DA777B3D8C66}">
                     <File Id="filn9.jm6HBb5QbGwWH8e8FsNZ.xpw" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmppf3JijD8WRrfSsQSeaCqLoBgtaw" Guid="{435CF7E2-FCBA-42E8-994F-EF5B843E79E2}">
+                <Component Id="cmppf3JijD8WRrfSsQSeaCqLoBgtaw" Guid="{969C9F4B-77DF-4371-8BBD-B55072C788E3}">
                     <File Id="fil0NcHxb04qa9K2Uvt2FdPTbAB3Is" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpwDiHZ2dZmVYv2O.OTos4lg1D1Go" Guid="{CEE85349-43A8-48FA-B5D1-8158CD492376}">
+                <Component Id="cmpwDiHZ2dZmVYv2O.OTos4lg1D1Go" Guid="{CA1419A5-8E3C-41A5-A833-DA85B486B9D8}">
                     <File Id="filzTUdh8Vbd0Kjl5TJvwhH_WdgoLg" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpv53MNx4N_ViFTRsT9WYPBtUWIno" Guid="{FF958E96-07FA-436D-82A2-7B5D2BC2F308}">
+                <Component Id="cmpv53MNx4N_ViFTRsT9WYPBtUWIno" Guid="{DDA33E24-FE22-4450-B130-729AC09D1D63}">
                     <File Id="filWvUwucxgfLYHW42rpLXdBe52mlc" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpeG_XKzQa9XztXNY9cyNTCIpXrX4" Guid="{C9758A34-E55F-4937-BB5A-C26931891088}">
+                <Component Id="cmpeG_XKzQa9XztXNY9cyNTCIpXrX4" Guid="{456E82E0-33CF-4AA1-B04E-D4549438C04E}">
                     <File Id="filMlTFSQVN0GWf1eoyv4xULGfdLqc" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hans\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>
             <Directory Id="dir5m.VwjtU1lHDKKTc26kSpycT1W8" Name="zh-Hant">
-                <Component Id="cmpAhqr3XvbIDCgh9q_cCldqN3DBOk" Guid="{C7C66398-C99B-4FDC-ADEE-E8FFD23F9593}">
+                <Component Id="cmpAhqr3XvbIDCgh9q_cCldqN3DBOk" Guid="{BB43FC3A-F876-466B-B12A-5CB62F34F6F8}">
                     <File Id="fil_7RptJn_2nExws44I3ffy_7og5Y" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll" />
                 </Component>
-                <Component Id="cmpAsojkNugJMIGQxe99CJlizAIZes" Guid="{3F2E1961-6FF1-45E0-99B6-CA58C2B99170}">
+                <Component Id="cmpAsojkNugJMIGQxe99CJlizAIZes" Guid="{26CC5900-C977-4751-814D-BC053E9D829C}">
                     <File Id="fils9bSKTtGfPmuDIhhjAkhgK8JCK0" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.Data.SqlClient.resources.dll" />
                 </Component>
-                <Component Id="cmpAJcmGlVSDFtq34O0tQpJhyng2gQ" Guid="{E5BDA24C-E320-41FA-84E1-07F174C32CB9}">
+                <Component Id="cmpAJcmGlVSDFtq34O0tQpJhyng2gQ" Guid="{69CD0E8C-0023-4328-8E67-F353D242D04C}">
                     <File Id="filYaR0fyau.2m1UnI0SwR7ro8E.1s" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.Testing.Extensions.MSBuild.resources.dll" />
                 </Component>
-                <Component Id="cmpENgF_udFsQcdJMBw2RjOReTtZCA" Guid="{50D71DB4-9532-4FE4-8AAE-4C120780C388}">
+                <Component Id="cmpENgF_udFsQcdJMBw2RjOReTtZCA" Guid="{DD275A67-571A-4AC1-9BE5-784730665BD6}">
                     <File Id="filOepXgn9r7I3lTAxANP37ja7rDwg" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.Testing.Extensions.Telemetry.resources.dll" />
                 </Component>
-                <Component Id="cmpZTmXGllJd6cFv2Utsr6bi1JjwFw" Guid="{157BE088-5E4B-4C3C-9E9B-2B7B9E10CC6C}">
+                <Component Id="cmpZTmXGllJd6cFv2Utsr6bi1JjwFw" Guid="{F26E88A3-C97A-429B-A561-2094E099DBA4}">
                     <File Id="filM2j6nv1xmcRu2N.dYPdg5.xvpaQ" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.Testing.Extensions.VSTestBridge.resources.dll" />
                 </Component>
-                <Component Id="cmpKRb5Wy3ZpNHocI.t4s10CHeeFAg" Guid="{FCA158CC-2158-47E6-9517-2B1304A22909}">
+                <Component Id="cmpKRb5Wy3ZpNHocI.t4s10CHeeFAg" Guid="{6D610D46-E738-428D-9CE2-8EDDBA0ED2E9}">
                     <File Id="fil3KsgE64nWIpbVuQIUZKCH1te5_w" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.Testing.Platform.resources.dll" />
                 </Component>
-                <Component Id="cmpOnYKlYpZq7U.7EKjws9VvwreVZ8" Guid="{5EF6DE00-7DFD-4A62-96AB-308A3D7F6E2A}">
+                <Component Id="cmpOnYKlYpZq7U.7EKjws9VvwreVZ8" Guid="{A7934675-08A0-4290-B46F-2399EE23614E}">
                     <File Id="fil_xVkYs0lr1TM.ZsFt_QJFy.vLag" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.TestPlatform.AdapterUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmpaDl8HEhd5jkM7oR9tm1.e9B7n0U" Guid="{EA860317-5973-4EAA-AAC9-AC844BC6FE90}">
+                <Component Id="cmpaDl8HEhd5jkM7oR9tm1.e9B7n0U" Guid="{06B1E7D1-1049-41CC-A3E6-7A75C8AFEB09}">
                     <File Id="filwEawokYsbVhoTPhWavGjC4RK7aI" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.TestPlatform.CoreUtilities.resources.dll" />
                 </Component>
-                <Component Id="cmp4wJUgLYaT4GY.PXdwLWm3OR1AnY" Guid="{E7C31A75-7BE0-42E1-A01A-CDB50DB51092}">
+                <Component Id="cmp4wJUgLYaT4GY.PXdwLWm3OR1AnY" Guid="{4C64237C-6FD2-4994-8792-84C82C9E0771}">
                     <File Id="filNA7E5pVUepBrxZiRspRkx1arBQo" KeyPath="yes" Source="$(var.LvFilesSource)\zh-Hant\Microsoft.VisualStudio.TestPlatform.ObjectModel.resources.dll" />
                 </Component>
             </Directory>

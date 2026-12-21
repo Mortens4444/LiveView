@@ -44,6 +44,9 @@ namespace LiveView.Recording
         /// <summary>Images saved since the recorder started.</summary>
         public int SavedImages { get; set; }
 
+        /// <summary>Videos saved since the recorder started.</summary>
+        public int SavedVideos { get; set; }
+
         /// <summary>Where its images are saved (only for a recorded camera).</summary>
         public string Folder { get; set; }
     }

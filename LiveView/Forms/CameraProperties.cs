@@ -137,7 +137,7 @@ namespace LiveView.Forms
             var receiving = cameraStatus.Receiving ? Lng.Elem("it receives the images of the camera") : Lng.Elem("it does not receive images from the camera now");
             lblRecorderStatus.ForeColor = cameraStatus.Recorded && !cameraStatus.Receiving ? System.Drawing.Color.DarkRed : System.Drawing.Color.DarkGreen;
             lblRecorderStatus.Text = cameraStatus.Recorded
-                ? $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem("records this camera")}, {receiving}. {Lng.Elem("The images are saved to")} {cameraStatus.Folder}, {Lng.Elem("images saved since its start")}: {cameraStatus.SavedImages}."
+                ? $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem("records this camera")}, {receiving}. {Lng.Elem("The images are saved to")} {cameraStatus.Folder}, {Lng.Elem("saved since its start")}: {cameraStatus.SavedImages} {Lng.Elem("images")}, {cameraStatus.SavedVideos} {Lng.Elem("videos")}."
                 : $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem("does not record this camera, it only serves its stream to the camera windows")} ({Lng.Elem("viewers")}: {cameraStatus.Viewers}).";
         }
 

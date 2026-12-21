@@ -42,7 +42,10 @@ namespace LiveView.Recorder.Tests
             Assert.That(settings.Port, Is.EqualTo(4446));
             Assert.That(settings.MotionRecording.Folder, Is.EqualTo(@"J:\AI\Video"));
             Assert.That(settings.MotionRecording.ImagesPerSecond, Is.EqualTo(4));
-            Assert.That(settings.MotionRecording.RetentionDays, Is.EqualTo(3), "the missing values keep their defaults");
+            Assert.That(settings.MotionRecording.RetentionDays, Is.EqualTo(7), "the missing values keep their defaults");
+            Assert.That(settings.MotionRecording.SaveVideo, Is.True, "a video is made by default");
+            Assert.That(settings.MotionRecording.SaveImages, Is.False, "only the video by default");
+            Assert.That(settings.MotionRecording.VideoSecondsBeforeMotion, Is.EqualTo(1));
             Assert.That(settings.Cameras.Select(camera => camera.Name), Is.EqualTo(new[] { "Kamera", "Garage" }));
             Assert.That(settings.Cameras[0].Record, Is.True, "a camera is recorded unless it says otherwise");
             Assert.That(settings.Cameras[0].Password, Is.EqualTo("secret"));

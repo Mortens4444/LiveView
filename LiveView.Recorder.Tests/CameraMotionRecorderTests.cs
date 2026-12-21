@@ -30,13 +30,16 @@ namespace LiveView.Recorder.Tests
                 ImagesPerSecond = 2,
                 ImagesBeforeMotion = 2,
                 ImagesAfterMotion = 1,
-                MinimumChangedPercent = 1.5
+                MinimumChangedPercent = 1.5,
+                SaveImages = true,
+                SaveVideo = false
             });
         }
 
         [TearDown]
         public void TearDown()
         {
+            recorder.Dispose();
             if (Directory.Exists(folder))
             {
                 Directory.Delete(folder, true);
@@ -154,6 +157,71 @@ namespace LiveView.Recorder.Tests
             Assert.That(new MotionRecordingOptions().GetCameraFolder(new RecorderCamera { Id = 1, Name = "Kamera", Folder = cameraFolder }), Is.Empty, "no folder at all: not recorded");
         }
 
+        [Test]
+        public void TheVideoHoldsEveryImageFromBeforeTheMotionToAfterIt()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesBeforeMotion = 2, ImagesAfterMotion = 1, SaveVideo = true, SaveImages = true, VideoSecondsBeforeMotion = 1 });
+
+            // An image every 0.25 s, every second one is compared. Motion at 2.0 s; the video starts 1 s before it (VideoSecondsBeforeMotion)
+            // and ends with the image after it (2.5 s).
+            FeedFrames(0, 0, 0, 0, 40, 0, 0);
+
+            var videos = SavedFiles("*.avi");
+            Assert.That(videos, Is.EqualTo(new[] { "10-00-01.000.avi" }));
+            Assert.That(ReadVideoFrameCount(videos[0]), Is.EqualTo(7), "1.0 ... 2.5 s");
+            Assert.That(recorder.SavedVideos, Is.EqualTo(1));
+            Assert.That(SavedImages(), Is.EqualTo(new[] { "10-00-01.000.jpg", "10-00-01.500.jpg", "10-00-02.000.jpg", "10-00-02.500.jpg" }));
+        }
+
+        [Test]
+        public void TheVideoStartsTheSetTimeBeforeTheMotion()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesBeforeMotion = 10, ImagesAfterMotion = 1, VideoSecondsBeforeMotion = 0.5 });
+
+            FeedFrames(0, 0, 0, 0, 40, 0, 0);
+
+            var videos = SavedFiles("*.avi");
+            Assert.That(videos, Is.EqualTo(new[] { "10-00-01.500.avi" }), "0.5 s before the motion at 2.0 s, whatever ImagesBeforeMotion is");
+            Assert.That(ReadVideoFrameCount(videos[0]), Is.EqualTo(5), "1.5 ... 2.5 s");
+            Assert.That(SavedImages(), Is.Empty, "only the video by default");
+        }
+
+        [Test]
+        public void OnlyAVideoIsSavedWhenTheImagesAreNotWanted()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesBeforeMotion = 2, ImagesAfterMotion = 1, SaveVideo = true, SaveImages = false });
+
+            FeedFrames(0, 0, 0, 0, 40, 0, 0);
+
+            Assert.That(SavedFiles("*.avi"), Has.Count.EqualTo(1));
+            Assert.That(SavedImages(), Is.Empty);
+        }
+
+        [Test]
+        public void ALongMotionIsSavedInSeveralVideos()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesBeforeMotion = 0, ImagesAfterMotion = 1, SaveVideo = true, SaveImages = false, MaxVideoMinutes = 1 });
+
+            // 100 s of motion.
+            FeedFrames(Enumerable.Repeat(40.0, 200).Concat(new[] { 0.0, 0.0 }).ToArray());
+
+            var videos = SavedFiles("*.avi");
+            Assert.That(videos, Has.Count.EqualTo(2));
+            Assert.That(videos.Sum(ReadVideoFrameCount), Is.EqualTo(401), "every image (0 ... 100 s) is in one of them");
+        }
+
+        [Test]
+        public void AVideoInProgressIsFinishedWhenTheStreamIsLost()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesBeforeMotion = 0, ImagesAfterMotion = 10, SaveVideo = true });
+
+            FeedFrames(40, 40);
+            recorder.StreamLost();
+
+            Assert.That(SavedFiles("*.avi"), Has.Count.EqualTo(1));
+            Assert.That(SavedFiles("*.part"), Is.Empty);
+        }
+
         private CameraMotionRecorder CreateRecorder(MotionRecordingOptions options)
         {
             return new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera" }, options, motionMeter, NullLogger.Instance, () => now) { WarmUp = TimeSpan.Zero };
@@ -169,10 +237,37 @@ namespace LiveView.Recorder.Tests
             }
         }
 
+        /// <summary>Every value is a compared image (0.5 s apart), with an image between them that is not compared.</summary>
+        private void FeedFrames(params double[] changedPercents)
+        {
+            foreach (var changedPercent in changedPercents)
+            {
+                motionMeter.Values.Enqueue(changedPercent);
+                recorder.ProcessFrame(new byte[] { 0xFF, 0xD8, (byte)changedPercent, 0xFF, 0xD9 });
+                now = now.AddSeconds(0.25);
+                recorder.ProcessFrame(new byte[] { 0xFF, 0xD8, 1, 0xFF, 0xD9 });
+                now = now.AddSeconds(0.25);
+            }
+        }
+
+        private List<string> SavedFiles(string pattern)
+        {
+            var dayFolder = Path.Combine(folder, "Kamera", "2026-12-13");
+            return Directory.Exists(dayFolder) ? Directory.GetFiles(dayFolder, pattern).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).ToList() : new List<string>();
+        }
+
+        /// <summary>The total frames of the main AVI header.</summary>
+        private int ReadVideoFrameCount(string fileName)
+        {
+            var data = File.ReadAllBytes(Path.Combine(folder, "Kamera", "2026-12-13", fileName));
+            var avih = System.Text.Encoding.ASCII.GetString(data).IndexOf("avih", StringComparison.Ordinal);
+            return (int)BitConverter.ToUInt32(data, avih + 8 + 16);
+        }
+
         private IEnumerable<string> SavedImages()
         {
             var dayFolder = Path.Combine(folder, "Kamera", "2026-12-13");
-            return Directory.Exists(dayFolder) ? Directory.GetFiles(dayFolder).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).ToList() : new List<string>();
+            return Directory.Exists(dayFolder) ? Directory.GetFiles(dayFolder, "*.jpg").Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).ToList() : new List<string>();
         }
 
         private sealed class FakeMotionMeter : IMotionMeter

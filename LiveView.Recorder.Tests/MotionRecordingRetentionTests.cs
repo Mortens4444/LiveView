@@ -58,6 +58,20 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        public void ExpiredVideosAndUnfinishedVideosAreDeletedToo()
+        {
+            CreateImage("Kamera", "2026-12-01", "10-00-00.000.avi");
+            CreateImage("Kamera", "2026-12-01", "11-00-00.000.avi.part");
+            CreateImage("Kamera", "2026-12-13", "10-00-00.000.avi");
+
+            var deleted = MotionRecordingRetention.DeleteExpired(Path.Combine(folder, "Kamera"), 3, new DateTime(2026, 12, 13));
+
+            Assert.That(deleted, Is.EqualTo(2));
+            Assert.That(Directory.Exists(Path.Combine(folder, "Kamera", "2026-12-01")), Is.False);
+            Assert.That(File.Exists(Path.Combine(folder, "Kamera", "2026-12-13", "10-00-00.000.avi")), Is.True);
+        }
+
+        [Test]
         public void MissingFolderIsNotAnError()
         {
             Assert.That(MotionRecordingRetention.DeleteExpired(folder, 3, DateTime.Now), Is.Zero);

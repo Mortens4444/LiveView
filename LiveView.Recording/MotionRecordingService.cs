@@ -15,7 +15,7 @@ namespace LiveView.Recording
     /// <item>records the motion of the cameras with <see cref="RecorderCamera.Record"/>, continuously;</item>
     /// <item>serves the stream of every camera to the camera windows through the <see cref="CameraStreamServer"/>:
     /// a recorded camera from its recording, another one from a connection opened while it has viewers (and <see cref="ViewerLinger"/> after the last);</item>
-    /// <item>deletes the images older than the retention every hour.</item>
+    /// <item>deletes the images and videos older than the retention every hour.</item>
     /// </list>
     /// <see cref="Apply"/> takes changed settings: only the cameras that changed are restarted (all recorded ones when the common settings changed).
     /// </summary>
@@ -25,6 +25,9 @@ namespace LiveView.Recording
 
         /// <summary>A camera that is not recorded stays connected this long after its last viewer left (a window reopened at once finds it running).</summary>
         public static readonly TimeSpan ViewerLinger = TimeSpan.FromSeconds(30);
+
+        /// <summary>At the stop of the service the streams get this long to finish their videos.</summary>
+        private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
 
         /// <summary>A stream is "receiving" in the status when its last image is not older than this.</summary>
         private static readonly TimeSpan ReceivingWindow = TimeSpan.FromSeconds(15);
@@ -192,6 +195,7 @@ namespace LiveView.Recording
                         Viewers = streamServer?.GetViewerCount(camera.Id) ?? 0,
                         Motion = recorder?.Motion ?? false,
                         SavedImages = recorder?.SavedImages ?? 0,
+                        SavedVideos = recorder?.SavedVideos ?? 0,
                         Folder = recorder?.CameraFolder ?? (camera.Record ? options.GetCameraFolder(camera) : null)
                     };
                 }).ToList();
@@ -206,7 +210,7 @@ namespace LiveView.Recording
             }
         }
 
-        /// <summary>Stops the recording; the tasks end at their next await.</summary>
+        /// <summary>Stops the recording, and waits a little for the streams to finish their videos.</summary>
         public void Dispose()
         {
             if (streamServer != null)
@@ -214,13 +218,24 @@ namespace LiveView.Recording
                 streamServer.ViewersChanged -= StreamServer_ViewersChanged;
             }
 
+            List<Task> tasks;
             lock (sync)
             {
                 cancellationTokenSource.Cancel();
+                tasks = running.Values.Select(item => item.Task).ToList();
                 foreach (var cameraId in running.Keys.ToList())
                 {
                     StopStream(cameraId);
                 }
+            }
+
+            try
+            {
+                _ = Task.WaitAll(tasks.ToArray(), StopTimeout);
+            }
+            catch (AggregateException)
+            {
+                // A stream that failed has nothing to finish.
             }
         }
 
@@ -230,9 +245,19 @@ namespace LiveView.Recording
             var streamCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationTokenSource.Token);
             var recorder = record ? new CameraMotionRecorder(camera, options, motionMeterFactory(options), logger) : null;
             var reader = new CameraStreamReader(camera, logger, streamServer, recorder);
-            running[camera.Id] = new RunningStream(reader, streamCancellation);
             var cancellationToken = streamCancellation.Token;
-            _ = Task.Run(() => reader.RunAsync(cancellationToken), cancellationToken);
+            var task = Task.Run(async () =>
+            {
+                try
+                {
+                    await reader.RunAsync(cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    recorder?.Dispose();
+                }
+            });
+            running[camera.Id] = new RunningStream(reader, streamCancellation, task);
         }
 
         /// <summary>Called under the lock.</summary>
@@ -313,12 +338,12 @@ namespace LiveView.Recording
                         var deleted = MotionRecordingRetention.DeleteExpired(folder, retentionDays, DateTime.Now);
                         if (deleted > 0)
                         {
-                            logger.LogInformation($"Motion recording: {deleted} images older than {retentionDays} days deleted from {folder}.");
+                            logger.LogInformation($"Motion recording: {deleted} images and videos older than {retentionDays} days deleted from {folder}.");
                         }
                     }
                     catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                     {
-                        logger.LogWarning($"Motion recording: the expired images cannot be deleted from {folder}: {ex.Message}");
+                        logger.LogWarning($"Motion recording: the expired images and videos cannot be deleted from {folder}: {ex.Message}");
                     }
                 }
 
@@ -338,13 +363,17 @@ namespace LiveView.Recording
             private readonly CancellationTokenSource cancellation;
             private CancellationTokenSource pendingStop;
 
-            public RunningStream(CameraStreamReader reader, CancellationTokenSource cancellation)
+            public RunningStream(CameraStreamReader reader, CancellationTokenSource cancellation, Task task)
             {
                 Reader = reader;
                 this.cancellation = cancellation;
+                Task = task;
             }
 
             public CameraStreamReader Reader { get; }
+
+            /// <summary>Reads the stream; ends after <see cref="Stop"/> (the video of the recorder is finished by then).</summary>
+            public Task Task { get; }
 
             public CancellationToken NewPendingStop()
             {

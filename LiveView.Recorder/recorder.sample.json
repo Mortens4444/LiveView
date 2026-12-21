@@ -11,19 +11,28 @@
   "MotionRecording": {
     // The images of a camera without its own Folder go to Folder\camera name\yyyy-MM-dd\HH-mm-ss.fff.jpg.
     "Folder": "D:\\Video",
-    // Days whose images are kept (today included).
-    "RetentionDays": 3,
+    // Days whose images and videos are kept (today included).
+    "RetentionDays": 7,
     // How many images are compared (and saved during motion) per second.
     "ImagesPerSecond": 2,
-    // How many images before and after the motion are saved too.
+    // How many images before the motion are saved too (SaveImages).
     "ImagesBeforeMotion": 10,
+    // How many compared images after the last motion still belong to it (images and video: ImagesAfterMotion / ImagesPerSecond seconds).
     "ImagesAfterMotion": 20,
     // The image has motion when more than this percent of its pixels changed.
     "MinimumChangedPercent": 1.5,
     // A pixel changed when its brightness (0-255) differs more than this (sensor noise is below it).
     "NoiseThreshold": 25,
     // A change of the whole picture's brightness (exposure, a light switched on) is not motion.
-    "CompensateBrightness": true
+    "CompensateBrightness": true,
+    // The compared images of a motion are saved as JPEG files too.
+    "SaveImages": false,
+    // Every image of a motion is saved as a video (HH-mm-ss.fff.avi, Motion JPEG: Windows Media Player, VLC...).
+    "SaveVideo": true,
+    // The video starts this many seconds before the motion was detected.
+    "VideoSecondsBeforeMotion": 1,
+    // A longer motion is saved in several videos of this length.
+    "MaxVideoMinutes": 10
   },
   "Cameras": [
     {

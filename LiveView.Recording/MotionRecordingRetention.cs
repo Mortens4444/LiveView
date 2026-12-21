@@ -6,14 +6,16 @@ using System.Linq;
 namespace LiveView.Recording
 {
     /// <summary>
-    /// Deletes the expired images of the motion recording: the yyyy-MM-dd day folders of a camera folder whose day is older than the retention.
-    /// Only the .jpg files are deleted (then the folder, when it became empty), so nothing else put into the folder is lost.
+    /// Deletes the expired images and videos of the motion recording: the yyyy-MM-dd day folders of a camera folder whose day is older than the retention.
+    /// Only the .jpg and .avi files (and unfinished videos) are deleted, then the folder when it became empty, so nothing else put into the folder is lost.
     /// </summary>
     public static class MotionRecordingRetention
     {
         public const string DayFolderFormat = "yyyy-MM-dd";
 
-        /// <summary>Returns the number of deleted images. <paramref name="cameraFolder"/> holds the day folders of one camera.</summary>
+        private static readonly string[] Patterns = { "*.jpg", "*.avi", "*.avi" + MjpegAviWriter.PartialExtension };
+
+        /// <summary>Returns the number of deleted files. <paramref name="cameraFolder"/> holds the day folders of one camera.</summary>
         public static int DeleteExpired(string cameraFolder, int retentionDays, DateTime now)
         {
             if (String.IsNullOrWhiteSpace(cameraFolder) || !Directory.Exists(cameraFolder))
@@ -32,9 +34,9 @@ namespace LiveView.Recording
                     continue;
                 }
 
-                foreach (var image in Directory.GetFiles(dayFolder, "*.jpg"))
+                foreach (var file in Patterns.SelectMany(pattern => Directory.GetFiles(dayFolder, pattern)).Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    File.Delete(image);
+                    File.Delete(file);
                     deleted++;
                 }
 
