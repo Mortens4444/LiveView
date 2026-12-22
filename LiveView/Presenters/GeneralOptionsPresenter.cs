@@ -1,6 +1,7 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using LiveView.Core.Services.Net;
 using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
@@ -138,6 +139,7 @@ namespace LiveView.Presenters
             view.CbKBD300ACOMPort.SelectedItem = generalOptionsRepository.Get(Setting.KBD300ACOMPort, String.Empty);
             view.CbWatchdogPort.SelectedItem = generalOptionsRepository.Get(Setting.WatchdogPort, String.Empty);
             view.TbRecorderUrl.Text = generalOptionsRepository.Get(Setting.RecorderUrl, String.Empty);
+            view.TbCameraStreamPassword.Text = CameraStreamPassword.Get();
             var inMemoryStorage = Database.Services.DatabaseInitializer.IsInMemoryStorage;
             var databaseRepository = new Mtf.Database.BaseRepository(Database.Services.DatabaseInitializer.ConnectionString);
             var usage = inMemoryStorage ? -1 : databaseRepository.GetDatabaseUsagePercentageWithLimit();
@@ -289,7 +291,18 @@ namespace LiveView.Presenters
                 return;
             }
 
+            var cameraStreamPassword = view.TbCameraStreamPassword.Text.Trim();
+            if (cameraStreamPassword.Length < CameraStreamPassword.MinLength)
+            {
+                ShowError($"The password of the camera streams must be at least {CameraStreamPassword.MinLength} characters long.");
+                return;
+            }
+
             generalOptionsRepository.Set(Setting.RecorderUrl, recorderUrl);
+            if (cameraStreamPassword != CameraStreamPassword.Get())
+            {
+                CameraStreamPassword.Set(cameraStreamPassword);
+            }
             if (view.CbAutoLoadedTemplate.SelectedItem is Template template)
             {
                 generalOptionsRepository.Set(Setting.AutoLoadedTemplate, template.TemplateName);

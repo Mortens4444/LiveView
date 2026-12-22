@@ -21,6 +21,12 @@ namespace Database.Services
         public static bool IsInMemoryStorage { get; private set; }
 
         /// <summary>
+        /// True in a process started by LiveView in in-memory mode: it reads the settings LiveView saved, but its own changes are
+        /// not saved, so a setting made up here (e.g. a password) would not reach the other programs.
+        /// </summary>
+        public static bool IsReadOnlyStorage { get; private set; }
+
+        /// <summary>
         /// Switches to in-memory repositories and loads the built-in data (users, groups, ...) that a new database would contain.
         /// The video servers and cameras (with their permissions and functions), the general and personal options (window positions too)
         /// and the display settings are kept in <see cref="InMemoryStorageFilePath"/>, so they survive a restart.
@@ -33,6 +39,7 @@ namespace Database.Services
         public static void UseInMemoryStorage(bool readOnly = false)
         {
             IsInMemoryStorage = true;
+            IsReadOnlyStorage = readOnly;
             InMemoryPersistence.Enable(InMemoryPersistence.DefaultFilePath, readOnly);
             InMemoryDataSeeder.Seed();
 

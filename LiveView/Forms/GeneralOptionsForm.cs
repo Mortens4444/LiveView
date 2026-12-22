@@ -93,6 +93,7 @@ namespace LiveView.Forms
         {
             InitializeComponent();
             AddRecorderTab();
+            AddCameraStreamTab();
 
             permissionManager.ApplyPermissionsOnControls(this);
 
@@ -130,6 +131,39 @@ namespace LiveView.Forms
             tpRecorder.Controls.Add(TbRecorderUrl);
             tpRecorder.Controls.Add(lblRecorderUrlInfo);
             tabControl.Controls.Add(tpRecorder);
+        }
+
+        public TextBox TbCameraStreamPassword { get; private set; }
+
+        /// <summary>
+        /// The password the agents ask for before they send the picture of their cameras (see CameraStreamPassword).
+        /// </summary>
+        private void AddCameraStreamTab()
+        {
+            var tpCameraStreams = new TabPage { Name = "tpCameraStreams", Text = "Camera streams", UseVisualStyleBackColor = true, Padding = new Padding(3) };
+            var lblCameraStreamPassword = new Label { Name = "lblCameraStreamPassword", Text = "Password of the camera streams of the agents", AutoSize = true, Location = new System.Drawing.Point(6, 15) };
+            TbCameraStreamPassword = new TextBox
+            {
+                Name = "tbCameraStreamPassword",
+                Location = new System.Drawing.Point(9, 36),
+                Size = new System.Drawing.Size(tabControl.ClientSize.Width - 30, 23),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            var lblCameraStreamPasswordInfo = new Label
+            {
+                Name = "lblCameraStreamPasswordInfo",
+                Text = "An agent sends the picture of its cameras only to a program that knows this password. LiveView and the Windows agents read it from the database, " +
+                    "so they need no setup. Type it into the LiveView agent app on a phone, and into LiveView.Agent.CameraStreamPassword in the configuration of an agent " +
+                    "that cannot reach the database. It was made at random; if you change it (at least 8 characters), restart the agents and the phone apps.",
+                AutoSize = false,
+                Location = new System.Drawing.Point(6, 68),
+                Size = new System.Drawing.Size(tabControl.ClientSize.Width - 24, 80),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            tpCameraStreams.Controls.Add(lblCameraStreamPassword);
+            tpCameraStreams.Controls.Add(TbCameraStreamPassword);
+            tpCameraStreams.Controls.Add(lblCameraStreamPasswordInfo);
+            tabControl.Controls.Add(tpCameraStreams);
         }
 
         [RequirePermission(DatabaseServerManagementPermissions.Update)]

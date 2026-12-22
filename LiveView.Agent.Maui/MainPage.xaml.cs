@@ -57,12 +57,50 @@ namespace LiveView.Agent.Maui
             }
         }
 
+        /// <summary>
+        /// The key of the camera stream password in the secure storage of the phone (Android Keystore).
+        /// </summary>
+        private const string PasswordStorageKey = "CameraStreamPassword";
+
         public MainPage()
         {
             InitializeComponent();
             BindingContext = this;
             cameraView.Loaded += (s, e) => LoadCameras();
             DeviceDisplay.KeepScreenOn = true;
+            _ = LoadPasswordAsync();
+        }
+
+        /// <summary>
+        /// The password is long and typed on a phone: it is kept after the first successful start.
+        /// </summary>
+        private async Task LoadPasswordAsync()
+        {
+            try
+            {
+                var password = await SecureStorage.Default.GetAsync(PasswordStorageKey);
+                if (!String.IsNullOrEmpty(password) && String.IsNullOrEmpty(passwordEntry.Text))
+                {
+                    passwordEntry.Text = password;
+                }
+            }
+            catch (Exception ex)
+            {
+                // E.g. the keystore was reset: the password has to be typed in again.
+                Console.WriteLine($"The camera stream password cannot be read from the secure storage: {ex.Message}");
+            }
+        }
+
+        private static async Task SavePasswordAsync(string password)
+        {
+            try
+            {
+                await SecureStorage.Default.SetAsync(PasswordStorageKey, password);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"The camera stream password cannot be saved in the secure storage: {ex.Message}");
+            }
         }
 
         protected override void OnAppearing()
@@ -179,6 +217,8 @@ namespace LiveView.Agent.Maui
                 await StopAsync();
                 throw;
             }
+
+            await SavePasswordAsync(settings.Password);
         }
 
         private async Task StopAsync()
@@ -198,10 +238,12 @@ namespace LiveView.Agent.Maui
 
         private void StartStreaming(StartSettings settings)
         {
+            // LiveView gets the picture only with the camera stream password of its General options.
             var server = new ImageCaptureServer(new CameraViewImageSource(cameraView), settings.CameraName)
             {
                 BufferSize = settings.BufferSize,
-                FPS = settings.Fps
+                FPS = settings.Fps,
+                Password = settings.Password
             };
             imageCaptureServer = server;
 
@@ -279,6 +321,13 @@ namespace LiveView.Agent.Maui
                 return false;
             }
 
+            var password = passwordEntry.Text?.Trim() ?? String.Empty;
+            if (password.Length == 0)
+            {
+                error = "The camera stream password is needed: LiveView shows it in General options, on the Camera streams tab.";
+                return false;
+            }
+
             var name = cameraNameEntry.Text?.Trim() ?? String.Empty;
             if (name.Length == 0 || name.IndexOfAny(ForbiddenCameraNameCharacters) >= 0)
             {
@@ -295,7 +344,7 @@ namespace LiveView.Agent.Maui
             var bufferSize = ReadClampedNumber(bufferSizeEntry, MinBufferSize, MaxBufferSize, DefaultBufferSize);
             var fps = ReadClampedNumber(fpsEntry, MinFps, MaxFps, DefaultFps);
 
-            settings = new StartSettings(serverAddress[..separatorIndex], serverPort, name, SelectedCamera, bufferSize, fps);
+            settings = new StartSettings(serverAddress[..separatorIndex], serverPort, password, name, SelectedCamera, bufferSize, fps);
             error = String.Empty;
             return true;
         }
@@ -312,6 +361,6 @@ namespace LiveView.Agent.Maui
             return value;
         }
 
-        private sealed record StartSettings(string ServerHost, ushort ServerPort, string CameraName, CameraInfo Camera, int BufferSize, int Fps);
+        private sealed record StartSettings(string ServerHost, ushort ServerPort, string Password, string CameraName, CameraInfo Camera, int BufferSize, int Fps);
     }
 }

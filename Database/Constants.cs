@@ -14,6 +14,9 @@
         public const string LiveViewServerListenerPort = "LiveView.Server.ListenerPort";
         public const string LiveViewAgentImageCaptureServerFps= "LiveView.Agent.ImageCaptureServer.FPS";
         public const string LiveViewAgentHideConsoleWindow = "LiveView.Agent.HideConsoleWindow";
+
+        /// <summary>The camera stream password for an agent that cannot read it from the database of LiveView; empty: from the database.</summary>
+        public const string LiveViewAgentCameraStreamPassword = "LiveView.Agent.CameraStreamPassword";
         public const string ShowDebugInfo = "ShowDebugInfo";
 
         /// <summary>The log is written to a file per day too (always in in-memory mode, where the log repository is lost at exit).</summary>

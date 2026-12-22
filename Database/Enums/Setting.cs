@@ -66,5 +66,7 @@
         CameraOpenedAfterLogin,
         /// <summary>The connection URL of the recorder service on another computer (https://liveview:key@host:port/?sha256=hash); empty: the recorder of this computer.</summary>
         RecorderUrl,
+        /// <summary>The password of the camera image streams of the agents (see LiveView.Core CameraStreamPassword); made at random when first needed.</summary>
+        CameraStreamPassword,
     }
 }

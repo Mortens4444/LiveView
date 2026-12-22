@@ -2,6 +2,7 @@ using Database.Interfaces;
 using Database.Models;
 using LiveView.Core.Dto;
 using LiveView.Core.Services;
+using LiveView.Core.Services.Net;
 using LiveView.Forms;
 using LiveView.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +56,7 @@ namespace LiveView
                 ExceptionHandler.SetLogger(exceptionLogger);
 
                 StartupDataInitializer.Initialize(serviceProvider);
+                EnsureCameraStreamPassword(exceptionLogger);
 
                 var mainForm = serviceProvider.GetRequiredService<MainForm>();
                 if (DatabaseInitializer.IsInMemoryStorage)
@@ -65,6 +67,23 @@ namespace LiveView
                 }
 
                 Application.Run(mainForm);
+            }
+        }
+
+        /// <summary>
+        /// Makes the camera stream password now if there is none yet, before any camera window is started: in in-memory mode
+        /// the windows started by LiveView only read the saved settings, they cannot make one that the others would know.
+        /// </summary>
+        private static void EnsureCameraStreamPassword(ILogger logger)
+        {
+            try
+            {
+                _ = CameraStreamPassword.Get();
+            }
+            catch (Exception ex)
+            {
+                // The camera windows of the agents will report it; LiveView itself can run on.
+                logger.LogError(ex, "The camera stream password cannot be read or made.");
             }
         }
 

@@ -89,7 +89,10 @@ namespace LiveView.Agent
                             await client.SendAsync($"{NetworkCommand.RegisterDisplay}|{hostInfo}|{display.Serialize()}", true).ConfigureAwait(false);
                         }
 
-                        await client.SendAsync($"{NetworkCommand.VideoCaptureSourcesResponse}|{string.Join(";", cameraServers.Select(kvp => $"{kvp.Key}={kvp.Value}"))}", true).ConfigureAwait(false);
+                        // name=ip:port, as the MAUI agent sends it. Not the server's ToString(): for a server listening on every
+                        // interface that lists all local addresses joined by '|', which cuts the message where LiveView splits it.
+                        var agentAddress = ((IPEndPoint)client.Socket.LocalEndPoint).Address;
+                        await client.SendAsync($"{NetworkCommand.VideoCaptureSourcesResponse}|{string.Join(";", cameraServers.Select(kvp => $"{kvp.Key}={agentAddress}:{kvp.Value.ListenerPortOfServer}"))}", true).ConfigureAwait(false);
 
                         Console.WriteLine($"Connected to server {serverIp}:{serverPort}.");
                         Console.WriteLine(PressCtrlCToExit);

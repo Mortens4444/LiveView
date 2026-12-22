@@ -534,7 +534,7 @@ namespace LiveView.Presenters
                         videoCaptureClient = null;
                         Thread.Sleep(100);
                     }
-                    videoCaptureClient = new MyVideoCaptureClient(videoSource.Agent.ServerIp, videoSource.Agent.AgentPort);
+                    videoCaptureClient = new MyVideoCaptureClient(videoSource.Agent.ServerIp, videoSource.Agent.AgentPort, CameraStreamPassword.Get());
                     videoCaptureClient.Start();
                     videoCaptureClient.FrameArrived += VideoCaptureClient_FrameArrived;
                     var matrixRegion = comboBox.Tag as MatrixRegion;

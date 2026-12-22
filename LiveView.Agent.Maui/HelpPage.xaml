@@ -36,17 +36,19 @@
             <Label Style="{StaticResource Body}"
                    Text="1. Server address: the IP address of the LiveView computer and its port, for example 192.168.0.10:4444." />
             <Label Style="{StaticResource Body}"
-                   Text="2. Socket buffer size: leave it at 409600 unless you have a reason to change it." />
+                   Text="2. Camera stream password: in LiveView open General options, and copy the password from the Camera streams tab (for example K7QM-2RXW-9HCT-PB4E). The phone sends its picture only to a program that knows it. The app remembers it after the first start; if it is changed in LiveView, type the new one here." />
             <Label Style="{StaticResource Body}"
-                   Text="3. Frames per second: 1 to 30 (10 by default). Fewer frames use less battery and network." />
+                   Text="3. Socket buffer size: leave it at 409600 unless you have a reason to change it." />
             <Label Style="{StaticResource Body}"
-                   Text="4. Camera name: the name LiveView shows for this phone. It cannot contain the characters | ; =" />
+                   Text="4. Frames per second: 1 to 30 (10 by default). Fewer frames use less battery and network." />
             <Label Style="{StaticResource Body}"
-                   Text="5. Select the front or the back camera." />
+                   Text="5. Camera name: the name LiveView shows for this phone. It cannot contain the characters | ; =" />
             <Label Style="{StaticResource Body}"
-                   Text="6. Tap Start, and allow camera access when Android asks for it." />
+                   Text="6. Select the front or the back camera." />
             <Label Style="{StaticResource Body}"
-                   Text="7. Check the two status lines under the button. &quot;Server: listening on port …&quot; means the phone is sending its picture. &quot;LiveView: Connected to … from …&quot; means LiveView has registered the phone (the address after &quot;from&quot; is the IP address of the phone)." />
+                   Text="7. Tap Start, and allow camera access when Android asks for it." />
+            <Label Style="{StaticResource Body}"
+                   Text="8. Check the two status lines under the button. &quot;Server: listening on port …&quot; means the phone is sending its picture. &quot;LiveView: Connected to … from …&quot; means LiveView has registered the phone (the address after &quot;from&quot; is the IP address of the phone)." />
 
             <Label Style="{StaticResource Heading}" Text="In LiveView" />
             <Label Style="{StaticResource Body}"
@@ -66,7 +68,7 @@
             <Label Style="{StaticResource Body}"
                    Text="• &quot;LiveView: Connection failed&quot;: check the server address and the port, that LiveView is running, and the firewall of the LiveView computer." />
             <Label Style="{StaticResource Body}"
-                   Text="• The phone is in the list, but its picture does not appear: LiveView cannot reach the phone. Check for client isolation on the Wi-Fi and for a VPN on the phone. The phone uses a new port at every start; LiveView learns it when the phone connects." />
+                   Text="• The phone is in the list, but its picture does not appear: check the camera stream password first (it must be the same as in the General options of LiveView). Otherwise LiveView cannot reach the phone: check for client isolation on the Wi-Fi and for a VPN on the phone. The phone uses a new port at every start; LiveView learns it when the phone connects." />
             <Label Style="{StaticResource Body}"
                    Text="• The phone is not in the list: it appears only while the phone is connected, so check the &quot;LiveView:&quot; status line first." />
 

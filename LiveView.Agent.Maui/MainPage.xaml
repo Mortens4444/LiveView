@@ -9,21 +9,22 @@
     </ContentPage.ToolbarItems>
 
     <ScrollView>
-        <Grid RowDefinitions="Auto, Auto, Auto, Auto, *, Auto, Auto, Auto">
+        <Grid RowDefinitions="Auto, Auto, Auto, Auto, Auto, *, Auto, Auto, Auto">
 
             <Entry x:Name="serverEntry" Text="192.168.0.1:4444" Placeholder="LiveView server address (IP:port)" />
-            <Entry Grid.Row="1" x:Name="bufferSizeEntry" Text="409600" Keyboard="Numeric" Placeholder="Socket buffer size (bytes)" />
-            <Entry Grid.Row="2" x:Name="fpsEntry" Text="10" Keyboard="Numeric" Placeholder="Frames per second" />
+            <Entry Grid.Row="1" x:Name="passwordEntry" IsPassword="True" Placeholder="Camera stream password (LiveView: General options)" />
+            <Entry Grid.Row="2" x:Name="bufferSizeEntry" Text="409600" Keyboard="Numeric" Placeholder="Socket buffer size (bytes)" />
+            <Entry Grid.Row="3" x:Name="fpsEntry" Text="10" Keyboard="Numeric" Placeholder="Frames per second" />
 
-            <Grid Grid.Row="3" ColumnDefinitions="*, Auto">
+            <Grid Grid.Row="4" ColumnDefinitions="*, Auto">
                 <Entry x:Name="cameraNameEntry" Text="Camera" Placeholder="Camera name" Grid.Column="0" />
                 <Picker Title="Select Camera" ItemsSource="{Binding AvailableCameras}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedCamera, Mode=TwoWay}" Grid.Column="1" />
             </Grid>
 
-            <camera:CameraView Grid.Row="4" x:Name="cameraView" WidthRequest="300" HeightRequest="400" />
-            <Button Grid.Row="5" x:Name="startStopButton" Text="Start" Clicked="StartStopButton_Clicked" />
-            <Label Grid.Row="6" x:Name="serverLabel" Text="Server: Not started" FontSize="14" />
-            <Label Grid.Row="7" x:Name="connectionLabel" Text="LiveView: Not connected" FontSize="14" />
+            <camera:CameraView Grid.Row="5" x:Name="cameraView" WidthRequest="300" HeightRequest="400" />
+            <Button Grid.Row="6" x:Name="startStopButton" Text="Start" Clicked="StartStopButton_Clicked" />
+            <Label Grid.Row="7" x:Name="serverLabel" Text="Server: Not started" FontSize="14" />
+            <Label Grid.Row="8" x:Name="connectionLabel" Text="LiveView: Not connected" FontSize="14" />
 
         </Grid>
     </ScrollView>

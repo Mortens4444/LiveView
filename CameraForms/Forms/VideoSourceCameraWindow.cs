@@ -349,7 +349,20 @@ namespace CameraForms.Forms
                 // The token is cancelled only when the window closes: a reconnect after a lost connection runs this loop again.
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var client = new MyVideoCaptureClient(agent.ServerIp, videoSource.Port);
+                    string password;
+                    try
+                    {
+                        // Read again at every attempt: it may have been changed in the General options meanwhile.
+                        password = CameraStreamPassword.Get();
+                    }
+                    catch (Exception ex)
+                    {
+                        DebugErrorBox.Show(ex);
+                        WaitBeforeRetry();
+                        continue;
+                    }
+
+                    var client = new MyVideoCaptureClient(agent.ServerIp, videoSource.Port, password);
                     client.FrameUnchanged += VideoCaptureClient_FrameUnchanged;
                     client.FrameArrived += VideoCaptureClient_FrameArrived;
                     try

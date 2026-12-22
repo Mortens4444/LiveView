@@ -1,5 +1,4 @@
-﻿using Mtf.MessageBoxes;
-using Mtf.Network;
+﻿using Mtf.Network;
 using System;
 
 namespace LiveView.Core.Services.Net
@@ -10,8 +9,13 @@ namespace LiveView.Core.Services.Net
 
         public event EventHandler FrameUnchanged;
 
-        public MyVideoCaptureClient(string serverIp, int serverPort) : base(serverIp, serverPort)
+        /// <param name="password">
+        /// The camera stream password (<see cref="CameraStreamPassword.Get"/>): the agents send the picture only to a client
+        /// that knows it. Read it where a failure can be handled: reading may fail.
+        /// </param>
+        public MyVideoCaptureClient(string serverIp, int serverPort, string password) : base(serverIp, serverPort)
         {
+            Password = password;
         }
 
         protected override void OnFrameArrived(byte[] fullImageData)
@@ -24,13 +28,15 @@ namespace LiveView.Core.Services.Net
                     return;
                 }
 
-                previousFrame = (byte[])fullImageData.Clone();
+                // Every frame is a new array of its own (Mtf.Network 3.0.0), so keeping the reference is enough.
+                previousFrame = fullImageData;
 
                 base.OnFrameArrived(fullImageData);
             }
             catch (Exception ex)
             {
-                DebugErrorBox.Show(ex);
+                // Only a FrameUnchanged handler can throw here: base.OnFrameArrived reports its own failures the same way.
+                OnErrorOccurred(ex);
             }
         }
 

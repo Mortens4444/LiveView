@@ -82,5 +82,7 @@ namespace LiveView.Interfaces
         ComboBox CbWatchdogPort { get; }
 
         TextBox TbRecorderUrl { get; }
+
+        TextBox TbCameraStreamPassword { get; }
     }
 }
