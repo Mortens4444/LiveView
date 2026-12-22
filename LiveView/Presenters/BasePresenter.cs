@@ -139,6 +139,11 @@ namespace LiveView.Presenters
             return view.ShowInput(Lng.Elem(title), Lng.Elem(message), Lng.Elem(defaultAnswer));
         }
 
+        public string ShowPasswordInput(string title, string message)
+        {
+            return view.ShowPasswordInput(Lng.Elem(title), Lng.Elem(message));
+        }
+
         public void ShowError(string title, string message)
         {
             view.ShowError(Lng.Elem(title), Lng.Elem(message));

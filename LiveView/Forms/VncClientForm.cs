@@ -19,11 +19,11 @@ namespace LiveView.Forms
         private int expectedImageSize;
         private byte[] rawImageData;
 
-        public VncClientForm(string ipOrHostname, ushort port)
+        public VncClientForm(string ipOrHostname, ushort port, string password)
         {
             InitializeComponent();
             DoubleBuffered = true;
-            vncClient = new VncClient(ipOrHostname, port);
+            vncClient = new VncClient(ipOrHostname, port, password);
             vncClient.ErrorOccurred += VncClient_ErrorOccurred;
             vncClient.FrameArrived += VncClient_FrameArrived;
             vncClient.Start();

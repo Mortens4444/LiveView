@@ -785,7 +785,12 @@ namespace LiveView.Presenters
                 {
                     if (UInt16.TryParse(connectionInfoData[1], out var port))
                     {
-                        ShowForm<VncClientForm>(connectionInfoData[0], port);
+                        // The LiveView agent makes a new VNC password at every start and writes it to its console.
+                        var password = ShowPasswordInput("VNC server", "Enter the VNC password shown in the console of the LiveView agent.");
+                        if (!String.IsNullOrEmpty(password))
+                        {
+                            ShowForm<VncClientForm>(connectionInfoData[0], port, password);
+                        }
                     }
                 }
             }

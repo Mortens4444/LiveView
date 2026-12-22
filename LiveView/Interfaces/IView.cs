@@ -42,6 +42,11 @@ namespace LiveView.Interfaces
 
         string ShowInput(string title, string message, string defaultAnswer = "");
 
+        /// <summary>
+        /// Asks for a password without showing it. Returns null when cancelled.
+        /// </summary>
+        string ShowPasswordInput(string title, string message);
+
         void ShowInfo(string title, string message);
 
         void ShowError(string title, string message);

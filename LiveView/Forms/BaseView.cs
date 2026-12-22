@@ -98,6 +98,14 @@ namespace LiveView.Forms
             return InputBox.Show(title, message, defaultAnswer);
         }
 
+        public string ShowPasswordInput(string title, string message)
+        {
+            using (var form = new PasswordInputForm(title, message))
+            {
+                return form.ShowDialog(this) == DialogResult.OK ? form.Password : null;
+            }
+        }
+
         public void ShowInfo(string title, string message)
         {
             InfoBox.Show(title, message);

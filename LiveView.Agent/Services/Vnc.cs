@@ -2,20 +2,35 @@
 using Mtf.Network;
 using Mtf.Network.EventArg;
 using System;
+using System.Security.Cryptography;
 
 namespace LiveView.Agent.Services
 {
     public static class Vnc
     {
+        /// <summary>
+        /// Letters and digits that cannot be mistaken for each other (no 0/O, 1/I/L).
+        /// </summary>
+        private const string PasswordCharacters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        private const int PasswordGroupCount = 4;
+        private const int PasswordGroupLength = 4;
+
+        /// <summary>
+        /// Starts the VNC server with a new random password, which is written to the console only: it is not stored
+        /// anywhere, and the VNC client of LiveView asks for it. Program control (starting programs, killapp) stays off:
+        /// LiveView only sends keyboard and mouse input.
+        /// </summary>
         public static VncServer Start()
         {
             try
             {
                 Console.WriteLine("Starting VNC server...");
-                var vncServer = new VncServer(new ScreenInfoProvider());
+                var password = CreatePassword();
+                var vncServer = new VncServer(new ScreenInfoProvider(), password);
                 vncServer.ErrorOccurred += VncServer_ErrorOccurred;
                 vncServer.Start();
                 Console.WriteLine($"VNC server started at: {vncServer}");
+                Console.WriteLine($"VNC password: {password}");
                 return vncServer;
             }
             catch (Exception ex)
@@ -24,6 +39,19 @@ namespace LiveView.Agent.Services
                 ErrorBox.Show(ex);
                 return null;
             }
+        }
+
+        /// <summary>
+        /// 16 characters out of 31 (about 79 bits) in groups of four, e.g. "K7QM-2RXW-9HCT-PB4E".
+        /// </summary>
+        private static string CreatePassword()
+        {
+            var groups = new string[PasswordGroupCount];
+            for (var i = 0; i < groups.Length; i++)
+            {
+                groups[i] = RandomNumberGenerator.GetString(PasswordCharacters, PasswordGroupLength);
+            }
+            return String.Join("-", groups);
         }
 
         private static void VncServer_ErrorOccurred(object sender, ExceptionEventArgs e)
