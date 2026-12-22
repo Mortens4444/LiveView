@@ -152,9 +152,9 @@ namespace LiveView.Forms
             var lblCameraStreamPasswordInfo = new Label
             {
                 Name = "lblCameraStreamPasswordInfo",
-                Text = "An agent sends the picture of its cameras only to a program that knows this password. LiveView and the Windows agents read it from the database, " +
-                    "so they need no setup. Type it into the LiveView agent app on a phone, and into LiveView.Agent.CameraStreamPassword in the configuration of an agent " +
-                    "that cannot reach the database. It was made at random; if you change it (at least 8 characters), restart the agents and the phone apps.",
+                Text = "An agent shares its cameras only with this password, and only with programs that know it; a Windows agent also sends its VNC password with it, " +
+                    "so LiveView does not ask for that. Set it on every agent: LiveView.Agent.CameraStreamPassword in the configuration of a Windows agent, the password field of the app on a phone. " +
+                    "It was made at random; if you change it (at least 8 characters), change it on the agents too and restart them.",
                 AutoSize = false,
                 Location = new System.Drawing.Point(6, 68),
                 Size = new System.Drawing.Size(tabControl.ClientSize.Width - 24, 80),

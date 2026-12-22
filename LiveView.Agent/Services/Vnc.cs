@@ -16,9 +16,15 @@ namespace LiveView.Agent.Services
         private const int PasswordGroupLength = 4;
 
         /// <summary>
-        /// Starts the VNC server with a new random password, which is written to the console only: it is not stored
-        /// anywhere, and the VNC client of LiveView asks for it. Program control (starting programs, killapp) stays off:
-        /// LiveView only sends keyboard and mouse input.
+        /// The password of the running VNC server; null before <see cref="Start"/> or if it failed.
+        /// </summary>
+        public static string Password { get; private set; }
+
+        /// <summary>
+        /// Starts the VNC server with a new random password. It is not stored anywhere: it is written to the console, and
+        /// the agent sends it to LiveView when it registers, encrypted with the camera stream password (see
+        /// LiveViewConnector), so LiveView does not have to ask for it. Program control (starting programs, killapp) stays
+        /// off: LiveView only sends keyboard and mouse input.
         /// </summary>
         public static VncServer Start()
         {
@@ -31,6 +37,7 @@ namespace LiveView.Agent.Services
                 vncServer.Start();
                 Console.WriteLine($"VNC server started at: {vncServer}");
                 Console.WriteLine($"VNC password: {password}");
+                Password = password;
                 return vncServer;
             }
             catch (Exception ex)

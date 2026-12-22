@@ -26,6 +26,13 @@ namespace LiveView
 
         public readonly static ConcurrentDictionary<string, DateTimeOffset> AgentPingTimes = new ConcurrentDictionary<string, DateTimeOffset>(); // Agent IP address:port, last ping time
 
+        /// <summary>
+        /// The VNC passwords the agents sent when they registered (in memory only), by <see cref="GetVncPasswordKey"/>.
+        /// </summary>
+        public readonly static ConcurrentDictionary<string, string> AgentVncPasswords = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        public static string GetVncPasswordKey(string ipAddress, ushort vncServerPort) => $"{ipAddress?.Trim()}:{vncServerPort}";
+
         public static string Uptime { get; set; }
 
         public static string SystemUptime { get; set; }

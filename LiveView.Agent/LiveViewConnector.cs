@@ -68,7 +68,11 @@ namespace LiveView.Agent
             GC.SuppressFinalize(this);
         }
 
-        public async Task ConnectAsync(string serverIp, ushort serverPort, ushort vncServerPort, CancellationToken cancellationToken = default)
+        /// <param name="protectedVncPassword">
+        /// The VNC password encrypted with the camera stream password (SharedSecretProtector), so that LiveView does not have
+        /// to ask for it; the connection itself is plain text. Empty: LiveView asks for it.
+        /// </param>
+        public async Task ConnectAsync(string serverIp, ushort serverPort, ushort vncServerPort, string protectedVncPassword, CancellationToken cancellationToken = default)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -79,7 +83,7 @@ namespace LiveView.Agent
                     client.DataArrived += ClientDataArrivedEventHandler;
                     client.Connect();
                     var hostInfo = client.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
-                    if (await client.SendAsync($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|{vncServerPort}", true).ConfigureAwait(false))
+                    if (await client.SendAsync($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|{vncServerPort}|{protectedVncPassword}", true).ConfigureAwait(false))
                     {
                         var displays = displayManager.GetAll();
                         foreach (var display in displays)

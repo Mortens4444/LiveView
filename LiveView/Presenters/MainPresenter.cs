@@ -785,8 +785,13 @@ namespace LiveView.Presenters
                 {
                     if (UInt16.TryParse(connectionInfoData[1], out var port))
                     {
-                        // The LiveView agent makes a new VNC password at every start and writes it to its console.
-                        var password = ShowPasswordInput("VNC server", "Enter the VNC password shown in the console of the LiveView agent.");
+                        // The LiveView agent makes a new VNC password at every start. It sends it when it registers, encrypted with
+                        // the camera stream password; only if it did not (no or another camera stream password, an older agent),
+                        // it has to be typed in from the console of the agent.
+                        if (!Globals.AgentVncPasswords.TryGetValue(Globals.GetVncPasswordKey(connectionInfoData[0], port), out var password))
+                        {
+                            password = ShowPasswordInput("VNC server", "Enter the VNC password shown in the console of the LiveView agent.");
+                        }
                         if (!String.IsNullOrEmpty(password))
                         {
                             ShowForm<VncClientForm>(connectionInfoData[0], port, password);

@@ -2,6 +2,7 @@
 using LiveView.Agent.Services;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
+using LiveView.Core.Services.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.Database;
@@ -74,10 +75,16 @@ namespace LiveView.Agent
 
             ConsoleWindow.Hide();
 
+            // The secret shared with LiveView: it protects the camera streams and the VNC password sent to LiveView.
+            var cameraStreamPassword = AgentCameraStreamPassword.Read(logger);
+            var protectedVncPassword = cameraStreamPassword != null && Vnc.Password != null
+                ? SharedSecretProtector.Protect(Vnc.Password, cameraStreamPassword, SharedSecretProtector.VncPasswordPurpose)
+                : String.Empty;
+
             try
             {
                 videoCaptureServer = new VideoCaptureServer(serviceProvider);
-                videoCaptureServer.StartAll(liveViewConnector);
+                videoCaptureServer.StartAll(liveViewConnector, cameraStreamPassword);
             }
             catch (Exception ex)
             {
@@ -89,7 +96,7 @@ namespace LiveView.Agent
             var serverPort = AppConfig.GetUInt16WithThrowOnError(Database.Constants.LiveViewServerListenerPort);
             if (serverPort != default)
             {
-                Task.Run(() => liveViewConnector.ConnectAsync(serverIp, serverPort, vncServer.CommandServer.ListenerPortOfServer, videoCaptureServer.CancellationTokenSource.Token)).Wait();
+                Task.Run(() => liveViewConnector.ConnectAsync(serverIp, serverPort, vncServer.CommandServer.ListenerPortOfServer, protectedVncPassword, videoCaptureServer.CancellationTokenSource.Token)).Wait();
             }
             else
             {

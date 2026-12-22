@@ -1,7 +1,6 @@
 ﻿using Database.Services;
 using LiveView.Core.Extensions;
 using LiveView.Core.Services;
-using LiveView.Core.Services.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.Controls.Video.OpenCvSharp;
@@ -61,49 +60,23 @@ namespace LiveView.Agent.Services
             disposed = true;
         }
 
-        public void StartAll(LiveViewConnector liveViewConnector)
+        /// <param name="password">
+        /// The camera stream password (<see cref="AgentCameraStreamPassword"/>). Null: the cameras are not shared, because a
+        /// stream without a password could be watched by anybody on the network.
+        /// </param>
+        public void StartAll(LiveViewConnector liveViewConnector, string password)
         {
-            Console.WriteLine("Starting video capture servers...");
-            var json = AppConfig.GetString(Database.Constants.StartCameras);
-            var videoCaptureIds = Json.Deserialize<List<string>>(json);
-
-            if (!TryGetPassword(out var password))
+            if (password == null)
             {
                 return;
             }
 
+            Console.WriteLine("Starting video capture servers...");
+            var json = AppConfig.GetString(Database.Constants.StartCameras);
+            var videoCaptureIds = Json.Deserialize<List<string>>(json);
             foreach (var videoCaptureId in videoCaptureIds)
             {
                 Start(videoCaptureId, liveViewConnector, password);
-            }
-        }
-
-        /// <summary>
-        /// The camera stream password: from the configuration if it is set there, otherwise from the database of LiveView
-        /// (see <see cref="CameraStreamPassword"/>). Read once: restart the agent after it is changed. Without it the cameras
-        /// are not shared: a stream without a password could be watched by anybody on the network.
-        /// </summary>
-        private bool TryGetPassword(out string password)
-        {
-            password = AppConfig.GetString(Database.Constants.LiveViewAgentCameraStreamPassword).Trim();
-            if (password.Length > 0)
-            {
-                return true;
-            }
-
-            try
-            {
-                password = CameraStreamPassword.Get();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                var message = $"The cameras are not shared: the camera stream password cannot be read from the database ({ex.Message}). " +
-                    $"Set {Database.Constants.LiveViewAgentCameraStreamPassword} in the configuration of the agent to the password shown in LiveView, " +
-                    "General options, Camera streams tab, and restart the agent.";
-                Console.Error.WriteLine(message);
-                logger.LogError(ex, message);
-                return false;
             }
         }
 

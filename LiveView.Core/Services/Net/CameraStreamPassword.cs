@@ -13,11 +13,11 @@ namespace LiveView.Core.Services.Net
     /// client that knows it (MyVideoCaptureClient). The password itself does not go over the network.
     /// </summary>
     /// <remarks>
-    /// It is the CameraStreamPassword general option, so LiveView, its camera windows and the Windows agents that use the
-    /// same database share it without any setup. LiveView makes it at random when it starts and finds none (in in-memory
-    /// mode it is saved with the other settings, where the camera windows started by LiveView read it). An agent reads it
-    /// when it starts: restart the agents after changing it. An agent that cannot reach the database (and the MAUI agent on
-    /// a phone) gets it typed in: LiveView.Agent.CameraStreamPassword in its configuration, or the password field of the app.
+    /// It is the CameraStreamPassword general option of LiveView and its camera windows. LiveView makes it at random when it
+    /// starts and finds none (in in-memory mode it is saved with the other settings, where the camera windows started by
+    /// LiveView read it). The agents do not use the database: it is typed into their configuration
+    /// (LiveView.Agent.CameraStreamPassword) or into the password field of the phone app, and read when they start. It is
+    /// also the key the Windows agents encrypt their VNC password with for LiveView (SharedSecretProtector).
     /// </remarks>
     public static class CameraStreamPassword
     {
