@@ -4,12 +4,16 @@
             xmlns:camera="clr-namespace:Camera.MAUI;assembly=Camera.MAUI"
             x:Class="LiveView.Agent.Maui.MainPage">
 
-    <ScrollView>
-        <Grid RowDefinitions="Auto, Auto, Auto, Auto, *, Auto, Auto">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Help" Clicked="HelpToolbarItem_Clicked" />
+    </ContentPage.ToolbarItems>
 
-            <Entry x:Name="serverEntry" Text="192.168.0.1:4444" Placeholder="Enter server address" />
-            <Entry Grid.Row="1" Text="{Binding BufferSize, Mode=TwoWay}" Keyboard="Numeric" Completed="OnNumberCompleted" Placeholder="Buffer size" />
-            <Entry Grid.Row="2" x:Name="preferredIpAddressEntry" Text="192.168.0." Placeholder="Preferred IP address for traffic (outgoing interface IP)" />
+    <ScrollView>
+        <Grid RowDefinitions="Auto, Auto, Auto, Auto, *, Auto, Auto, Auto">
+
+            <Entry x:Name="serverEntry" Text="192.168.0.1:4444" Placeholder="LiveView server address (IP:port)" />
+            <Entry Grid.Row="1" x:Name="bufferSizeEntry" Text="409600" Keyboard="Numeric" Placeholder="Socket buffer size (bytes)" />
+            <Entry Grid.Row="2" x:Name="fpsEntry" Text="10" Keyboard="Numeric" Placeholder="Frames per second" />
 
             <Grid Grid.Row="3" ColumnDefinitions="*, Auto">
                 <Entry x:Name="cameraNameEntry" Text="Camera" Placeholder="Camera name" Grid.Column="0" />
@@ -17,8 +21,9 @@
             </Grid>
 
             <camera:CameraView Grid.Row="4" x:Name="cameraView" WidthRequest="300" HeightRequest="400" />
-            <Button Grid.Row="5" x:Name="startStopButton" Text="Start" Clicked="StartCamera_Clicked" />
-            <Label Grid.Row="6" x:Name="serverLabel" Text="Server: Not started" FontSize="14" TextColor="Black"/>
+            <Button Grid.Row="5" x:Name="startStopButton" Text="Start" Clicked="StartStopButton_Clicked" />
+            <Label Grid.Row="6" x:Name="serverLabel" Text="Server: Not started" FontSize="14" />
+            <Label Grid.Row="7" x:Name="connectionLabel" Text="LiveView: Not connected" FontSize="14" />
 
         </Grid>
     </ScrollView>

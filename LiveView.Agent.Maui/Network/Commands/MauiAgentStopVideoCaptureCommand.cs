@@ -2,18 +2,23 @@
 
 namespace LiveView.Agent.Maui.Network.Commands
 {
+    /// <summary>
+    /// Stops one video capture, like the Windows agent does: the connection to LiveView stays.
+    /// </summary>
     public class MauiAgentStopVideoCaptureCommand : IAsyncCommand
     {
-        private readonly CancellationTokenSource cancellationTokenSource;
+        private readonly Func<string, Task> stopVideoCapture;
+        private readonly string videoCaptureId;
 
-        public MauiAgentStopVideoCaptureCommand(CancellationTokenSource cancellationTokenSource)
+        public MauiAgentStopVideoCaptureCommand(Func<string, Task> stopVideoCapture, string videoCaptureId)
         {
-            this.cancellationTokenSource = cancellationTokenSource;
+            this.stopVideoCapture = stopVideoCapture;
+            this.videoCaptureId = videoCaptureId;
         }
 
         public Task ExecuteAsync()
         {
-            return cancellationTokenSource.CancelAsync();
+            return stopVideoCapture(videoCaptureId);
         }
     }
 }

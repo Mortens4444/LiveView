@@ -6,7 +6,9 @@ namespace LiveView.Agent.Maui.Network.Commands
     {
         public Task ExecuteAsync()
         {
-            return Application.Current.MainPage.DisplayAlert("Information", "Zoom out", "OK");
+            // Logged only: commands arrive on the receiving thread, and a remote operator must not open dialogs on the phone.
+            Console.WriteLine("Zoom out is not supported by the MAUI agent.");
+            return Task.CompletedTask;
         }
     }
 }

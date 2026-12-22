@@ -1,36 +1,64 @@
 ﻿using Camera.MAUI;
+using LiveView.Agent.Maui.Services;
+using Mtf.Network.Interfaces;
 
 namespace LiveView.Agent.Maui
 {
-    public class CameraViewImageSource : Mtf.Network.Interfaces.IImageSource
+    /// <summary>
+    /// Takes the frames of the camera preview. Where the platform can encode WebP (<see cref="WebPEncoder.IsSupported"/>)
+    /// the frames leave as WebP, otherwise as PNG; the capture server sends them as they are either way.
+    /// </summary>
+    public class CameraViewImageSource : ICompressibleImageSource
     {
         private readonly CameraView cameraView;
+        private bool compress = WebPEncoder.IsSupported;
 
         public CameraViewImageSource(CameraView cameraView)
         {
             this.cameraView = cameraView;
         }
 
-        public Task<byte[]> CaptureAsync(CancellationToken token)
+        /// <summary>
+        /// Can only be switched on where the platform encodes WebP.
+        /// </summary>
+        public bool Compress
         {
-            var snapshot = cameraView.GetSnapShot(Camera.MAUI.ImageFormat.PNG);
-            return ImageSourceToByteArrayAsync(snapshot, token);
+            get => compress;
+            set => compress = value && WebPEncoder.IsSupported;
         }
 
-        private static async Task<byte[]> ImageSourceToByteArrayAsync(ImageSource imageSource, CancellationToken token = default)
+        /// <summary>
+        /// Returns null when there is no frame (the camera does not play), so the capture server reports a failure
+        /// instead of sending an empty frame.
+        /// </summary>
+        public async Task<byte[]?> CaptureAsync(CancellationToken token)
         {
-            if (imageSource is StreamImageSource streamImageSource)
+            if (!compress)
             {
-                var stream = await streamImageSource.Stream(token);
-                if (stream != null)
-                {
-                    using var memoryStream = new MemoryStream();
-                    await stream.CopyToAsync(memoryStream, token);
-                    return memoryStream.ToArray();
-                }
+                return await CaptureSnapshotAsync(Camera.MAUI.ImageFormat.PNG, token).ConfigureAwait(false);
             }
 
-            return Array.Empty<byte>();
+            // JPEG is much cheaper to produce than PNG, and it is only decoded again for the WebP encoder.
+            var jpeg = await CaptureSnapshotAsync(Camera.MAUI.ImageFormat.JPEG, token).ConfigureAwait(false);
+            return jpeg == null ? null : WebPEncoder.Encode(jpeg);
+        }
+
+        private async Task<byte[]?> CaptureSnapshotAsync(Camera.MAUI.ImageFormat imageFormat, CancellationToken token)
+        {
+            if (cameraView.GetSnapShot(imageFormat) is not StreamImageSource streamImageSource)
+            {
+                return null;
+            }
+
+            using var stream = await streamImageSource.Stream(token).ConfigureAwait(false);
+            if (stream == null)
+            {
+                return null;
+            }
+
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream, token).ConfigureAwait(false);
+            return memoryStream.Length == 0 ? null : memoryStream.ToArray();
         }
     }
 }

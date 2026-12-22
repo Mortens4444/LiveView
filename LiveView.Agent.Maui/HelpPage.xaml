@@ -1,0 +1,76 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="LiveView.Agent.Maui.HelpPage"
+             Title="Connecting to LiveView">
+
+    <ContentPage.Resources>
+        <Style x:Key="Heading" TargetType="Label">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="Margin" Value="0,16,0,4" />
+        </Style>
+        <Style x:Key="Body" TargetType="Label">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="0,2" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,0,16,24">
+
+            <Label Style="{StaticResource Body}" Margin="0,16,0,0"
+                   Text="This app turns the phone into a camera of LiveView. The phone connects to LiveView, and LiveView shows its picture among its cameras." />
+
+            <Label Style="{StaticResource Heading}" Text="Before you start" />
+            <Label Style="{StaticResource Body}"
+                   Text="• The phone and the LiveView computer must be on the same network, for example the same Wi-Fi. Guest networks and Wi-Fi with client isolation do not work: LiveView has to reach the phone too." />
+            <Label Style="{StaticResource Body}"
+                   Text="• LiveView must be running. It waits for agents on the port set by LiveView.Server.ListenerPort in its configuration (4444 by default)." />
+            <Label Style="{StaticResource Body}"
+                   Text="• The Windows firewall of the LiveView computer must let this port in." />
+            <Label Style="{StaticResource Body}"
+                   Text="• Switch off any VPN on the phone." />
+
+            <Label Style="{StaticResource Heading}" Text="On the phone" />
+            <Label Style="{StaticResource Body}"
+                   Text="1. Server address: the IP address of the LiveView computer and its port, for example 192.168.0.10:4444." />
+            <Label Style="{StaticResource Body}"
+                   Text="2. Socket buffer size: leave it at 409600 unless you have a reason to change it." />
+            <Label Style="{StaticResource Body}"
+                   Text="3. Frames per second: 1 to 30 (10 by default). Fewer frames use less battery and network." />
+            <Label Style="{StaticResource Body}"
+                   Text="4. Camera name: the name LiveView shows for this phone. It cannot contain the characters | ; =" />
+            <Label Style="{StaticResource Body}"
+                   Text="5. Select the front or the back camera." />
+            <Label Style="{StaticResource Body}"
+                   Text="6. Tap Start, and allow camera access when Android asks for it." />
+            <Label Style="{StaticResource Body}"
+                   Text="7. Check the two status lines under the button. &quot;Server: listening on port …&quot; means the phone is sending its picture. &quot;LiveView: Connected to … from …&quot; means LiveView has registered the phone (the address after &quot;from&quot; is the IP address of the phone)." />
+
+            <Label Style="{StaticResource Heading}" Text="In LiveView" />
+            <Label Style="{StaticResource Body}"
+                   Text="1. Open the Control center (in the menu of the main window)." />
+            <Label Style="{StaticResource Body}"
+                   Text="2. In the &quot;Select a camera to view&quot; list the phone appears as &quot;phone IP address - camera name&quot;. Select it to open its picture." />
+            <Label Style="{StaticResource Body}"
+                   Text="3. While the phone is connected, it can also be put on a grid in Grid management, like the other cameras." />
+
+            <Label Style="{StaticResource Heading}" Text="Keep the app open" />
+            <Label Style="{StaticResource Body}"
+                   Text="Leave the app in the foreground; it keeps the screen on. Android does not let apps in the background use the camera, so when you switch to another app or lock the screen, the phone disconnects from LiveView. It connects again when you come back to the app." />
+            <Label Style="{StaticResource Body}"
+                   Text="If the connection breaks, the phone tries again every 5 seconds." />
+
+            <Label Style="{StaticResource Heading}" Text="If it does not work" />
+            <Label Style="{StaticResource Body}"
+                   Text="• &quot;LiveView: Connection failed&quot;: check the server address and the port, that LiveView is running, and the firewall of the LiveView computer." />
+            <Label Style="{StaticResource Body}"
+                   Text="• The phone is in the list, but its picture does not appear: LiveView cannot reach the phone. Check for client isolation on the Wi-Fi and for a VPN on the phone. The phone uses a new port at every start; LiveView learns it when the phone connects." />
+            <Label Style="{StaticResource Body}"
+                   Text="• The phone is not in the list: it appears only while the phone is connected, so check the &quot;LiveView:&quot; status line first." />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

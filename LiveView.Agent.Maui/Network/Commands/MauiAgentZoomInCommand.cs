@@ -6,7 +6,9 @@ namespace LiveView.Agent.Maui.Network.Commands
     {
         public Task ExecuteAsync()
         {
-            return Application.Current.MainPage.DisplayAlert("Information", "Zoom in", "OK");
+            // Logged only: commands arrive on the receiving thread, and a remote operator must not open dialogs on the phone.
+            Console.WriteLine("Zoom in is not supported by the MAUI agent.");
+            return Task.CompletedTask;
         }
     }
 }

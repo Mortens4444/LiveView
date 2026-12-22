@@ -6,7 +6,9 @@ namespace LiveView.Agent.Maui.Network.Commands
     {
         public Task ExecuteAsync()
         {
-            return Application.Current.MainPage.DisplayAlert("Information", "Move to preset zero", "OK");
+            // Logged only: commands arrive on the receiving thread, and a remote operator must not open dialogs on the phone.
+            Console.WriteLine("Move to preset zero is not supported by the MAUI agent.");
+            return Task.CompletedTask;
         }
     }
 }

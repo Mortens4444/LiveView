@@ -6,10 +6,15 @@ namespace LiveView.Agent.Maui.Services
 {
     public static class MauiAgentCommandFactory
     {
-        public static List<IAsyncCommand> Create(LiveViewConnector liveViewConnector, CancellationTokenSource cancellationTokenSource, string messages)
+        /// <summary>
+        /// The same separators the LiveView server splits its messages with.
+        /// </summary>
+        private static readonly char[] LineSeparators = { '\r', '\n' };
+
+        public static List<IAsyncCommand> Create(LiveViewConnector liveViewConnector, Func<string, Task> stopVideoCapture, string messages)
         {
             var result = new List<IAsyncCommand>();
-            var allMessages = messages.Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
+            var allMessages = messages.Split(LineSeparators, StringSplitOptions.RemoveEmptyEntries);
             foreach (var message in allMessages)
             {
                 var messageParts = message.Split('|');
@@ -36,7 +41,7 @@ namespace LiveView.Agent.Maui.Services
                 }
                 else if (message.StartsWith($"{NetworkCommand.StopVideoCapture}|", StringComparison.InvariantCulture))
                 {
-                    result.Add(new MauiAgentStopVideoCaptureCommand(cancellationTokenSource));
+                    result.Add(new MauiAgentStopVideoCaptureCommand(stopVideoCapture, messageParts[1]));
                 }
                 else if (message.StartsWith($"{NetworkCommand.PanToEast}|", StringComparison.InvariantCulture))
                 {

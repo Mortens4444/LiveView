@@ -1,23 +1,47 @@
 ﻿using Camera.MAUI;
 using Mtf.Network;
 using System.Collections.ObjectModel;
-using System.Net.Sockets;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Net;
 
 namespace LiveView.Agent.Maui
 {
     public partial class MainPage : ContentPage
     {
-        private bool playing;
-        private CancellationTokenSource? cancellationTokenSource;
-        private Server? server;
+        private const int DefaultBufferSize = 409600;
+        private const int MinBufferSize = 4096;
+        private const int MaxBufferSize = 16 * 1024 * 1024;
+        private const int DefaultFps = 10;
+        private const int MinFps = 1;
+        private const int MaxFps = 30;
 
-        public int BufferSize { get; set; } = 409600;
+        /// <summary>
+        /// LiveView splits its messages at these characters.
+        /// </summary>
+        private static readonly char[] ForbiddenCameraNameCharacters = { '|', ';', '=', '\r', '\n' };
+
+        /// <summary>
+        /// Start and stop (from the button or from the app lifecycle) run one at a time.
+        /// </summary>
+        private readonly SemaphoreSlim operationLock = new(1, 1);
+
+        private bool playing;
+        private bool restartWhenResumed;
+        private ImageCaptureServer? imageCaptureServer;
+        private LiveViewConnector? liveViewConnector;
+        private string? cameraName;
+        private Window? window;
+
+        /// <summary>
+        /// Read by the connector on a background thread; 0 while the capture server does not run.
+        /// </summary>
+        private volatile int cameraCaptureServerPort;
 
         public ObservableCollection<CameraInfo> AvailableCameras { get; } = new();
 
-
         private CameraInfo? selectedCamera;
-        
+
         public CameraInfo? SelectedCamera
         {
             get => selectedCamera;
@@ -41,6 +65,18 @@ namespace LiveView.Agent.Maui
             DeviceDisplay.KeepScreenOn = true;
         }
 
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+            if (window == null && Window != null)
+            {
+                window = Window;
+                window.Stopped += Window_Stopped;
+                window.Resumed += Window_Resumed;
+                window.Destroying += Window_Destroying;
+            }
+        }
+
         private void LoadCameras()
         {
             AvailableCameras.Clear();
@@ -52,110 +88,230 @@ namespace LiveView.Agent.Maui
             SelectedCamera = AvailableCameras.FirstOrDefault();
         }
 
-        private void OnNumberCompleted(object sender, EventArgs e)
+        private async void StartStopButton_Clicked(object? sender, EventArgs e)
         {
-            const int min = 4096;
-            const int max = Int32.MaxValue;
-
-            if (sender is Entry entry)
-            {
-                if (UInt32.TryParse(entry.Text, out var value))
-                {
-                    if (value < min)
-                    {
-                        value = min;
-                    }
-                    else if (value > max)
-                    {
-                        value = max;
-                    }
-
-                    entry.Text = value.ToString();
-                }
-                else
-                {
-                    entry.Text = min.ToString();
-                }
-            }
+            await RunExclusiveAsync(() => playing ? StopAsync() : StartAsync());
         }
 
-        private async void StartCamera_Clicked(object sender, EventArgs e)
+        private async void HelpToolbarItem_Clicked(object? sender, EventArgs e)
         {
+            await Navigation.PushAsync(new HelpPage());
+        }
+
+        /// <summary>
+        /// Android takes the camera away from an app in the background. Stop cleanly, so that LiveView sees the agent
+        /// leave instead of a stream that silently stops, and start again when the app comes back.
+        /// </summary>
+        private async void Window_Stopped(object? sender, EventArgs e)
+        {
+            await RunExclusiveAsync(async () =>
+            {
+                if (playing)
+                {
+                    restartWhenResumed = true;
+                    await StopAsync();
+                }
+            });
+        }
+
+        private async void Window_Resumed(object? sender, EventArgs e)
+        {
+            await RunExclusiveAsync(async () =>
+            {
+                if (restartWhenResumed && !playing)
+                {
+                    restartWhenResumed = false;
+                    await StartAsync();
+                }
+            });
+        }
+
+        private void Window_Destroying(object? sender, EventArgs e)
+        {
+            restartWhenResumed = false;
+            StopStreaming();
+        }
+
+        private async Task RunExclusiveAsync(Func<Task> operation)
+        {
+            await operationLock.WaitAsync();
+            startStopButton.IsEnabled = false;
             try
             {
-                if (!playing)
-                {
-                    cameraView.Camera = SelectedCamera;
-                    var result = await cameraView.StartCameraAsync(new Size(1280, 720));
-                    if (result == CameraResult.Success)
-                    {
-                        MainThread.BeginInvokeOnMainThread(() =>
-                        {
-                            startStopButton.Text = "Stop";
-                            playing = true;
-                        });
-
-                        cancellationTokenSource = new CancellationTokenSource();
-                    
-                        var connectionInfo = serverEntry.Text.Split(":", StringSplitOptions.RemoveEmptyEntries);
-                        if (connectionInfo.Length != 2)
-                        {
-                            await Application.Current.MainPage.DisplayAlert("Error", "IP address and port is needed in this format: 192.168.0.1:4444", "OK");
-                            return;
-                        }
-
-                        var ipAddress = NetworkHelper.GetDeviceIpAddressPreferPrivate(AddressFamily.InterNetwork, preferredIpAddressEntry.Text);
-                        if (ipAddress == null)
-                        {
-                            throw new InvalidOperationException("IP address cannot be retrieved.");
-                        }
-                        var cameraCaptureServer = new ImageCaptureServer(new CameraViewImageSource(cameraView), cameraNameEntry.Text, ipAddress)
-                        {
-                            BufferSize = BufferSize
-                        };
-                        server = cameraCaptureServer.StartVideoCaptureServer(cancellationTokenSource);
-                        MainThread.BeginInvokeOnMainThread(() =>
-                        {
-                            serverLabel.Text = $"Server: {server}";
-                        });
-                        var liveViewConnector = new LiveViewConnector(cameraNameEntry.Text, server.ToString(), cancellationTokenSource);
-                        _ = liveViewConnector.ConnectAsync(connectionInfo[0], Convert.ToUInt16(connectionInfo[1]));
-                    }
-                    else
-                    {
-                        await Application.Current.MainPage.DisplayAlert("Error", $"The cameraView.StartCameraAsync call failed: {result}", "OK");
-                    }
-                }
-                else
-                {
-                    var result = await cameraView.StopCameraAsync();
-                    if (result == CameraResult.Success)
-                    {
-                        cancellationTokenSource?.Cancel();
-                        cancellationTokenSource?.Dispose();
-                        if (server != null)
-                        {
-                            server.Dispose();
-                            server = null;
-                        }
-
-                        MainThread.BeginInvokeOnMainThread(() =>
-                        {
-                            startStopButton.Text = "Start";
-                            playing = false;
-                            serverLabel.Text = "Server: Not started";
-                        });
-                    }
-                    else
-                    {
-                        await Application.Current.MainPage.DisplayAlert("Error", $"The cameraView.StopCameraAsync call failed: {result}", "OK");
-                    }
-                }
+                await operation();
             }
             catch (Exception ex)
             {
-                await Application.Current.MainPage.DisplayAlert("Error", ex.Message, "OK");
+                await DisplayAlertAsync("Error", ex.Message, "OK");
+            }
+            finally
+            {
+                startStopButton.IsEnabled = true;
+                operationLock.Release();
             }
         }
+
+        private async Task StartAsync()
+        {
+            // Everything is checked before the camera starts, so that a bad setting leaves nothing running.
+            if (!TryReadSettings(out var settings, out var error))
+            {
+                await DisplayAlertAsync("Error", error, "OK");
+                return;
+            }
+
+            cameraView.Camera = settings.Camera;
+            var result = await cameraView.StartCameraAsync(new Size(1280, 720));
+            if (result != CameraResult.Success)
+            {
+                await DisplayAlertAsync("Error", $"The camera cannot be started: {result}", "OK");
+                return;
+            }
+
+            playing = true;
+            startStopButton.Text = "Stop";
+            try
+            {
+                StartStreaming(settings);
+            }
+            catch
+            {
+                await StopAsync();
+                throw;
+            }
+        }
+
+        private async Task StopAsync()
+        {
+            // The network goes down even if the camera cannot be stopped.
+            StopStreaming();
+            playing = false;
+            startStopButton.Text = "Start";
+            serverLabel.Text = "Server: Not started";
+
+            var result = await cameraView.StopCameraAsync();
+            if (result != CameraResult.Success)
+            {
+                await DisplayAlertAsync("Error", $"The camera cannot be stopped: {result}", "OK");
+            }
+        }
+
+        private void StartStreaming(StartSettings settings)
+        {
+            var server = new ImageCaptureServer(new CameraViewImageSource(cameraView), settings.CameraName)
+            {
+                BufferSize = settings.BufferSize,
+                FPS = settings.Fps
+            };
+            imageCaptureServer = server;
+
+            // No address: the server listens on every interface. LiveView connects to the address the agent reached it
+            // from, and that is only known once connected. The capture server owns (and disposes) the token source.
+            var listener = server.StartVideoCaptureServer(new CancellationTokenSource());
+            cameraName = settings.CameraName;
+            cameraCaptureServerPort = ((IPEndPoint)listener.Socket.LocalEndPoint!).Port;
+            serverLabel.Text = $"Server: listening on port {cameraCaptureServerPort}";
+
+            var connector = new LiveViewConnector(settings.CameraName, () => cameraCaptureServerPort, StopVideoCaptureAsync);
+            connector.StatusChanged += LiveViewConnector_StatusChanged;
+            liveViewConnector = connector;
+            connector.Start(settings.ServerHost, settings.ServerPort);
+        }
+
+        private void StopStreaming()
+        {
+            var connector = liveViewConnector;
+            liveViewConnector = null;
+            if (connector != null)
+            {
+                connector.StatusChanged -= LiveViewConnector_StatusChanged;
+                connector.Dispose();
+            }
+
+            StopCaptureServer();
+            connectionLabel.Text = "LiveView: Not connected";
+        }
+
+        private void StopCaptureServer()
+        {
+            cameraCaptureServerPort = 0;
+            var server = imageCaptureServer;
+            imageCaptureServer = null;
+            server?.Dispose();
+        }
+
+        /// <summary>
+        /// LiveView asked to stop a video capture: stop the capture server of this camera, but stay connected, as the
+        /// Windows agent does. Called on the connection's receiving thread.
+        /// </summary>
+        private Task StopVideoCaptureAsync(string videoCaptureId)
+        {
+            return MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                if (imageCaptureServer != null && videoCaptureId == cameraName)
+                {
+                    StopCaptureServer();
+                    serverLabel.Text = "Server: Stopped by LiveView";
+                }
+            });
+        }
+
+        private void LiveViewConnector_StatusChanged(object? sender, string status)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (sender != null && ReferenceEquals(sender, liveViewConnector))
+                {
+                    connectionLabel.Text = $"LiveView: {status}";
+                }
+            });
+        }
+
+        private bool TryReadSettings([NotNullWhen(true)] out StartSettings? settings, out string error)
+        {
+            settings = null;
+
+            var serverAddress = serverEntry.Text?.Trim() ?? String.Empty;
+            var separatorIndex = serverAddress.LastIndexOf(':');
+            if (separatorIndex <= 0 || !UInt16.TryParse(serverAddress[(separatorIndex + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var serverPort) || serverPort == 0)
+            {
+                error = "IP address and port is needed in this format: 192.168.0.1:4444";
+                return false;
+            }
+
+            var name = cameraNameEntry.Text?.Trim() ?? String.Empty;
+            if (name.Length == 0 || name.IndexOfAny(ForbiddenCameraNameCharacters) >= 0)
+            {
+                error = "The camera name cannot be empty and cannot contain the characters | ; =";
+                return false;
+            }
+
+            if (SelectedCamera == null)
+            {
+                error = "Select a camera.";
+                return false;
+            }
+
+            var bufferSize = ReadClampedNumber(bufferSizeEntry, MinBufferSize, MaxBufferSize, DefaultBufferSize);
+            var fps = ReadClampedNumber(fpsEntry, MinFps, MaxFps, DefaultFps);
+
+            settings = new StartSettings(serverAddress[..separatorIndex], serverPort, name, SelectedCamera, bufferSize, fps);
+            error = String.Empty;
+            return true;
+        }
+
+        /// <summary>
+        /// Puts the number of <paramref name="entry"/> into the range (the default when it is not a number) and shows the value used.
+        /// </summary>
+        private static int ReadClampedNumber(Entry entry, int min, int max, int defaultValue)
+        {
+            var value = Int32.TryParse(entry.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
+                ? Math.Clamp(number, min, max)
+                : defaultValue;
+            entry.Text = value.ToString(CultureInfo.InvariantCulture);
+            return value;
+        }
+
+        private sealed record StartSettings(string ServerHost, ushort ServerPort, string CameraName, CameraInfo Camera, int BufferSize, int Fps);
     }
 }

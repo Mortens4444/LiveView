@@ -6,7 +6,9 @@ namespace LiveView.Agent.Maui.Network.Commands
     {
         public Task ExecuteAsync()
         {
-            return Application.Current.MainPage.DisplayAlert("Information", "Pan to east and tilt to north", "OK");
+            // Logged only: commands arrive on the receiving thread, and a remote operator must not open dialogs on the phone.
+            Console.WriteLine("Pan to east and tilt to north is not supported by the MAUI agent.");
+            return Task.CompletedTask;
         }
     }
 }

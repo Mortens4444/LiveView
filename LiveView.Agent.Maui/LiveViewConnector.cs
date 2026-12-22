@@ -1,87 +1,195 @@
 ﻿using LiveView.Agent.Maui.Enums.Network;
 using LiveView.Agent.Maui.Services;
+using Mtf.Extensions;
 using Mtf.Network;
 using Mtf.Network.EventArg;
-using Mtf.Extensions;
-using System.Net;
 using Mtf.Network.Services;
+using System.Net;
 
 namespace LiveView.Agent.Maui
 {
-    public class LiveViewConnector
+    /// <summary>
+    /// Keeps the agent registered at the LiveView server: connects, registers, announces the camera server and pings
+    /// it every second. A lost or failed connection is closed and made again after a delay. Everything runs off the UI
+    /// thread: Client.Connect() blocks until it connects or times out.
+    /// </summary>
+    public sealed class LiveViewConnector : IDisposable
     {
-        private readonly string cameraCaptureServer;
-        private readonly CancellationTokenSource cancellationTokenSource;
-        private readonly string cameraIdentifier;
-        private Client? client;
+        private const int PingIntervalMilliseconds = 1000;
+        private const int ReconnectDelayMilliseconds = 5000;
 
-        public LiveViewConnector(string cameraIdentifier, string cameraCaptureServer, CancellationTokenSource cancellationTokenSource)
+        private readonly string cameraIdentifier;
+        private readonly Func<int> getCameraCaptureServerPort;
+        private readonly Func<string, Task> stopVideoCapture;
+
+        /// <summary>
+        /// Never disposed: the connection loop may still read its token after Dispose(), and without CancelAfter() it
+        /// holds nothing that needs disposing.
+        /// </summary>
+        private readonly CancellationTokenSource cancellationTokenSource = new();
+
+        private Client? client;
+        private bool started;
+        private bool disposed;
+
+        /// <param name="cameraIdentifier">The name LiveView shows for the camera.</param>
+        /// <param name="getCameraCaptureServerPort">The port of the camera's capture server; 0 when it does not run.</param>
+        /// <param name="stopVideoCapture">Called with the identifier of a video capture that LiveView wants to stop.</param>
+        public LiveViewConnector(string cameraIdentifier, Func<int> getCameraCaptureServerPort, Func<string, Task> stopVideoCapture)
         {
             this.cameraIdentifier = cameraIdentifier;
-            this.cancellationTokenSource = cancellationTokenSource;
-            this.cameraCaptureServer = cameraCaptureServer;
+            this.getCameraCaptureServerPort = getCameraCaptureServerPort;
+            this.stopVideoCapture = stopVideoCapture;
         }
 
-        public async Task ConnectAsync(string serverIp, ushort serverPort)
+        /// <summary>
+        /// Raised on a background thread with a short description of the connection state.
+        /// </summary>
+        public event EventHandler<string>? StatusChanged;
+
+        public void Start(string serverHost, ushort serverPort)
         {
-            while (!cancellationTokenSource.IsCancellationRequested)
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (started)
             {
+                throw new InvalidOperationException("The connector has already been started.");
+            }
+
+            started = true;
+            var cancellationToken = cancellationTokenSource.Token;
+            _ = Task.Run(() => RunAsync(serverHost, serverPort, cancellationToken));
+        }
+
+        /// <summary>
+        /// Stops the connection loop. The connection itself is closed by the loop, off the calling thread.
+        /// </summary>
+        public void Dispose()
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            disposed = true;
+            StatusChanged = null;
+            cancellationTokenSource.Cancel();
+        }
+
+        public void SendVideoCaptureSourcesToLiveView()
+        {
+            var connection = Volatile.Read(ref client);
+            if (connection != null)
+            {
+                SendVideoCaptureSources(connection);
+            }
+        }
+
+        private async Task RunAsync(string serverHost, ushort serverPort, CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                var connection = new Client(serverHost, serverPort);
+                connection.DataArrived += ClientDataArrivedEventHandler;
+                Volatile.Write(ref client, connection);
+                string status;
                 try
                 {
-                    Console.WriteLine($"Attempt to connect {serverIp}:{serverPort}.");
-                    client = new Client(serverIp, serverPort);
-                    client.DataArrived += ClientDataArrivedEventHandlerAsync;
-                    client.Connect();
-                    var hostInfo = client.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
-                    if (client.Send($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|0", true))
+                    OnStatusChanged($"Connecting to {serverHost}:{serverPort}...");
+                    connection.Connect();
+                    var hostInfo = connection.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
+                    if (connection.Send($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|0", true))
                     {
-                        SendVideoCaptureSourcesToLiveView();
+                        OnStatusChanged($"Connected to {serverHost}:{serverPort} from {GetLocalAddress(connection)}");
+                        SendVideoCaptureSources(connection);
 
-                        await Task.Run(async () =>
+                        while (!cancellationToken.IsCancellationRequested)
                         {
-                            while (!cancellationTokenSource.IsCancellationRequested)
+                            await Task.Delay(PingIntervalMilliseconds, cancellationToken).ConfigureAwait(false);
+                            if (!connection.Send($"{NetworkCommand.Ping}|{hostInfo}", true))
                             {
-                                await Task.Delay(1000);
-                                if (!client.Send($"{NetworkCommand.Ping}|{client.Socket?.LocalEndPoint}", true))
-                                {
-                                    break;
-                                }
+                                break;
                             }
-                        });
+                        }
                     }
+                    status = "Connection lost";
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"Connection failed: {ex}");
-                    await Task.Delay(5000);
+                    Console.Error.WriteLine($"Connection to LiveView failed: {ex}");
+                    status = $"Connection failed: {ex.Message}";
+                }
+                finally
+                {
+                    _ = Interlocked.CompareExchange(ref client, null, connection);
+                    connection.DataArrived -= ClientDataArrivedEventHandler;
+                    connection.Dispose();
+                }
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                OnStatusChanged($"{status}, reconnecting in {ReconnectDelayMilliseconds / 1000} s");
+                try
+                {
+                    await Task.Delay(ReconnectDelayMilliseconds, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
                 }
             }
         }
 
-        private async void ClientDataArrivedEventHandlerAsync(object? sender, DataArrivedEventArgs e)
+        private async void ClientDataArrivedEventHandler(object? sender, DataArrivedEventArgs e)
         {
             try
             {
-                var messages = $"{client.Encoding.GetString(e.Data)}";
-                var commands = MauiAgentCommandFactory.Create(this, cancellationTokenSource, messages);
+                if (sender is not Client connection)
+                {
+                    return;
+                }
+
+                var messages = connection.Encoding.GetString(e.Data);
+                var commands = MauiAgentCommandFactory.Create(this, stopVideoCapture, messages);
                 foreach (var command in commands)
                 {
-                    await command.ExecuteAsync();
+                    await command.ExecuteAsync().ConfigureAwait(false);
                     Console.WriteLine($"{command.GetType().Name} executed in MAUI agent.");
                 }
             }
             catch (Exception ex)
             {
-                //logger.LogException(ex, "Client data cannot be parsed by MAUI agent.");
-                var message = $"Message parse or execution failed in MAUI agent: {ex}.";
-                Console.Error.WriteLine(message);
-                //DebugErrorBox.Show(ex);
+                Console.Error.WriteLine($"Message parse or execution failed in MAUI agent: {ex}.");
             }
         }
 
-        public void SendVideoCaptureSourcesToLiveView()
+        /// <summary>
+        /// LiveView connects to the capture server at the address the agent reached LiveView from, so the announced
+        /// address is the local address of this connection.
+        /// </summary>
+        private void SendVideoCaptureSources(Client connection)
         {
-            client!.Send($"{NetworkCommand.VideoCaptureSourcesResponse}|{cameraIdentifier}={cameraCaptureServer}", true);
+            var port = getCameraCaptureServerPort();
+            if (port > 0)
+            {
+                connection.Send($"{NetworkCommand.VideoCaptureSourcesResponse}|{cameraIdentifier}={GetLocalAddress(connection)}:{port}", true);
+            }
+        }
+
+        private static IPAddress GetLocalAddress(Client connection)
+        {
+            return (connection.Socket?.LocalEndPoint as IPEndPoint)?.Address ?? IPAddress.Loopback;
+        }
+
+        private void OnStatusChanged(string status)
+        {
+            StatusChanged?.Invoke(this, status);
         }
     }
 }
