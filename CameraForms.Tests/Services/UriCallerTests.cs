@@ -51,6 +51,35 @@ namespace CameraForms.Tests.Services
             Assert.That(error, Does.StartWith("The camera did not answer").And.Not.Contain("secret"));
         }
 
+        [Test]
+        public void ACommandThatComesWhileOneIsSentReplacesTheWaitingOne()
+        {
+            var sent = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            using (var firstStarted = new System.Threading.ManualResetEventSlim())
+            using (var releaseFirst = new System.Threading.ManualResetEventSlim())
+            {
+                var queue = new CameraCommandQueue(url =>
+                {
+                    sent.Enqueue(url);
+                    if (url == "move right")
+                    {
+                        firstStarted.Set();
+                        releaseFirst.Wait(5000);
+                    }
+                    return null;
+                });
+
+                queue.Send("move right");
+                Assert.That(firstStarted.Wait(5000), Is.True);
+                queue.Send("move left");
+                queue.Send("stop");
+                releaseFirst.Set();
+                Assert.That(queue.Current.Wait(5000), Is.True);
+
+                Assert.That(sent, Is.EqualTo(new[] { "move right", "stop" }));
+            }
+        }
+
         [TestCase(null)]
         [TestCase("")]
         [TestCase("rtsp://camera/stream")]

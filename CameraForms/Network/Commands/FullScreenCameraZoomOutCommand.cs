@@ -17,7 +17,7 @@ namespace CameraForms.Network.Commands
 
         public void Execute()
         {
-            UriCaller.CallUrl(fullScreenCameraMessageHandler.PtzZoomOut?.FunctionCallback);
+            CameraCommandQueue.Default.Send(fullScreenCameraMessageHandler.PtzZoomOut?.FunctionCallback);
         }
     }
 }
