@@ -207,6 +207,7 @@ namespace LiveView.Recording
                     MachineName = Environment.MachineName,
                     Options = options.ToString(),
                     DefaultFolder = options.Folder,
+                    CanReplay = streamServer != null,
                     Cameras = list
                 });
             }

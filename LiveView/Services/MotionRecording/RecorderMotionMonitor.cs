@@ -15,13 +15,14 @@ using System.Threading.Tasks;
 namespace LiveView.Services.MotionRecording
 {
     /// <summary>
-    /// Asks the recorder service every second whether there is motion on its recorded cameras, and shows such a camera in a <see cref="MotionWindow"/>
+    /// Asks the recorder service several times a second whether there is motion on its recorded cameras, and shows such a camera in a <see cref="MotionWindow"/>
     /// until <see cref="CloseDelay"/> after the end of the motion. A popup the user closes comes back only at the next motion.
     /// Only the cameras whose <see cref="Camera.MotionPopup"/> is set (Camera properties, Motion recording tab) and the logged in user may view are shown. Everything runs on the UI thread, except the queries of the recorder.
     /// </summary>
     public sealed class RecorderMotionMonitor : IDisposable
     {
-        private const int PollIntervalInMs = 1000;
+        /// <summary>Short: the popup should open while there is still something to see.</summary>
+        private const int PollIntervalInMs = 300;
 
         /// <summary>The recorder reports a motion until its last image after the motion, so the popup does not have to wait long.</summary>
         private static readonly TimeSpan CloseDelay = TimeSpan.FromSeconds(5);
@@ -120,7 +121,7 @@ namespace LiveView.Services.MotionRecording
 
             foreach (var cameraStatus in tracker.Update(status))
             {
-                ShowPopup(cameraStatus.Id, now);
+                ShowPopup(cameraStatus.Id, status.CanReplay, now);
             }
 
             foreach (var popup in popups.Values.Where(item => now - item.LastMotionUtc > CloseDelay || !MayView(item.Camera)).ToList())
@@ -129,7 +130,7 @@ namespace LiveView.Services.MotionRecording
             }
         }
 
-        private void ShowPopup(int cameraId, DateTime now)
+        private void ShowPopup(int cameraId, bool replay, DateTime now)
         {
             if (popups.TryGetValue(cameraId, out var open))
             {
@@ -145,7 +146,8 @@ namespace LiveView.Services.MotionRecording
                 return;
             }
 
-            var source = RecorderLocator.Default.GetStreamSource(cameraId);
+            // The popup starts with the seconds before it opened (the motion that opened it), then catches up with the live image.
+            var source = RecorderLocator.Default.GetStreamSource(cameraId, replay);
             if (source == null)
             {
                 return;

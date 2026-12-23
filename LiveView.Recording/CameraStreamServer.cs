@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -25,12 +26,31 @@ namespace LiveView.Recording
     /// <item>HTTP Basic authentication with the user <see cref="UserName"/> and the access key of the recorder; anything else gets 401.</item>
     /// <item><c>GET /camera/{id}</c>: multipart/x-mixed-replace MJPEG. A viewer gets the newest image right after connecting, then every new one;
     /// a slow viewer skips images instead of falling behind.</item>
+    /// <item><c>GET /camera/{id}/replay</c>: the same, but it starts with the images of the last <see cref="ReplayDuration"/>, played faster until the viewer
+    /// reaches the newest image: a motion window that opens after the motion started shows its beginning too.</item>
     /// <item><c>GET /status</c>: JSON from <see cref="StatusProvider"/>. <c>POST /reload</c>: raises <see cref="ReloadRequested"/>.</item>
     /// </list>
     /// </summary>
     public sealed class CameraStreamServer : IDisposable
     {
         public const string UserName = "liveview";
+
+        /// <summary>How far back a replay starts.</summary>
+        public static readonly TimeSpan ReplayDuration = TimeSpan.FromSeconds(5);
+
+        private const string ReplaySuffix = "/replay";
+
+        /// <summary>The replay is played this many times faster than the images arrived.</summary>
+        private const double ReplaySpeed = 2;
+
+        /// <summary>At most this much is kept of the images of a camera for the replay.</summary>
+        private const long MaxReplayBytes = 32L << 20;
+
+        /// <summary>A viewer too slow to catch up goes on with the newest image after this time.</summary>
+        private static readonly TimeSpan MaxReplayTime = TimeSpan.FromSeconds(15);
+
+        /// <summary>The longest wait between two replayed images (a slow camera, or a gap in its stream).</summary>
+        private static readonly TimeSpan MaxReplayWait = TimeSpan.FromSeconds(1);
 
         private const string Boundary = "frame";
         private const int MaxRequestSize = 8192;
@@ -233,11 +253,13 @@ namespace LiveView.Recording
         private async Task RouteAsync(SslStream stream, Request request, string remote, CancellationToken cancellationToken)
         {
             const string cameraPrefix = "/camera/";
-            if (request.Method == "GET" && request.Path.StartsWith(cameraPrefix, StringComparison.Ordinal)
-                && Int32.TryParse(request.Path.Substring(cameraPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var cameraId)
+            var replay = request.Path.EndsWith(ReplaySuffix, StringComparison.Ordinal);
+            var path = replay ? request.Path.Substring(0, request.Path.Length - ReplaySuffix.Length) : request.Path;
+            if (request.Method == "GET" && path.StartsWith(cameraPrefix, StringComparison.Ordinal)
+                && Int32.TryParse(path.Substring(cameraPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var cameraId)
                 && feeds.TryGetValue(cameraId, out var feed))
             {
-                await ServeCameraAsync(stream, cameraId, feed, remote, cancellationToken).ConfigureAwait(false);
+                await ServeCameraAsync(stream, cameraId, feed, replay, remote, cancellationToken).ConfigureAwait(false);
             }
             else if (request.Method == "GET" && request.Path == "/status")
             {
@@ -257,7 +279,7 @@ namespace LiveView.Recording
             }
         }
 
-        private async Task ServeCameraAsync(SslStream stream, int cameraId, Feed feed, string remote, CancellationToken cancellationToken)
+        private async Task ServeCameraAsync(SslStream stream, int cameraId, Feed feed, bool replay, string remote, CancellationToken cancellationToken)
         {
             await WriteAsync(stream, $"HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary={Boundary}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n", cancellationToken).ConfigureAwait(false);
             feed.AddViewer();
@@ -267,7 +289,7 @@ namespace LiveView.Recording
             {
                 // The viewer sends nothing after the request: a completed read means it closed the connection.
                 var closed = stream.ReadAsync(new byte[1], 0, 1, cancellationToken);
-                byte[] sent = null;
+                var sent = replay ? await ReplayAsync(stream, feed, closed, cancellationToken).ConfigureAwait(false) : null;
                 while (!cancellationToken.IsCancellationRequested)
                 {
                     var frame = feed.Get(out var changed, out var isClosed);
@@ -278,10 +300,7 @@ namespace LiveView.Recording
 
                     if (frame != null && !ReferenceEquals(frame, sent))
                     {
-                        await WriteAsync(stream, $"--{Boundary}\r\nContent-Type: image/jpeg\r\nContent-Length: {frame.Length.ToString(CultureInfo.InvariantCulture)}\r\n\r\n", cancellationToken).ConfigureAwait(false);
-                        await stream.WriteAsync(frame, 0, frame.Length, cancellationToken).ConfigureAwait(false);
-                        await stream.WriteAsync(CrLf, 0, CrLf.Length, cancellationToken).ConfigureAwait(false);
-                        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                        await WriteFrameAsync(stream, frame, cancellationToken).ConfigureAwait(false);
                         sent = frame;
                     }
 
@@ -297,6 +316,42 @@ namespace LiveView.Recording
                 logger.LogDebug($"Camera stream server: {remote} stopped watching camera {cameraId}.");
                 ViewersChanged?.Invoke(this, cameraId);
             }
+        }
+
+        /// <summary>Sends the images of the last <see cref="ReplayDuration"/> until the viewer reaches the newest one; returns the last image sent.</summary>
+        private static async Task<byte[]> ReplayAsync(SslStream stream, Feed feed, Task closed, CancellationToken cancellationToken)
+        {
+            var started = Stopwatch.StartNew();
+            var current = feed.GetNext(0);
+            byte[] sent = null;
+            while (current != null && started.Elapsed < MaxReplayTime && !closed.IsCompleted)
+            {
+                var sending = Stopwatch.StartNew();
+                await WriteFrameAsync(stream, current.Jpeg, cancellationToken).ConfigureAwait(false);
+                sent = current.Jpeg;
+                var next = feed.GetNext(current.Number);
+                if (next != null)
+                {
+                    var wait = TimeSpan.FromMilliseconds((next.ArrivedAt - current.ArrivedAt) / ReplaySpeed);
+                    wait = (wait < MaxReplayWait ? wait : MaxReplayWait) - sending.Elapsed;
+                    if (wait > TimeSpan.Zero)
+                    {
+                        _ = await Task.WhenAny(Task.Delay(wait, cancellationToken), closed).ConfigureAwait(false);
+                    }
+                }
+
+                current = next;
+            }
+
+            return sent;
+        }
+
+        private static async Task WriteFrameAsync(SslStream stream, byte[] frame, CancellationToken cancellationToken)
+        {
+            await WriteAsync(stream, $"--{Boundary}\r\nContent-Type: image/jpeg\r\nContent-Length: {frame.Length.ToString(CultureInfo.InvariantCulture)}\r\n\r\n", cancellationToken).ConfigureAwait(false);
+            await stream.WriteAsync(frame, 0, frame.Length, cancellationToken).ConfigureAwait(false);
+            await stream.WriteAsync(CrLf, 0, CrLf.Length, cancellationToken).ConfigureAwait(false);
+            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
         }
 
         private bool IsAuthorized(Request request)
@@ -388,10 +443,32 @@ namespace LiveView.Recording
             }
         }
 
-        /// <summary>The newest image of one camera, a task that completes when it changes, and the number of its viewers.</summary>
+        /// <summary>An image kept for the replay.</summary>
+        private sealed class ReplayFrame
+        {
+            public ReplayFrame(long number, long arrivedAt, byte[] jpeg)
+            {
+                Number = number;
+                ArrivedAt = arrivedAt;
+                Jpeg = jpeg;
+            }
+
+            /// <summary>1, 2, 3...</summary>
+            public long Number { get; }
+
+            /// <summary><see cref="Environment.TickCount64"/> at its arrival.</summary>
+            public long ArrivedAt { get; }
+
+            public byte[] Jpeg { get; }
+        }
+
+        /// <summary>The newest image of one camera, a task that completes when it changes, the images of the last seconds, and the number of its viewers.</summary>
         private sealed class Feed
         {
             private readonly object sync = new object();
+            private readonly Queue<ReplayFrame> replayFrames = new Queue<ReplayFrame>();
+            private long replayBytes;
+            private long lastNumber;
             private byte[] frame;
             private bool closed;
             private int viewers;
@@ -409,11 +486,40 @@ namespace LiveView.Recording
                 lock (sync)
                 {
                     frame = newFrame;
+                    Remember(newFrame);
                     previous = changed;
                     changed = NewSignal();
                 }
 
                 previous.TrySetResult(true);
+            }
+
+            /// <summary>The oldest kept image after the one with this number; null when there is no newer one.</summary>
+            public ReplayFrame GetNext(long number)
+            {
+                lock (sync)
+                {
+                    return replayFrames.FirstOrDefault(item => item.Number > number);
+                }
+            }
+
+            /// <summary>Called under the lock. A lost stream (null) has nothing to replay.</summary>
+            private void Remember(byte[] newFrame)
+            {
+                if (newFrame == null)
+                {
+                    replayFrames.Clear();
+                    replayBytes = 0;
+                    return;
+                }
+
+                var now = Environment.TickCount64;
+                replayFrames.Enqueue(new ReplayFrame(++lastNumber, now, newFrame));
+                replayBytes += newFrame.Length;
+                while (replayFrames.Count > 1 && (replayBytes > MaxReplayBytes || now - replayFrames.Peek().ArrivedAt > ReplayDuration.TotalMilliseconds))
+                {
+                    replayBytes -= replayFrames.Dequeue().Jpeg.Length;
+                }
             }
 
             /// <summary>The camera can no longer be viewed: its viewers are disconnected.</summary>

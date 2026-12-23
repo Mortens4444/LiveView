@@ -84,21 +84,22 @@ namespace LiveView.Core.Services.MotionRecording
                 return null;
             }
 
-            return CreateStreamSource(endpoint, camera.Id);
+            return CreateStreamSource(endpoint, camera.Id, false);
         }
 
         /// <summary>The stream of a camera that the recorder listed in its status (<see cref="GetStatusAsync(CancellationToken)"/>); null when there is no recorder any more.</summary>
-        public RecorderStreamSource GetStreamSource(int servedCameraId)
+        /// <param name="replay">It starts with the images of the last seconds; only when the recorder can do it (<see cref="RecorderStatus.CanReplay"/>).</param>
+        public RecorderStreamSource GetStreamSource(int servedCameraId, bool replay)
         {
             var endpoint = Find();
-            return endpoint == null ? null : CreateStreamSource(endpoint, servedCameraId);
+            return endpoint == null ? null : CreateStreamSource(endpoint, servedCameraId, replay);
         }
 
-        private static RecorderStreamSource CreateStreamSource(RecorderEndpoint endpoint, int cameraId)
+        private static RecorderStreamSource CreateStreamSource(RecorderEndpoint endpoint, int cameraId, bool replay)
         {
             return new RecorderStreamSource
             {
-                Url = $"{endpoint.BaseUrl}camera/{cameraId}",
+                Url = $"{endpoint.BaseUrl}camera/{cameraId}{(replay ? "/replay" : String.Empty)}",
                 Username = CameraStreamServer.UserName,
                 Password = endpoint.AccessKey,
                 CertificateHash = endpoint.CertificateHash,

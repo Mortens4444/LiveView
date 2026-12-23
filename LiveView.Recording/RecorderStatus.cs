@@ -14,6 +14,9 @@ namespace LiveView.Recording
         /// <summary>MotionRecording.Folder of the recorder: the folder of the cameras that have no own folder.</summary>
         public string DefaultFolder { get; set; }
 
+        /// <summary>GET /camera/{id}/replay is served, see <see cref="CameraStreamServer"/>; false from an older recorder.</summary>
+        public bool CanReplay { get; set; }
+
         public List<RecorderCameraStatus> Cameras { get; set; } = new List<RecorderCameraStatus>();
     }
 

@@ -87,6 +87,52 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        public async Task AReplayStartsWithTheEarlierImagesThenGoesOnWithTheNewOnes()
+        {
+            server.Publish(1, FrameA);
+            await Task.Delay(300);
+            server.Publish(1, FrameB);
+            var frames = new BlockingCollection<byte[]>();
+            using (var response = await client.GetAsync($"{endpoint.BaseUrl}camera/1/replay", HttpCompletionOption.ResponseHeadersRead))
+            {
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                var reading = MjpegFrameReader.ReadFramesAsync(await response.Content.ReadAsStreamAsync(), frames.Add, CancellationToken.None);
+
+                Assert.That(frames.TryTake(out var first, Timeout), Is.True, "the earlier image was not sent");
+                Assert.That(first, Is.EqualTo(FrameA));
+                Assert.That(frames.TryTake(out var second, Timeout), Is.True, "the newest image was not sent");
+                Assert.That(second, Is.EqualTo(FrameB));
+                Assert.That(frames.TryTake(out _, TimeSpan.FromMilliseconds(300)), Is.False, "an image was sent twice");
+
+                server.Publish(1, FrameA);
+                Assert.That(frames.TryTake(out var live, Timeout), Is.True, "the new image was not sent");
+                Assert.That(live, Is.EqualTo(FrameA));
+
+                server.SetCameras(new[] { 2 });
+                _ = await Task.WhenAny(reading, Task.Delay(Timeout));
+            }
+        }
+
+        [Test]
+        public async Task AReplayDoesNotShowTheImagesFromBeforeALostStream()
+        {
+            server.Publish(1, FrameA);
+            server.Reset(1);
+            server.Publish(1, FrameB);
+            var frames = new BlockingCollection<byte[]>();
+            using (var response = await client.GetAsync($"{endpoint.BaseUrl}camera/1/replay", HttpCompletionOption.ResponseHeadersRead))
+            {
+                var reading = MjpegFrameReader.ReadFramesAsync(await response.Content.ReadAsStreamAsync(), frames.Add, CancellationToken.None);
+
+                Assert.That(frames.TryTake(out var first, Timeout), Is.True);
+                Assert.That(first, Is.EqualTo(FrameB));
+
+                server.SetCameras(new[] { 2 });
+                _ = await Task.WhenAny(reading, Task.Delay(Timeout));
+            }
+        }
+
+        [Test]
         public async Task WithoutOrWithAWrongKeyTheAnswerIs401()
         {
             using (var withoutKey = new HttpClient(new SocketsHttpHandler { SslOptions = { RemoteCertificateValidationCallback = (sender, cert, chain, errors) => true } }))
