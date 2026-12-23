@@ -1,4 +1,4 @@
-﻿UPDATE CameraFunction SET
+﻿UPDATE CameraFunctions SET
     CameraId = @CameraId,
     FunctionId = @FunctionId,
     FunctionCallback = @FunctionCallback

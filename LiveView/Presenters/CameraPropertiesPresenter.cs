@@ -2,6 +2,7 @@
 using Database.Interfaces;
 using Database.Models;
 using Database.Services.PasswordHashers;
+using LiveView.Core.Services;
 using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
@@ -16,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace LiveView.Presenters
@@ -154,7 +156,8 @@ namespace LiveView.Presenters
                 var property = cameraFunction.GetType().GetProperty(propertyName);
                 property?.SetValue(cameraFunction, parameters[i]);
             }
-            cameraFunctionRepository.Insert(cameraFunction);
+            // The id is needed to delete or run it before the form is opened again.
+            cameraFunction.Id = cameraFunctionRepository.InsertAndReturnId<int>(cameraFunction);
             var listViewItem = new ListViewItem(cameraFunction.FunctionId.GetDescription())
             {
                 Tag = cameraFunction
@@ -162,6 +165,59 @@ namespace LiveView.Presenters
             listViewItem.SubItems.Add(cameraFunction.FunctionCallback);
             listViewItem.SubItems.Add(CameraPropertiesPresenter.GetCameraFunctionParametersString(cameraFunction));
             view.LvCameraFunctions.Items.Add(listViewItem);
+        }
+
+        /// <summary>Moves the camera to a preset position: runs its "PTZ load preset N position" custom command (Custom commands tab).</summary>
+        public void GoToPreset(int presetNumber)
+        {
+            if (!Enum.TryParse($"PTZ_Load_Preset_{presetNumber}", out CameraFunctionType functionType))
+            {
+                ShowError($"{Lng.Elem("There is no custom command for this preset number")}: {presetNumber}.");
+                return;
+            }
+
+            var cameraFunction = GetCameraFunctions().FirstOrDefault(item => item.FunctionId == functionType);
+            if (cameraFunction == null)
+            {
+                ShowError($"{Lng.Elem("The camera has no custom command")} '{Lng.Elem(functionType.GetDescription())}'. {Lng.Elem("Add it on the Custom commands tab: the URL that moves the camera to the preset.")}");
+                return;
+            }
+
+            _ = RunCameraFunctionAsync(cameraFunction);
+        }
+
+        public void RunSelectedCameraFunctions()
+        {
+            foreach (ListViewItem item in view.LvCameraFunctions.SelectedItems)
+            {
+                if (item.Tag is CameraFunction cameraFunction)
+                {
+                    _ = RunCameraFunctionAsync(cameraFunction);
+                }
+            }
+        }
+
+        /// <summary>Sends the URL of the command to the camera (GET); shows the error when the camera does not accept it.</summary>
+        private async Task RunCameraFunctionAsync(CameraFunction cameraFunction)
+        {
+            var url = cameraFunction.FunctionCallback;
+            var error = await Task.Run(() => UriCaller.SendCommand(url)).ConfigureAwait(true);
+            var description = Lng.Elem(cameraFunction.FunctionId.GetDescription());
+            if (error == null)
+            {
+                logger.LogInfo(CameraManagementPermissions.PTZ, "Camera '{0}': '{1}' has been sent.", view.Camera.CameraName, description);
+            }
+            else
+            {
+                ShowError($"'{description}': {Lng.Elem(error)}");
+            }
+        }
+
+        /// <summary>The commands of the list (also the ones added now), or of the database when the list has none.</summary>
+        private List<CameraFunction> GetCameraFunctions()
+        {
+            var listed = view.LvCameraFunctions.Items.Cast<ListViewItem>().Select(item => item.Tag).OfType<CameraFunction>().ToList();
+            return listed.Count > 0 ? listed : cameraFunctionRepository.SelectWhere(new { CameraId = view.Camera.Id }).ToList();
         }
 
         public void DeleteSelectedCameraFunctions()

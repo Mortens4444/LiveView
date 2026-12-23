@@ -91,6 +91,47 @@ namespace LiveView.Forms
                 Location = new System.Drawing.Point(9, lblRecorderStatus.Bottom + 12)
             };
             tpMotionRecording.Controls.Add(chkMotionPopup);
+
+            // Preset number, name: the camera goes to the preset with its "PTZ load preset N position" custom command.
+            btnGoToPreset = new Button
+            {
+                Name = "btnGoToPreset",
+                Text = Lng.Elem("Go to preset"),
+                Size = new System.Drawing.Size(110, cbPresetName.Height + 2),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                UseVisualStyleBackColor = true,
+                Enabled = permissionManager.HasPermission(CameraManagementPermissions.Preset) == AccessResult.Allowed
+            };
+            cbPresetName.Width -= btnGoToPreset.Width + 6;
+            btnGoToPreset.Location = new System.Drawing.Point(cbPresetName.Right + 6, cbPresetName.Top - 1);
+            btnGoToPreset.Click += BtnGoToPreset_Click;
+            tpGeneral.Controls.Add(btnGoToPreset);
+
+            var tsmiRunCameraFunction = new ToolStripMenuItem(Lng.Elem("Run"))
+            {
+                Name = "tsmiRunCameraFunction",
+                Enabled = permissionManager.HasPermission(CameraManagementPermissions.PTZ) == AccessResult.Allowed
+            };
+            tsmiRunCameraFunction.Click += TsmiRunCameraFunction_Click;
+            contextMenuStrip.Items.Insert(0, tsmiRunCameraFunction);
+            lvCameraFunctions.DoubleClick += TsmiRunCameraFunction_Click;
+        }
+
+        private readonly Button btnGoToPreset;
+
+        [RequirePermission(CameraManagementPermissions.Preset)]
+        private void BtnGoToPreset_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.GoToPreset((int)nudPresetNumber.Value);
+        }
+
+        /// <summary>Runs the selected custom commands (also by a double click), e.g. to try a preset URL.</summary>
+        [RequirePermission(CameraManagementPermissions.PTZ)]
+        private void TsmiRunCameraFunction_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.RunSelectedCameraFunctions();
         }
 
         /// <summary>Whether the recorder service runs, and what it does with this camera.</summary>

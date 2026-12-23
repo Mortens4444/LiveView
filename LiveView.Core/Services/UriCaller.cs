@@ -29,6 +29,41 @@ namespace LiveView.Core.Services
             return CallHttpUrl(url, timeoutMs);
         }
 
+        /// <summary>
+        /// Sends a camera command (e.g. go to a PTZ preset: http://camera/decoder_control.cgi?command=31&amp;user=...&amp;pwd=...) with a GET request,
+        /// unlike <see cref="CallUrl"/>, which only probes a URL (HEAD first). Credentials in the URL (http://user:password@host/...) are sent as basic authentication.
+        /// Returns null when the camera accepted it, otherwise the reason (without the URL, it may hold a password).
+        /// </summary>
+        public static string SendCommand(string url, int timeoutMs = 5000)
+        {
+            if (String.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                return "The command is not an HTTP(S) URL.";
+            }
+
+            try
+            {
+                using (var client = new HttpClient { Timeout = TimeSpan.FromMilliseconds(timeoutMs) })
+                using (var request = new HttpRequestMessage(HttpMethod.Get, new UriBuilder(uri) { UserName = String.Empty, Password = String.Empty }.Uri))
+                {
+                    if (!String.IsNullOrEmpty(uri.UserInfo))
+                    {
+                        var credentials = Uri.UnescapeDataString(uri.UserInfo);
+                        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)));
+                    }
+
+                    using (var response = client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                    {
+                        return response.IsSuccessStatusCode ? null : $"The camera answered: {(int)response.StatusCode} {response.ReasonPhrase}.";
+                    }
+                }
+            }
+            catch (Exception ex) when (IsExpectedNetworkFailure(ex))
+            {
+                return $"The camera did not answer ({ex.GetBaseException().Message}).";
+            }
+        }
+
         private static bool CallHttpUrl(string url, int timeoutMs)
         {
             try
