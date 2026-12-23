@@ -72,6 +72,23 @@ namespace LiveView.Recording
             return String.IsNullOrWhiteSpace(Folder) ? String.Empty : Path.Combine(Folder.Trim(), camera.FolderName);
         }
 
+        /// <summary>
+        /// The options <paramref name="camera"/> is recorded with: these, with the motion thresholds of the camera where it has its own
+        /// (<see cref="RecorderCamera.MinimumChangedPercent"/>, <see cref="RecorderCamera.NoiseThreshold"/>). A copy; these options stay unchanged.
+        /// </summary>
+        public MotionRecordingOptions ForCamera(RecorderCamera camera)
+        {
+            if (camera == null)
+            {
+                throw new ArgumentNullException(nameof(camera));
+            }
+
+            var cameraOptions = (MotionRecordingOptions)MemberwiseClone();
+            cameraOptions.MinimumChangedPercent = camera.MinimumChangedPercent ?? MinimumChangedPercent;
+            cameraOptions.NoiseThreshold = camera.NoiseThreshold ?? NoiseThreshold;
+            return cameraOptions.Normalize();
+        }
+
         /// <summary>Values out of their range are replaced with the nearest valid value.</summary>
         public MotionRecordingOptions Normalize()
         {

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -244,7 +245,19 @@ namespace LiveView.Recording
         private void StartStream(RecorderCamera camera, bool record)
         {
             var streamCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationTokenSource.Token);
-            var recorder = record ? new CameraMotionRecorder(camera, options, motionMeterFactory(options), logger) : null;
+            CameraMotionRecorder recorder = null;
+            if (record)
+            {
+                var cameraOptions = options.ForCamera(camera);
+                if (camera.HasOwnMotionThresholds)
+                {
+                    logger.LogInformation($"Motion recording of camera {camera.Description}: own thresholds, motion above " +
+                        $"{cameraOptions.MinimumChangedPercent.ToString(CultureInfo.InvariantCulture)}% changed, noise threshold: {cameraOptions.NoiseThreshold}.");
+                }
+
+                recorder = new CameraMotionRecorder(camera, cameraOptions, motionMeterFactory(cameraOptions), logger);
+            }
+
             var reader = new CameraStreamReader(camera, logger, streamServer, recorder);
             var cancellationToken = streamCancellation.Token;
             var task = Task.Run(async () =>

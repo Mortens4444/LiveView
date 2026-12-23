@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Serialization;
@@ -32,6 +33,16 @@ namespace LiveView.Recording
         /// </summary>
         public string Folder { get; set; }
 
+        /// <summary>The motion threshold of this camera (see <see cref="MotionRecordingOptions.MinimumChangedPercent"/>); null: the common MotionRecording value.</summary>
+        public double? MinimumChangedPercent { get; set; }
+
+        /// <summary>The pixel noise threshold of this camera (see <see cref="MotionRecordingOptions.NoiseThreshold"/>); null: the common MotionRecording value.</summary>
+        public int? NoiseThreshold { get; set; }
+
+        /// <summary>True when the camera has a motion threshold of its own, see <see cref="MotionRecordingOptions.ForCamera"/>.</summary>
+        [JsonIgnore]
+        public bool HasOwnMotionThresholds => MinimumChangedPercent.HasValue || NoiseThreshold.HasValue;
+
         [JsonIgnore]
         public string Description => $"'{DisplayName}' (id: {Id})";
 
@@ -52,6 +63,7 @@ namespace LiveView.Recording
 
         /// <summary>Everything the stream and the recording of the camera depend on: a change restarts the camera.</summary>
         [JsonIgnore]
-        public string Fingerprint => String.Join("\n", Id, Name, Url, UserName, Password, Record, Folder);
+        public string Fingerprint => String.Join("\n", Id, Name, Url, UserName, Password, Record, Folder,
+            MinimumChangedPercent?.ToString("R", CultureInfo.InvariantCulture), NoiseThreshold?.ToString(CultureInfo.InvariantCulture));
     }
 }

@@ -23,6 +23,14 @@ namespace LiveView.Recording
     {
         public static readonly TimeSpan DefaultWarmUp = TimeSpan.FromSeconds(3);
 
+        /// <summary>
+        /// A change of at least this part of <see cref="MotionRecordingOptions.MinimumChangedPercent"/> that is not motion is logged: it shows how far a missed motion
+        /// (e.g. a person who was not recorded) was from the threshold. The biggest such change is logged at most once per <see cref="NearMissLogInterval"/>.
+        /// </summary>
+        public const double NearMissFraction = 0.5;
+
+        public static readonly TimeSpan NearMissLogInterval = TimeSpan.FromMinutes(1);
+
         /// <summary>A video is continued in a new file above this size (AVI 1.0 files must stay below 2 GB).</summary>
         public const long MaxVideoBytes = 1L << 30;
 
@@ -48,6 +56,9 @@ namespace LiveView.Recording
         private int totalSavedVideos;
         private MjpegAviWriter video;
         private string lastSaveError;
+        private DateTime lastNearMissLog = DateTime.MinValue;
+        private double nearMissPeak;
+        private DateTime nearMissPeakTime;
 
         public CameraMotionRecorder(RecorderCamera camera, MotionRecordingOptions options, IMotionMeter motionMeter, ILogger logger, Func<DateTime> clock = null)
         {
@@ -142,7 +153,29 @@ namespace LiveView.Recording
                 {
                     EndMotion();
                 }
+                else if (now >= warmUpEnd.Value)
+                {
+                    NoteNearMiss(changedPercent.Value, now);
+                }
                 RememberImageBeforeMotion(new KeyValuePair<DateTime, byte[]>(now, jpeg));
+            }
+        }
+
+        /// <summary>Logs the biggest change below the motion threshold, see <see cref="NearMissFraction"/>.</summary>
+        private void NoteNearMiss(double changedPercent, DateTime now)
+        {
+            if (changedPercent > 0 && changedPercent >= options.MinimumChangedPercent * NearMissFraction && changedPercent > nearMissPeak)
+            {
+                nearMissPeak = changedPercent;
+                nearMissPeakTime = now;
+            }
+
+            if (nearMissPeak > 0 && now - lastNearMissLog >= NearMissLogInterval)
+            {
+                logger.LogInformation($"Change of {nearMissPeak.ToString("0.00", CultureInfo.InvariantCulture)}% on camera {CameraDescription} at {nearMissPeakTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}, " +
+                    $"not motion: its threshold is {options.MinimumChangedPercent.ToString(CultureInfo.InvariantCulture)}% changed (MinimumChangedPercent).");
+                lastNearMissLog = now;
+                nearMissPeak = 0;
             }
         }
 

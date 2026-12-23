@@ -233,9 +233,95 @@ namespace LiveView.Recorder.Tests
             Assert.That(SavedFiles("*.part"), Is.Empty);
         }
 
+        [Test]
+        public void TheOwnThresholdsOfACameraReplaceTheCommonOnes()
+        {
+            var common = new MotionRecordingOptions { Folder = folder, MinimumChangedPercent = 1.5, NoiseThreshold = 25 };
+
+            var own = common.ForCamera(new RecorderCamera { Id = 1, MinimumChangedPercent = 0.6, NoiseThreshold = 15 });
+            var inherited = common.ForCamera(new RecorderCamera { Id = 2 });
+            var outOfRange = common.ForCamera(new RecorderCamera { Id = 3, MinimumChangedPercent = 150, NoiseThreshold = 0 });
+
+            Assert.That((own.MinimumChangedPercent, own.NoiseThreshold, own.Folder), Is.EqualTo((0.6, 15, folder)));
+            Assert.That((inherited.MinimumChangedPercent, inherited.NoiseThreshold), Is.EqualTo((1.5, 25)));
+            Assert.That((outOfRange.MinimumChangedPercent, outOfRange.NoiseThreshold), Is.EqualTo((100.0, 1)));
+            Assert.That((common.MinimumChangedPercent, common.NoiseThreshold), Is.EqualTo((1.5, 25)), "the common options stay unchanged");
+        }
+
+        [Test]
+        public void ACameraWithALowerOwnThresholdRecordsASmallerMotion()
+        {
+            var common = new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesAfterMotion = 1, MinimumChangedPercent = 1.5, SaveImages = true, SaveVideo = false };
+            recorder = CreateRecorder(common.ForCamera(new RecorderCamera { Id = 1, Name = "Kamera", MinimumChangedPercent = 0.8 }));
+
+            Feed(0, 1.0, 0);
+
+            Assert.That(recorder.MotionCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AChangeOfTheOwnThresholdsRestartsTheCamera()
+        {
+            var camera = new RecorderCamera { Id = 1, Name = "Kamera", Url = "http://camera/video" };
+            var fingerprint = camera.Fingerprint;
+
+            camera.MinimumChangedPercent = 0.8;
+            Assert.That(camera.Fingerprint, Is.Not.EqualTo(fingerprint));
+            fingerprint = camera.Fingerprint;
+
+            camera.NoiseThreshold = 15;
+            Assert.That(camera.Fingerprint, Is.Not.EqualTo(fingerprint));
+        }
+
+        [Test]
+        public void TheBiggestChangeBelowTheThresholdIsLoggedOncePerMinute()
+        {
+            var logger = new ListLogger();
+            recorder = new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera" },
+                new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, MinimumChangedPercent = 1.5, SaveVideo = false }, motionMeter, logger, () => now)
+            { WarmUp = TimeSpan.Zero };
+
+            // 0.5 is below half of the threshold: not logged. 1.2 is logged at once, then 1.4 (the bigger one) only a minute later.
+            Feed(0, 0.5, 1.2, 0, 1.0, 1.4, 0);
+            Assert.That(logger.Messages, Has.Count.EqualTo(1));
+            Assert.That(logger.Messages[0], Does.Contain("Change of 1.20% on camera 'Kamera' (id: 1) at 10:00:01").And.Contain("its threshold is 1.5%"));
+
+            Feed(Enumerable.Repeat(0.0, 120).ToArray());
+            Assert.That(logger.Messages, Has.Count.EqualTo(2));
+            Assert.That(logger.Messages[1], Does.Contain("Change of 1.40% on camera 'Kamera' (id: 1) at 10:00:02"));
+        }
+
+        [Test]
+        public void AMotionIsNotLoggedAsAChangeBelowTheThreshold()
+        {
+            var logger = new ListLogger();
+            recorder = new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera" },
+                new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesAfterMotion = 2, MinimumChangedPercent = 1.5, SaveVideo = false }, motionMeter, logger, () => now)
+            { WarmUp = TimeSpan.Zero };
+
+            // The 1.0 values belong to the motion (the images after it).
+            Feed(0, 20, 1.0, 1.0, 0);
+
+            Assert.That(logger.Messages.Where(message => message.StartsWith("Change of", StringComparison.Ordinal)), Is.Empty);
+        }
+
         private CameraMotionRecorder CreateRecorder(MotionRecordingOptions options)
         {
             return new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera" }, options, motionMeter, NullLogger.Instance, () => now) { WarmUp = TimeSpan.Zero };
+        }
+
+        private sealed class ListLogger : Microsoft.Extensions.Logging.ILogger
+        {
+            public List<string> Messages { get; } = new List<string>();
+
+            public IDisposable BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+            public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+            {
+                Messages.Add(formatter(state, exception));
+            }
         }
 
         private void Feed(params double[] changedPercents)

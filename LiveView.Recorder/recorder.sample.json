@@ -46,7 +46,11 @@
       // false: not recorded, only served to the camera windows while they watch it.
       "Record": true,
       // The images go to Folder\yyyy-MM-dd\; empty: MotionRecording.Folder\camera name\yyyy-MM-dd\.
-      "Folder": ""
+      "Folder": "",
+      // Own motion thresholds of this camera (lower: more sensitive); null or left out: the MotionRecording values.
+      // The log shows the biggest change below the threshold ("Change of ...% on camera ..., not motion"): set it a little below that of a missed person.
+      "MinimumChangedPercent": null,
+      "NoiseThreshold": null
     }
   ]
 }
