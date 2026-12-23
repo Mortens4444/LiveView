@@ -1,0 +1,192 @@
+﻿using Database.Interfaces;
+using Database.Models;
+using LiveView.Core.Services.MotionRecording;
+using LiveView.Forms;
+using LiveView.Recording;
+using Microsoft.Extensions.Logging;
+using Mtf.Permissions.Enums;
+using Mtf.Permissions.Services;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace LiveView.Services.MotionRecording
+{
+    /// <summary>
+    /// Asks the recorder service every second whether there is motion on its recorded cameras, and shows such a camera in a <see cref="MotionWindow"/>
+    /// until <see cref="CloseDelay"/> after the end of the motion. A popup the user closes comes back only at the next motion.
+    /// Only the cameras whose <see cref="Camera.MotionPopup"/> is set (Camera properties, Motion recording tab) and the logged in user may view are shown. Everything runs on the UI thread, except the queries of the recorder.
+    /// </summary>
+    public sealed class RecorderMotionMonitor : IDisposable
+    {
+        private const int PollIntervalInMs = 1000;
+
+        /// <summary>The recorder reports a motion until its last image after the motion, so the popup does not have to wait long.</summary>
+        private static readonly TimeSpan CloseDelay = TimeSpan.FromSeconds(5);
+
+        private readonly ICameraRepository cameraRepository;
+        private readonly PermissionManager<User> permissionManager;
+        private readonly ILogger logger;
+        private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = PollIntervalInMs };
+        private readonly RecorderMotionTracker tracker = new RecorderMotionTracker();
+        private readonly Dictionary<int, OpenPopup> popups = new Dictionary<int, OpenPopup>();
+        private bool polling;
+        private bool disposed;
+        private string lastError;
+
+        public RecorderMotionMonitor(ICameraRepository cameraRepository, PermissionManager<User> permissionManager, ILogger logger)
+        {
+            this.cameraRepository = cameraRepository ?? throw new ArgumentNullException(nameof(cameraRepository));
+            this.permissionManager = permissionManager ?? throw new ArgumentNullException(nameof(permissionManager));
+            this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            timer.Tick += Timer_Tick;
+        }
+
+        /// <summary>Call it on the UI thread.</summary>
+        public void Start()
+        {
+            timer.Start();
+        }
+
+        public void Dispose()
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            disposed = true;
+            timer.Dispose();
+            CloseAll();
+        }
+
+        private async void Timer_Tick(object sender, EventArgs e)
+        {
+            if (polling)
+            {
+                return;
+            }
+
+            polling = true;
+            try
+            {
+                await PollAsync();
+                lastError = null;
+            }
+            catch (Exception ex)
+            {
+                // Logged once, not every second.
+                if (lastError != ex.Message)
+                {
+                    lastError = ex.Message;
+                    logger.LogError(ex, "The motion of the recorded cameras cannot be shown.");
+                }
+            }
+            finally
+            {
+                polling = false;
+            }
+        }
+
+        private async Task PollAsync()
+        {
+            if (permissionManager.CurrentUser == null)
+            {
+                tracker.Reset();
+                CloseAll();
+                return;
+            }
+
+            // The search of the recorder reads the database and a file: not on the UI thread.
+            var status = await Task.Run(() => RecorderLocator.Default.GetStatusAsync());
+            if (disposed || permissionManager.CurrentUser == null)
+            {
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            foreach (var cameraStatus in status?.Cameras.Where(item => item.Motion) ?? Enumerable.Empty<RecorderCameraStatus>())
+            {
+                if (popups.TryGetValue(cameraStatus.Id, out var popup))
+                {
+                    popup.LastMotionUtc = now;
+                }
+            }
+
+            foreach (var cameraStatus in tracker.Update(status))
+            {
+                ShowPopup(cameraStatus.Id, now);
+            }
+
+            foreach (var popup in popups.Values.Where(item => now - item.LastMotionUtc > CloseDelay || !MayView(item.Camera)).ToList())
+            {
+                popup.Form.Close();
+            }
+        }
+
+        private void ShowPopup(int cameraId, DateTime now)
+        {
+            if (popups.TryGetValue(cameraId, out var open))
+            {
+                open.LastMotionUtc = now;
+                return;
+            }
+
+            // The id in recorder.json is the id of the camera in LiveView; an unknown one has no permissions, so it is not shown.
+            // Read at every new motion: a change of the camera's popup setting counts from its next motion.
+            var camera = cameraRepository.Select(cameraId);
+            if (camera == null || !camera.MotionPopup || !MayView(camera))
+            {
+                return;
+            }
+
+            var source = RecorderLocator.Default.GetStreamSource(cameraId);
+            if (source == null)
+            {
+                return;
+            }
+
+            var slot = Enumerable.Range(0, popups.Count + 1).First(index => popups.Values.All(item => item.Slot != index));
+            var form = new MotionWindow(camera.CameraName, source, slot);
+            popups[cameraId] = new OpenPopup(camera, form, slot) { LastMotionUtc = now };
+            form.FormClosed += (sender, e) =>
+            {
+                popups.Remove(cameraId);
+            };
+            form.Show();
+        }
+
+        private bool MayView(Camera camera)
+        {
+            return permissionManager.HasCameraPermission(camera.PermissionCamera) == AccessResult.Allowed;
+        }
+
+        private void CloseAll()
+        {
+            foreach (var popup in popups.Values.ToList())
+            {
+                popup.Form.Close();
+            }
+        }
+
+        private sealed class OpenPopup
+        {
+            public OpenPopup(Camera camera, MotionWindow form, int slot)
+            {
+                Camera = camera;
+                Form = form;
+                Slot = slot;
+            }
+
+            public Camera Camera { get; }
+
+            public MotionWindow Form { get; }
+
+            /// <summary>Its place on the screen, see <see cref="MotionWindow"/>.</summary>
+            public int Slot { get; }
+
+            public DateTime LastMotionUtc { get; set; }
+        }
+    }
+}

@@ -194,6 +194,7 @@ namespace LiveView.Recording
                         LastImageUtc = reader?.LastImageTime,
                         Viewers = streamServer?.GetViewerCount(camera.Id) ?? 0,
                         Motion = recorder?.Motion ?? false,
+                        MotionCount = recorder?.MotionCount ?? 0,
                         SavedImages = recorder?.SavedImages ?? 0,
                         SavedVideos = recorder?.SavedVideos ?? 0,
                         Folder = recorder?.CameraFolder ?? (camera.Record ? options.GetCameraFolder(camera) : null)

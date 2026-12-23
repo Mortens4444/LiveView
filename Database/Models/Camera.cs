@@ -64,6 +64,9 @@ public class Camera : IHaveGuid, IHaveId<int>, Mtf.Database.Interfaces.IHasIdent
     /// <summary>Where the images are saved (in a subfolder named after the camera); empty: the MotionRecording.Folder of the config.</summary>
     public string MotionRecordingFolder { get; set; }
 
+    /// <summary>LiveView opens a popup window with the camera while the recorder service records a motion on it (see LiveView.Services.MotionRecording.RecorderMotionMonitor).</summary>
+    public bool MotionPopup { get; set; } = true;
+
     public int CameraCredentialsId { get; set; }
 
     //public int VideoServerCredentialsId { get; set; }

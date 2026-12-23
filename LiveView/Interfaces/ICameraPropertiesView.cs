@@ -49,5 +49,7 @@ namespace LiveView.Interfaces
         Label LblVideoSources { get; }
 
         PictureBox PbStreamUrl { get; }
+
+        CheckBox ChkMotionPopup { get; }
     }
 }

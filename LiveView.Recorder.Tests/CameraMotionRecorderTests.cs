@@ -69,6 +69,17 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        public void EveryMotionIsCounted()
+        {
+            Feed(0, 20, 30, 0, 0);
+            Assert.That(recorder.MotionCount, Is.EqualTo(1));
+
+            Feed(0, 20);
+            Assert.That(recorder.MotionCount, Is.EqualTo(2));
+            Assert.That(recorder.Motion, Is.True);
+        }
+
+        [Test]
         public void TheImagesOfTheFirstSecondsOfAStreamAreNotMotion()
         {
             recorder.WarmUp = TimeSpan.FromSeconds(1);

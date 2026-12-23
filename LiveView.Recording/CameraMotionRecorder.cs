@@ -41,6 +41,7 @@ namespace LiveView.Recording
         private DateTime lastSampleTime = DateTime.MinValue;
         private DateTime? warmUpEnd;
         private bool motion;
+        private int motionCount;
         private int imagesAfterMotionLeft;
         private int savedImages;
         private int totalSavedImages;
@@ -67,6 +68,9 @@ namespace LiveView.Recording
 
         /// <summary>True while a motion is being saved.</summary>
         public bool Motion => motion;
+
+        /// <summary>Motions since the start, the one in progress included.</summary>
+        public int MotionCount => motionCount;
 
         /// <summary>Images saved since the start.</summary>
         public int SavedImages => totalSavedImages;
@@ -165,6 +169,7 @@ namespace LiveView.Recording
         private void StartMotion(double changedPercent)
         {
             motion = true;
+            motionCount++;
             savedImages = 0;
             logger.LogInformation($"Motion on camera {CameraDescription} ({changedPercent.ToString("0.0", CultureInfo.InvariantCulture)}% changed), it is saved to {CameraFolder}.");
             while (imagesBeforeMotion.Count > 0)

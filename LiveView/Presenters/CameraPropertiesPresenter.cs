@@ -55,6 +55,7 @@ namespace LiveView.Presenters
             view.Camera.StreamId = (int)view.NudStreamId.Value;
             view.Camera.FullscreenMode = (CameraMode)Enum.Parse(typeof(CameraMode), view.CbFullscreenMode.SelectedItem.ToString());
             view.Camera.VideoSourceId = (view.CbVideoSources.SelectedItem as VideoSource)?.Id;
+            view.Camera.MotionPopup = view.ChkMotionPopup.Checked;
 
             cameraRepository.Update(view.Camera);
             logger.LogInfo(CameraManagementPermissions.Update, "Camera '{0}' properties has been changed.", view.Camera.CameraName);
@@ -92,6 +93,7 @@ namespace LiveView.Presenters
             view.TbCameraPassword.Password = CameraPasswordCryptor.PasswordDecrypt(view.Camera.EncryptedPassword);
             view.TbStreamUrl.Text = view.Camera.StreamUrl;
             view.NudStreamId.Value = view.Camera.StreamId ?? 0;
+            view.ChkMotionPopup.Checked = view.Camera.MotionPopup;
 
             view.CbFullscreenMode.SelectedIndexChanged += (object sender, EventArgs e) =>
             {

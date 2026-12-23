@@ -15,6 +15,7 @@ using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
 using LiveView.Services;
+using LiveView.Services.MotionRecording;
 using LiveView.Services.Moxa;
 using LiveView.Services.Network;
 using LiveView.Services.Serial;
@@ -80,6 +81,7 @@ namespace LiveView.Presenters
         private IMainView view;
         private MapLoader mapLoader;
         private KBD300A kBD300A;
+        private RecorderMotionMonitor recorderMotionMonitor;
 
         public MainPresenter(MainPresenterDependencies dependencies, PermissionSetterDependencies permissionSetterDependencies)
             : base(dependencies)
@@ -214,6 +216,7 @@ namespace LiveView.Presenters
             LoadEvents();
             CheckLanguageFile();
             StartJoystick();
+            StartRecorderMotionMonitor();
             StartMotionTriggeredCameras();
         }
 
@@ -344,6 +347,13 @@ namespace LiveView.Presenters
                     }
                 );
             view.TsslJoystick.Text = joystickInitialized ? Lng.Elem("Joystick initialized.") : Lng.Elem("Joystick not found.");
+        }
+
+        /// <summary>A popup shows the cameras of the recorder service while there is motion on them.</summary>
+        private void StartRecorderMotionMonitor()
+        {
+            recorderMotionMonitor = new RecorderMotionMonitor(cameraRepository, permissionManager, Logger);
+            recorderMotionMonitor.Start();
         }
 
         private void StartMotionTriggeredCameras()
@@ -517,6 +527,7 @@ namespace LiveView.Presenters
             {
                 Globals.ControlCenter.CloseSequenceApplications();
                 cancellationTokenSource?.CancelAndDispose();
+                recorderMotionMonitor?.Dispose();
                 JoystickHandler.StopJoystick();
                 StopStartedApplications();
                 var handle = view.GetHandle();

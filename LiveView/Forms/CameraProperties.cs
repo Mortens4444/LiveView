@@ -82,10 +82,23 @@ namespace LiveView.Forms
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
             tpMotionRecording.Controls.Add(lblRecorderStatus);
+
+            chkMotionPopup = new CheckBox
+            {
+                Name = "chkMotionPopup",
+                Text = Lng.Elem("Open a popup window when the recorder service records a motion on this camera"),
+                AutoSize = true,
+                Location = new System.Drawing.Point(9, lblRecorderStatus.Bottom + 12)
+            };
+            tpMotionRecording.Controls.Add(chkMotionPopup);
         }
 
         /// <summary>Whether the recorder service runs, and what it does with this camera.</summary>
         private readonly Label lblRecorderStatus;
+
+        private readonly CheckBox chkMotionPopup;
+
+        public CheckBox ChkMotionPopup => chkMotionPopup;
 
         [RequirePermission(CameraManagementPermissions.Update)]
         private void BtnSave_Click(object sender, EventArgs e)

@@ -13,7 +13,8 @@
     VideoSourceId = @VideoSourceId,
     PermissionCamera = @PermissionCamera,
     MotionRecording = @MotionRecording,
-    MotionRecordingFolder = @MotionRecordingFolder
+    MotionRecordingFolder = @MotionRecordingFolder,
+    MotionPopup = @MotionPopup
 WHERE Id = @Id;
 
 UPDATE Credentials SET 

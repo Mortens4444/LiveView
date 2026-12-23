@@ -41,6 +41,9 @@ namespace LiveView.Recording
         /// <summary>A motion is being saved now.</summary>
         public bool Motion { get; set; }
 
+        /// <summary>Motions since the recorder started: a motion that began and ended between two queries of the status is noticed by it. 0 from an older recorder.</summary>
+        public int MotionCount { get; set; }
+
         /// <summary>Images saved since the recorder started.</summary>
         public int SavedImages { get; set; }
 

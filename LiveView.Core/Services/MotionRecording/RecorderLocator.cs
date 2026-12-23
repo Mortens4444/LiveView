@@ -84,9 +84,21 @@ namespace LiveView.Core.Services.MotionRecording
                 return null;
             }
 
+            return CreateStreamSource(endpoint, camera.Id);
+        }
+
+        /// <summary>The stream of a camera that the recorder listed in its status (<see cref="GetStatusAsync(CancellationToken)"/>); null when there is no recorder any more.</summary>
+        public RecorderStreamSource GetStreamSource(int servedCameraId)
+        {
+            var endpoint = Find();
+            return endpoint == null ? null : CreateStreamSource(endpoint, servedCameraId);
+        }
+
+        private static RecorderStreamSource CreateStreamSource(RecorderEndpoint endpoint, int cameraId)
+        {
             return new RecorderStreamSource
             {
-                Url = $"{endpoint.BaseUrl}camera/{camera.Id}",
+                Url = $"{endpoint.BaseUrl}camera/{cameraId}",
                 Username = CameraStreamServer.UserName,
                 Password = endpoint.AccessKey,
                 CertificateHash = endpoint.CertificateHash,

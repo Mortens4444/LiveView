@@ -67,6 +67,7 @@ BEGIN
         PermissionCamera INT NOT NULL DEFAULT 0,
         MotionRecording BIT NOT NULL CONSTRAINT DF_Cameras_MotionRecording DEFAULT 0,
         MotionRecordingFolder NVARCHAR(260) NULL,
+        MotionPopup BIT NOT NULL CONSTRAINT DF_Cameras_MotionPopup DEFAULT 1,
         FOREIGN KEY (VideoServerId) REFERENCES VideoServers(Id) ON DELETE CASCADE,
         FOREIGN KEY (VideoSourceId) REFERENCES VideoSources(Id) ON DELETE SET NULL,
         FOREIGN KEY (PartnerCameraId) REFERENCES Cameras(Id) ON DELETE NO ACTION,
@@ -83,6 +84,12 @@ END;
 IF COL_LENGTH('Cameras', 'MotionRecordingFolder') IS NULL
 BEGIN
     ALTER TABLE Cameras ADD MotionRecordingFolder NVARCHAR(260) NULL;
+END;
+
+-- On by default: the cameras of older databases open the popup as before this setting.
+IF COL_LENGTH('Cameras', 'MotionPopup') IS NULL
+BEGIN
+    ALTER TABLE Cameras ADD MotionPopup BIT NOT NULL CONSTRAINT DF_Cameras_MotionPopup DEFAULT 1;
 END;
 
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Grids]') AND type in (N'U'))
