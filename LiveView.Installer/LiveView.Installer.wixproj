@@ -1,4 +1,6 @@
 ﻿<Project Sdk="WixToolset.Sdk/7.0.1">
+  <!-- InstallerVersion: a new installer replaces the installed one. -->
+  <Import Project="Installer.props" />
   <PropertyGroup>
     <PackageCompression>Embed</PackageCompression>
     <DisableEmbeddedUI>true</DisableEmbeddedUI>
@@ -8,7 +10,7 @@
     <DefineConstants>
       Company=$(Company);
       ShortVersion=$(ShortVersion);
-      ProgramVersion=$(ProgramVersion);
+      ProgramVersion=$(InstallerVersion);
       LvFilesSource=$(SolutionDir)LiveView\bin\Release\net11.0-windows;
     </DefineConstants>
   </PropertyGroup>

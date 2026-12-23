@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    The version of the installer (MSI and LiveViewSetup.exe), imported by both installer projects. Its fourth part is the hours since 2026-01-01 (UTC) at the build,
+    so every new installer is newer than the installed one: the bundle replaces the installed bundle, and the MSI (MajorUpgrade AllowSameVersionUpgrades,
+    Windows Installer compares only the first three parts) replaces the installed LiveView. The programs keep ProgramVersion (Directory.Build.props).
+  -->
+  <PropertyGroup>
+    <InstallerRevision Condition=" '$(InstallerRevision)' == '' ">$([System.Math]::Floor($([System.DateTime]::UtcNow.Subtract($([System.DateTime]::new(2026, 1, 1))).TotalHours)))</InstallerRevision>
+    <InstallerVersion Condition=" '$(InstallerVersion)' == '' ">$(ShortVersion).0.$(InstallerRevision)</InstallerVersion>
+  </PropertyGroup>
+</Project>

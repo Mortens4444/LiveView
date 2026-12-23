@@ -1,10 +1,12 @@
 ﻿<Project Sdk="WixToolset.Sdk/7.0.1">
+  <!-- InstallerVersion: a new installer replaces the installed one. -->
+  <Import Project="..\LiveView.Installer\Installer.props" />
   <PropertyGroup>
     <OutputType>Bundle</OutputType>
     <TargetName>LiveViewSetup</TargetName>
     <DefineConstants>
       Company=$(Company);
-      ProgramVersion=$(ProgramVersion);
+      ProgramVersion=$(InstallerVersion);
     </DefineConstants>
   </PropertyGroup>
   <ItemGroup>

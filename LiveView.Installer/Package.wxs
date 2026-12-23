@@ -5,7 +5,8 @@
            Compressed="yes"
            InstallerVersion="500"
            UpgradeCode="7e4a39ac-f309-4478-bfe6-e82a9856ab94">
-    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <!-- The installed LiveView is replaced also when it has the same version (only the fourth part of the installer version differs, see Installer.props). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
 
     <Feature Id="LiveViewMainFeature" Title="LiveView .NET 4.6.2">
       <ComponentGroupRef Id="LiveViewComponents"/>

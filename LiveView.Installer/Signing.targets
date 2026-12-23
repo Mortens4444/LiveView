@@ -20,17 +20,30 @@
     <SignTimestampUrl Condition=" '$(SignTimestampUrl)' == '' ">http://timestamp.digicert.com</SignTimestampUrl>
     <_SignTimestampOptions Condition=" '$(SignTimestampUrl)' != 'none' ">/tr $(SignTimestampUrl) /td SHA256</_SignTimestampOptions>
     <_SignCommand>"$(SignToolPath)" sign /sha1 $(SigningCertificateThumbprint) /s My /fd SHA256 $(_SignTimestampOptions) /d "LiveView"</_SignCommand>
+    <!-- A timestamp server sometimes does not answer: the signature is tried once more with another one. -->
+    <SignRetryTimestampUrl Condition=" '$(SignRetryTimestampUrl)' == '' ">http://timestamp.sectigo.com</SignRetryTimestampUrl>
+    <_SignRetryTimestampOptions Condition=" '$(SignTimestampUrl)' != 'none' ">/tr $(SignRetryTimestampUrl) /td SHA256</_SignRetryTimestampOptions>
+    <_SignRetryCommand>"$(SignToolPath)" sign /sha1 $(SigningCertificateThumbprint) /s My /fd SHA256 $(_SignRetryTimestampOptions) /d "LiveView"</_SignRetryCommand>
   </PropertyGroup>
 
   <Target Name="SignMsi">
-    <Exec Command="$(_SignCommand) &quot;%(SignMsi.FullPath)&quot;" />
+    <Exec Command="$(_SignCommand) &quot;%(SignMsi.FullPath)&quot;" ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="_SignMsiExitCode" />
+    </Exec>
+    <Exec Condition=" '$(_SignMsiExitCode)' != '0' " Command="$(_SignRetryCommand) &quot;%(SignMsi.FullPath)&quot;" />
   </Target>
 
   <Target Name="SignBundleEngine">
-    <Exec Command="$(_SignCommand) &quot;%(SignBundleEngine.FullPath)&quot;" />
+    <Exec Command="$(_SignCommand) &quot;%(SignBundleEngine.FullPath)&quot;" ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="_SignBundleEngineExitCode" />
+    </Exec>
+    <Exec Condition=" '$(_SignBundleEngineExitCode)' != '0' " Command="$(_SignRetryCommand) &quot;%(SignBundleEngine.FullPath)&quot;" />
   </Target>
 
   <Target Name="SignBundle">
-    <Exec Command="$(_SignCommand) &quot;%(SignBundle.FullPath)&quot;" />
+    <Exec Command="$(_SignCommand) &quot;%(SignBundle.FullPath)&quot;" ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="_SignBundleExitCode" />
+    </Exec>
+    <Exec Condition=" '$(_SignBundleExitCode)' != '0' " Command="$(_SignRetryCommand) &quot;%(SignBundle.FullPath)&quot;" />
   </Target>
 </Project>
