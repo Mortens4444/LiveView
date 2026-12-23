@@ -265,6 +265,7 @@ namespace LiveView.Presenters
 
             var dbServers = databaseServerRepository.SelectAll();
             var dbServerTreeNodes = CreateDatabaseTreeNodes(dbServers);
+            dbServerTreeNodes.Insert(0, CreateOwnDatabaseTreeNode());
             AddNodes("DBServers", dbServerTreeNodes);
 
             var agentTreeNodes = CreateAgentTreeNodes();
@@ -295,6 +296,56 @@ namespace LiveView.Presenters
                 agentTreeNodes.Add(agentTreeNode);
             }
             return agentTreeNodes;
+        }
+
+        /// <summary>
+        /// The database this LiveView works with (LiveViewConnectionString), or its in-memory storage. Only shown: it is not a row of the database servers,
+        /// so it cannot be modified or deleted here (its Tag is not a <see cref="DatabaseServer"/>).
+        /// </summary>
+        private static TreeNode CreateOwnDatabaseTreeNode()
+        {
+            string text;
+            string toolTip;
+            if (Database.Services.DatabaseInitializer.IsInMemoryStorage)
+            {
+                text = $"{Lng.Elem("In-memory storage")} ({Lng.Elem("the database of this LiveView")})";
+                toolTip = Database.Services.DatabaseInitializer.InMemoryStorageFilePath;
+            }
+            else
+            {
+                var builder = new System.Data.Common.DbConnectionStringBuilder();
+                try
+                {
+                    builder.ConnectionString = Database.Services.DatabaseInitializer.ConnectionString ?? String.Empty;
+                }
+                catch (ArgumentException)
+                {
+                    // An invalid connection string: LiveView could not have started with it, only its parts are missing here.
+                }
+
+                var server = GetConnectionStringValue(builder, "Data Source", "Server", "Address", "Addr", "Network Address") ?? Lng.Elem("unknown server");
+                var database = GetConnectionStringValue(builder, "Initial Catalog", "Database");
+                text = $"{server}{(database == null ? String.Empty : $" - {database}")} ({Lng.Elem("the database of this LiveView")})";
+                toolTip = $"{Lng.Elem("Server")}: {server}, {Lng.Elem("database")}: {database ?? "-"}";
+            }
+
+            return new TreeNode(text, DatabaseServerIconIndex, DatabaseServerIconIndex)
+            {
+                Name = "OwnDatabase",
+                ToolTipText = toolTip
+            };
+        }
+
+        private static string GetConnectionStringValue(System.Data.Common.DbConnectionStringBuilder builder, params string[] keys)
+        {
+            foreach (var key in keys)
+            {
+                if (builder.TryGetValue(key, out var value) && !String.IsNullOrWhiteSpace(value?.ToString()))
+                {
+                    return value.ToString().Trim();
+                }
+            }
+            return null;
         }
 
         private static List<TreeNode> CreateDatabaseTreeNodes(ReadOnlyCollection<DatabaseServer> dbServers)
