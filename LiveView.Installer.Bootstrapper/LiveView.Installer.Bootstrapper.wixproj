@@ -10,6 +10,8 @@
   <ItemGroup>
     <PackageReference Include="WixToolset.BootstrapperApplications.wixext" Version="7.0.1" />
   </ItemGroup>
+  <!-- Signs LiveViewSetup.exe (its engine and the bundle, see Signing.targets). -->
+  <Import Project="..\LiveView.Installer\Signing.targets" />
   <ItemGroup>
     <Content Include="..\LiveView.Installer\bin\x64\Release\cab1.cab" />
     <Content Include="..\LiveView.Installer\bin\x64\Release\cab2.cab" />

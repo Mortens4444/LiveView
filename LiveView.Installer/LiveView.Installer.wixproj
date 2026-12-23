@@ -16,7 +16,11 @@
     <!-- RecorderService.wxs: service recovery and folder permissions (util), firewall exception (firewall). -->
     <PackageReference Include="WixToolset.Util.wixext" Version="7.0.1" />
     <PackageReference Include="WixToolset.Firewall.wixext" Version="7.0.1" />
+    <!-- Certificate.wxs: the certificate of the installer's signature into the Trusted Root store. -->
+    <PackageReference Include="WixToolset.Iis.wixext" Version="7.0.1" />
   </ItemGroup>
+  <!-- Signs the MSI (see Signing.targets). -->
+  <Import Project="Signing.targets" />
   <ItemGroup>
     <!--
       Built with its own platform (AnyCPU), into LiveView\bin\Release\net11.0-windows that the harvested files come from (LvFilesSource).

@@ -9,6 +9,7 @@
 
     <Feature Id="LiveViewMainFeature" Title="LiveView .NET 4.6.2">
       <ComponentGroupRef Id="LiveViewComponents"/>
+      <ComponentGroupRef Id="SigningCertificateComponents"/>
     </Feature>
 
   </Package>

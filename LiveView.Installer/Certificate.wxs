@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:iis="http://wixtoolset.org/schemas/v4/wxs/iis">
+  <!--
+    The public part of the certificate the installer is signed with (CN=Mortens, self-signed, code signing only, end entity; see Signing.targets).
+    It goes into the Trusted Root store of the computer, so the next signed installers show "Verified publisher: Mortens" in the UAC prompt
+    (the first installation cannot: the certificate is not trusted yet). Permanent: it stays after an uninstallation too, so the next installation
+    is verified as well. Remove it by hand (certlm.msc, Trusted Root Certification Authorities, "Mortens") to stop trusting it.
+  -->
+  <Fragment>
+    <Binary Id="binMortensCert" SourceFile="Certificates\Mortens.cer" />
+
+    <ComponentGroup Id="SigningCertificateComponents">
+      <Component Id="cmpMortensRootCertificate" Directory="INSTALLFOLDER" Guid="{C0AE5C19-C9A6-402F-83D1-CD305FA679C5}" Permanent="yes">
+        <RegistryValue Root="HKLM" Key="Software\$(var.Company)\LiveView" Name="SigningCertificateThumbprint" Type="string" Value="FDFFAAFCBB0B0DEF851FBBA9A2ACF3E2F905333F" KeyPath="yes" />
+        <iis:Certificate Id="certMortensRoot" Name="Mortens" StoreLocation="localMachine" StoreName="root" BinaryRef="binMortensCert" Overwrite="yes" Request="no" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

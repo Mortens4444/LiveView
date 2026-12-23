@@ -1,0 +1,36 @@
+<Project>
+  <!--
+    Authenticode signature of the installer (LiveView.Installer.msi) and of the bundle (LiveViewSetup.exe), so the UAC prompt shows the publisher.
+    Imported by both installer projects: these targets replace the empty SignMsi, SignBundleEngine and SignBundle targets of the WiX SDK.
+
+    The certificate: CN=Mortens, self-signed (code signing only, end entity), in the CurrentUser\My store of the computer that builds the installer.
+    Its private key is never put into the repository. Its public part (Certificates\Mortens.cer) is installed by the MSI into the Trusted Root
+    store of the computer (Certificate.wxs): the first installation shows "Unknown publisher", the later ones "Verified publisher: Mortens".
+
+    Without the certificate (e.g. on another computer): build with -p:SignOutput=false.
+    Offline: -p:SignTimestampUrl=none signs without a timestamp (the signature then expires with the certificate, 2036-12-23).
+  -->
+  <PropertyGroup>
+    <SigningCertificateThumbprint Condition=" '$(SigningCertificateThumbprint)' == '' ">FDFFAAFCBB0B0DEF851FBBA9A2ACF3E2F905333F</SigningCertificateThumbprint>
+    <SignOutput Condition=" '$(SignOutput)' == '' ">true</SignOutput>
+    <!-- The cabinets are embedded in the signed MSI and bundle. -->
+    <SignOutputCabs>false</SignOutputCabs>
+    <SignToolPath Condition=" '$(SignToolPath)' == '' and Exists('$(MSBuildProgramFiles32)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe') ">$(MSBuildProgramFiles32)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe</SignToolPath>
+    <SignToolPath Condition=" '$(SignToolPath)' == '' ">signtool.exe</SignToolPath>
+    <SignTimestampUrl Condition=" '$(SignTimestampUrl)' == '' ">http://timestamp.digicert.com</SignTimestampUrl>
+    <_SignTimestampOptions Condition=" '$(SignTimestampUrl)' != 'none' ">/tr $(SignTimestampUrl) /td SHA256</_SignTimestampOptions>
+    <_SignCommand>"$(SignToolPath)" sign /sha1 $(SigningCertificateThumbprint) /s My /fd SHA256 $(_SignTimestampOptions) /d "LiveView"</_SignCommand>
+  </PropertyGroup>
+
+  <Target Name="SignMsi">
+    <Exec Command="$(_SignCommand) &quot;%(SignMsi.FullPath)&quot;" />
+  </Target>
+
+  <Target Name="SignBundleEngine">
+    <Exec Command="$(_SignCommand) &quot;%(SignBundleEngine.FullPath)&quot;" />
+  </Target>
+
+  <Target Name="SignBundle">
+    <Exec Command="$(_SignCommand) &quot;%(SignBundle.FullPath)&quot;" />
+  </Target>
+</Project>
