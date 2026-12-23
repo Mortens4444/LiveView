@@ -60,9 +60,11 @@
         // How long a move takes (the picture is not motion meanwhile), and when the camera goes back.
         "MoveSeconds": 5,
         "ReturnAfterSeconds": 10,
-        // Someone left at the bottom: this long without motion after a motion whose changed pixels were at least MinimumEdgeShare (0-1) in the bottom fifth of the picture.
+        // Someone left at the bottom: this long without motion after a motion whose changed pixels were at least MinimumEdgeShare (0-1) in the bottom fifth of the picture,
+        // and which came down at least MinimumDownwardMove (0-1 of the picture height) from its highest point (someone coming in at the bottom does not leave there).
         "ExitQuietSeconds": 1,
-        "MinimumEdgeShare": 0.3
+        "MinimumEdgeShare": 0.3,
+        "MinimumDownwardMove": 0.2
       }
     }
   ]

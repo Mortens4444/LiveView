@@ -35,6 +35,12 @@ namespace LiveView.Recording
         /// <summary>The last motion left the picture at the bottom when at least this part (0-1) of its changed pixels was in the bottom fifth of the picture.</summary>
         public double MinimumEdgeShare { get; set; } = 0.3;
 
+        /// <summary>
+        /// The motion has to come down at least this much (0-1 of the picture height, the center of its change) from its highest point to the bottom edge:
+        /// someone who only came in at the bottom is not leaving there.
+        /// </summary>
+        public double MinimumDownwardMove { get; set; } = 0.2;
+
         /// <summary>The steps back home: <see cref="ReturnUrls"/>, or <see cref="HomeUrl"/>.</summary>
         public IReadOnlyList<string> GetReturnSteps()
         {
@@ -56,19 +62,22 @@ namespace LiveView.Recording
             ReturnAfterSeconds = Clamp(ReturnAfterSeconds, 1, 3600, 10);
             ExitQuietSeconds = Clamp(ExitQuietSeconds, 0.5, 10, 1);
             MinimumEdgeShare = Clamp(MinimumEdgeShare, 0.05, 1, 0.3);
+            MinimumDownwardMove = Clamp(MinimumDownwardMove, 0, 1, 0.2);
             return this;
         }
 
         /// <summary>Everything the tracking depends on (a change restarts the camera); the URLs only by their count and hash, they hold passwords.</summary>
         public string Fingerprint => String.Join("|", HomeUrl.GetHashCode(), String.Join(",", BottomExitUrls.Select(url => url.GetHashCode())), String.Join(",", ReturnUrls.Select(url => url.GetHashCode())),
             MoveSeconds.ToString("R", CultureInfo.InvariantCulture), ReturnAfterSeconds.ToString("R", CultureInfo.InvariantCulture),
-            ExitQuietSeconds.ToString("R", CultureInfo.InvariantCulture), MinimumEdgeShare.ToString("R", CultureInfo.InvariantCulture));
+            ExitQuietSeconds.ToString("R", CultureInfo.InvariantCulture), MinimumEdgeShare.ToString("R", CultureInfo.InvariantCulture),
+            MinimumDownwardMove.ToString("R", CultureInfo.InvariantCulture));
 
         public override string ToString()
         {
             return $"home: {(String.IsNullOrWhiteSpace(HomeUrl) ? "none" : "set")}, bottom exit: {BottomExitUrls.Count} steps, way back: {GetReturnSteps().Count} steps, " +
                 $"move: {MoveSeconds.ToString(CultureInfo.InvariantCulture)} s, back after {ReturnAfterSeconds.ToString(CultureInfo.InvariantCulture)} s without motion, " +
-                $"exit: {ExitQuietSeconds.ToString(CultureInfo.InvariantCulture)} s quiet after a motion with at least {MinimumEdgeShare.ToString(CultureInfo.InvariantCulture)} of it at the bottom";
+                $"exit: {ExitQuietSeconds.ToString(CultureInfo.InvariantCulture)} s quiet after a motion with at least {MinimumEdgeShare.ToString(CultureInfo.InvariantCulture)} of it at the bottom, " +
+                $"coming down at least {MinimumDownwardMove.ToString(CultureInfo.InvariantCulture)}";
         }
 
         private static double Clamp(double value, double minimum, double maximum, double defaultValue)

@@ -26,6 +26,8 @@ namespace LiveView.Recording
         private bool away;
         private DateTime? lastMotion;
         private MotionRegion lastMotionRegion;
+        private int motionSamples;
+        private double highestMotionCenterY;
         private DateTime settledAt = DateTime.MinValue;
         private string activity;
 
@@ -71,8 +73,17 @@ namespace LiveView.Recording
 
             if (motion)
             {
+                // A new motion starts after a quiet time: where it was the highest shows whether it came down to the bottom edge.
+                if (!lastMotion.HasValue || (now - lastMotion.Value).TotalSeconds >= options.ExitQuietSeconds)
+                {
+                    motionSamples = 0;
+                    highestMotionCenterY = 1;
+                }
+
                 lastMotion = now;
                 lastMotionRegion = region ?? MotionRegion.None;
+                motionSamples++;
+                highestMotionCenterY = Math.Min(highestMotionCenterY, lastMotionRegion.CenterY);
                 return false;
             }
 
@@ -84,9 +95,20 @@ namespace LiveView.Recording
                     var exitRegion = lastMotionRegion;
                     lastMotion = null;
                     lastMotionRegion = null;
-                    if (exitRegion.BottomShare >= options.MinimumEdgeShare && options.BottomExitUrls.Count > 0)
+                    var downward = exitRegion.CenterY - highestMotionCenterY;
+                    var atTheBottom = exitRegion.BottomShare >= options.MinimumEdgeShare;
+                    // Someone who only came in at the bottom (or stopped there) also ends at the bottom: an exit comes down from the picture.
+                    var leftAtTheBottom = atTheBottom && motionSamples >= 2 && downward >= options.MinimumDownwardMove;
+                    if (atTheBottom && !leftAtTheBottom)
                     {
-                        logger.LogInformation($"Camera {camera.Description}: someone left the picture at the bottom ({exitRegion.BottomShare.ToString("0.00", CultureInfo.InvariantCulture)} of the last change), it follows to the exit position.");
+                        logger.LogInformation($"Camera {camera.Description}: the motion ended at the bottom ({exitRegion.BottomShare.ToString("0.00", CultureInfo.InvariantCulture)} of the last change), " +
+                            $"but it did not come down from the picture ({motionSamples} images, down {downward.ToString("0.00", CultureInfo.InvariantCulture)}): not an exit.");
+                    }
+
+                    if (leftAtTheBottom && options.BottomExitUrls.Count > 0)
+                    {
+                        logger.LogInformation($"Camera {camera.Description}: someone left the picture at the bottom ({exitRegion.BottomShare.ToString("0.00", CultureInfo.InvariantCulture)} of the last change, " +
+                            $"down {downward.ToString("0.00", CultureInfo.InvariantCulture)}), it follows to the exit position.");
                         away = true;
                         Go(options.BottomExitUrls, "goes to the exit position");
                         SendNextStep(now);

@@ -76,7 +76,7 @@ namespace LiveView.Recorder.Tests
         public void MotionAtTheExitPositionKeepsTheCameraThere()
         {
             ArriveHome();
-            Feed(AtTheBottom);
+            Feed(InTheMiddle, AtTheBottom);
             Feed(false, false);
             Feed(Enumerable.Repeat(false, 10).ToArray());
 
@@ -86,6 +86,34 @@ namespace LiveView.Recorder.Tests
             Assert.That(sent.Last(), Is.EqualTo(Preset3));
             Feed(false);
             Assert.That(sent.Last(), Is.EqualTo(Preset2));
+        }
+
+        [Test]
+        public void SomeoneComingInAtTheBottomIsNotLeaving()
+        {
+            ArriveHome();
+
+            // 2026-12-23 11:30:20: one image of change in the bottom left corner, then nothing for 1.5 s (came in and stopped).
+            Feed(new MotionRegion(89, 0.12, 0.91, 0, 0.97, 0.84, 0));
+            Feed(Enumerable.Repeat(false, 10).ToArray());
+            // Came in at the bottom and stayed at the bottom.
+            Feed(AtTheBottom, AtTheBottom, AtTheBottom);
+            Feed(Enumerable.Repeat(false, 10).ToArray());
+
+            Assert.That(sent, Is.EqualTo(new[] { Preset1 }));
+        }
+
+        [Test]
+        public void SomeoneComingTowardsTheCameraAndLeavingAtTheBottomIsFollowed()
+        {
+            ArriveHome();
+
+            // 2026-12-23 10:32:34: the center of the change came down from 0.29 to 0.91, the last change was all at the bottom.
+            Feed(new MotionRegion(160, 0.24, 0.29, 0.38, 0, 0.22, 0), new MotionRegion(226, 0.23, 0.56, 0.06, 0.03, 0.31, 0),
+                new MotionRegion(250, 0.27, 0.71, 0, 0.22, 0.18, 0), new MotionRegion(81, 0.40, 0.91, 0, 1, 0, 0));
+            Feed(false, false);
+
+            Assert.That(sent, Is.EqualTo(new[] { Preset1, Preset3 }));
         }
 
         [Test]
