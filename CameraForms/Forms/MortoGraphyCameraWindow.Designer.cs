@@ -87,6 +87,7 @@ namespace CameraForms.Forms
             Name = "MortoGraphyCameraWindow";
             ShowInTaskbar = false;
             Text = "MortoGraphyWindow";
+            TopMost = true;
             FormClosing += MortoGraphyWindow_FormClosing;
             Load += MortoGraphyWindow_Load;
             Shown += MortoGraphyWindow_Shown;

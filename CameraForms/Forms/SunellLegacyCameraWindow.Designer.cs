@@ -83,6 +83,7 @@ namespace CameraForms.Forms
             Name = "SunellLegacyCameraWindow";
             ShowIcon = false;
             ShowInTaskbar = false;
+            TopMost = true;
             FormClosing += SunellLegacyCameraWindow_FormClosing;
             Load += SunellLegacyCameraWindow_Load;
             Shown += SunellLegacyCameraWindow_Shown;
