@@ -115,6 +115,45 @@ namespace LiveView.Forms
             tsmiRunCameraFunction.Click += TsmiRunCameraFunction_Click;
             contextMenuStrip.Items.Insert(0, tsmiRunCameraFunction);
             lvCameraFunctions.DoubleClick += TsmiRunCameraFunction_Click;
+
+            // A play button at the start of every command: a click on it runs that command.
+            components.Add(commandImages);
+            commandImages.Images.Add(CreatePlayImage());
+            lvCameraFunctions.SmallImageList = commandImages;
+            lvCameraFunctions.MouseClick += LvCameraFunctions_MouseClick;
+            lvCameraFunctions.MouseMove += (sender, e) =>
+                lvCameraFunctions.Cursor = lvCameraFunctions.HitTest(e.Location).Location == ListViewHitTestLocations.Image ? Cursors.Hand : Cursors.Default;
+        }
+
+        private readonly ImageList commandImages = new ImageList { ImageSize = new System.Drawing.Size(16, 16), ColorDepth = ColorDepth.Depth32Bit };
+
+        [RequirePermission(CameraManagementPermissions.PTZ)]
+        private void LvCameraFunctions_MouseClick(object sender, MouseEventArgs e)
+        {
+            var hit = lvCameraFunctions.HitTest(e.Location);
+            if (e.Button != MouseButtons.Left || hit.Item == null || hit.Location != ListViewHitTestLocations.Image)
+            {
+                return;
+            }
+
+            permissionManager.EnsurePermissions();
+            presenter.RunCameraFunction(hit.Item);
+        }
+
+        /// <summary>A green triangle pointing right.</summary>
+        private static System.Drawing.Bitmap CreatePlayImage()
+        {
+            var bitmap = new System.Drawing.Bitmap(16, 16);
+            using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+            using (var fill = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(46, 160, 67)))
+            using (var outline = new System.Drawing.Pen(System.Drawing.Color.FromArgb(25, 100, 40)))
+            {
+                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                var triangle = new[] { new System.Drawing.PointF(4, 2), new System.Drawing.PointF(13.5f, 8), new System.Drawing.PointF(4, 14) };
+                graphics.FillPolygon(fill, triangle);
+                graphics.DrawPolygon(outline, triangle);
+            }
+            return bitmap;
         }
 
         private readonly Button btnGoToPreset;

@@ -128,7 +128,8 @@ namespace LiveView.Presenters
                 {
                     var result = new ListViewItem(cameraFunction.FunctionId.ToString())
                     {
-                        Tag = cameraFunction
+                        Tag = cameraFunction,
+                        ImageIndex = PlayImageIndex
                     };
                     result.SubItems.Add(cameraFunction.FunctionCallback);
                     result.SubItems.Add(GetCameraFunctionParametersString(cameraFunction));
@@ -160,7 +161,8 @@ namespace LiveView.Presenters
             cameraFunction.Id = cameraFunctionRepository.InsertAndReturnId<int>(cameraFunction);
             var listViewItem = new ListViewItem(cameraFunction.FunctionId.GetDescription())
             {
-                Tag = cameraFunction
+                Tag = cameraFunction,
+                ImageIndex = PlayImageIndex
             };
             listViewItem.SubItems.Add(cameraFunction.FunctionCallback);
             listViewItem.SubItems.Add(CameraPropertiesPresenter.GetCameraFunctionParametersString(cameraFunction));
@@ -184,6 +186,22 @@ namespace LiveView.Presenters
             }
 
             _ = RunCameraFunctionAsync(cameraFunction);
+        }
+
+        /// <summary>The play button of a command (see CameraProperties): the image of the list items.</summary>
+        public const int PlayImageIndex = 0;
+
+        /// <summary>Runs the command of a list item (its play button).</summary>
+        public void RunCameraFunction(ListViewItem item)
+        {
+            if (item?.Tag is CameraFunction cameraFunction)
+            {
+                _ = RunCameraFunctionAsync(cameraFunction);
+            }
+            else if (item != null)
+            {
+                ShowError(Lng.Elem("This command is not saved yet: open the camera properties again to run it."));
+            }
         }
 
         public void RunSelectedCameraFunctions()
@@ -295,6 +313,10 @@ namespace LiveView.Presenters
                 }
 
                 view.LvCameraFunctions.ImportItemsFromCsv(view.OpenFileDialog.FileName);
+                foreach (ListViewItem item in view.LvCameraFunctions.Items)
+                {
+                    item.ImageIndex = PlayImageIndex;
+                }
             }
         }
 
