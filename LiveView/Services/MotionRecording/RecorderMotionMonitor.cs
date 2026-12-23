@@ -8,6 +8,7 @@ using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -27,6 +28,7 @@ namespace LiveView.Services.MotionRecording
 
         private readonly ICameraRepository cameraRepository;
         private readonly PermissionManager<User> permissionManager;
+        private readonly Func<Rectangle> getWindowBounds;
         private readonly ILogger logger;
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = PollIntervalInMs };
         private readonly RecorderMotionTracker tracker = new RecorderMotionTracker();
@@ -35,10 +37,12 @@ namespace LiveView.Services.MotionRecording
         private bool disposed;
         private string lastError;
 
-        public RecorderMotionMonitor(ICameraRepository cameraRepository, PermissionManager<User> permissionManager, ILogger logger)
+        /// <param name="getWindowBounds">Where a full screen camera window opens now; asked at every new popup.</param>
+        public RecorderMotionMonitor(ICameraRepository cameraRepository, PermissionManager<User> permissionManager, Func<Rectangle> getWindowBounds, ILogger logger)
         {
             this.cameraRepository = cameraRepository ?? throw new ArgumentNullException(nameof(cameraRepository));
             this.permissionManager = permissionManager ?? throw new ArgumentNullException(nameof(permissionManager));
+            this.getWindowBounds = getWindowBounds ?? throw new ArgumentNullException(nameof(getWindowBounds));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
             timer.Tick += Timer_Tick;
         }
@@ -147,9 +151,8 @@ namespace LiveView.Services.MotionRecording
                 return;
             }
 
-            var slot = Enumerable.Range(0, popups.Count + 1).First(index => popups.Values.All(item => item.Slot != index));
-            var form = new MotionWindow(camera.CameraName, source, slot);
-            popups[cameraId] = new OpenPopup(camera, form, slot) { LastMotionUtc = now };
+            var form = new MotionWindow(camera.CameraName, source, getWindowBounds());
+            popups[cameraId] = new OpenPopup(camera, form) { LastMotionUtc = now };
             form.FormClosed += (sender, e) =>
             {
                 popups.Remove(cameraId);
@@ -172,19 +175,15 @@ namespace LiveView.Services.MotionRecording
 
         private sealed class OpenPopup
         {
-            public OpenPopup(Camera camera, MotionWindow form, int slot)
+            public OpenPopup(Camera camera, MotionWindow form)
             {
                 Camera = camera;
                 Form = form;
-                Slot = slot;
             }
 
             public Camera Camera { get; }
 
             public MotionWindow Form { get; }
-
-            /// <summary>Its place on the screen, see <see cref="MotionWindow"/>.</summary>
-            public int Slot { get; }
 
             public DateTime LastMotionUtc { get; set; }
         }

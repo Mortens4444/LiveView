@@ -1,4 +1,5 @@
-﻿using LiveView.Core.Services.MotionRecording;
+﻿using LiveView.Core.Extensions;
+using LiveView.Core.Services.MotionRecording;
 using Mtf.Controls.Video;
 using Mtf.LanguageService;
 using System;
@@ -8,7 +9,7 @@ using System.Windows.Forms;
 namespace LiveView.Forms
 {
     /// <summary>
-    /// The live image of a recorded camera while there is motion on it, in the bottom right corner of the primary screen (several popups: above and beside each other).
+    /// The live image of a recorded camera while there is motion on it, in the place and size of a full screen camera window (the newest of several is on top).
     /// It stays above the other windows, but does not take the focus from them. Opened and closed by the RecorderMotionMonitor.
     /// </summary>
     [System.ComponentModel.DesignerCategory("")]
@@ -16,15 +17,19 @@ namespace LiveView.Forms
     {
         private const int WS_EX_TOPMOST = 0x00000008;
         private const int BufferSize = 409600;
-        private static readonly Size DefaultPopupSize = new Size(480, 310);
 
         private readonly MortoGraphyWindow videoWindow;
         private readonly RecorderStreamSource source;
+        private readonly Rectangle rectangle;
+        private readonly ContextMenuStrip menu = new ContextMenuStrip();
 
-        /// <param name="slot">The number of the place on the screen: 0 is the bottom right corner, the next ones are above it, then to the left.</param>
-        public MotionWindow(string cameraName, RecorderStreamSource source, int slot)
+        /// <param name="rectangle">The bounds of the display of the full screen cameras.</param>
+        public MotionWindow(string cameraName, RecorderStreamSource source, Rectangle rectangle)
         {
             this.source = source ?? throw new ArgumentNullException(nameof(source));
+            this.rectangle = rectangle;
+            Text = $"{Lng.Elem("Motion")}: {cameraName}";
+            _ = menu.Items.Add(Lng.Elem("Close"), null, (sender, e) => Close());
 
             SuspendLayout();
             videoWindow = new MortoGraphyWindow
@@ -35,15 +40,17 @@ namespace LiveView.Forms
                 SizeMode = PictureBoxSizeMode.StretchImage,
                 StreamType = Mtf.Controls.Enums.StreamType.Mjpeg,
                 BufferSize = BufferSize,
+                ContextMenuStrip = menu,
+                OverlayFont = new Font("Arial", 32F, FontStyle.Bold),
+                OverlayLocation = new Point(10, 10),
+                OverlayText = Text,
                 TabStop = false
             };
             Controls.Add(videoWindow);
             Name = nameof(MotionWindow);
-            Text = $"{Lng.Elem("Motion")}: {cameraName}";
-            FormBorderStyle = FormBorderStyle.SizableToolWindow;
+            FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
-            Bounds = GetBounds(Screen.PrimaryScreen.WorkingArea, slot);
             ResumeLayout(false);
         }
 
@@ -58,6 +65,12 @@ namespace LiveView.Forms
                 createParams.ExStyle |= WS_EX_TOPMOST;
                 return createParams;
             }
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            this.SetFormRegion(rectangle);
         }
 
         protected override void OnShown(EventArgs e)
@@ -75,14 +88,14 @@ namespace LiveView.Forms
             base.OnFormClosed(e);
         }
 
-        private static Rectangle GetBounds(Rectangle screen, int slot)
+        protected override void Dispose(bool disposing)
         {
-            var width = Math.Min(DefaultPopupSize.Width, screen.Width);
-            var height = Math.Min(DefaultPopupSize.Height, screen.Height);
-            var rows = screen.Height / height;
-            var columns = screen.Width / width;
-            var place = slot % (rows * columns);
-            return new Rectangle(screen.Right - (((place / rows) + 1) * width), screen.Bottom - (((place % rows) + 1) * height), width, height);
+            if (disposing)
+            {
+                menu.Dispose();
+            }
+
+            base.Dispose(disposing);
         }
     }
 }

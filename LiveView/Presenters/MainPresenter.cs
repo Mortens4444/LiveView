@@ -352,8 +352,30 @@ namespace LiveView.Presenters
         /// <summary>A popup shows the cameras of the recorder service while there is motion on them.</summary>
         private void StartRecorderMotionMonitor()
         {
-            recorderMotionMonitor = new RecorderMotionMonitor(cameraRepository, permissionManager, Logger);
+            recorderMotionMonitor = new RecorderMotionMonitor(cameraRepository, permissionManager, GetFullscreenCameraBounds, Logger);
             recorderMotionMonitor.Start();
+        }
+
+        /// <summary>
+        /// Where the Control Center opens a full screen camera on this computer: on its selected display or on the full screen display, see the display settings.
+        /// The primary screen when neither is available (e.g. a display of an agent is selected, and no full screen display is chosen).
+        /// </summary>
+        private Rectangle GetFullscreenCameraBounds()
+        {
+            if (generalOptionsRepository.Get<bool>(Setting.ShowOnSelectedDisplayWhenOpenedFromControlCenter))
+            {
+                var selectedDisplay = Globals.ControlCenter?.CachedDisplays?.FirstOrDefault(display => display.Selected && !display.IsRemote);
+                if (selectedDisplay != null)
+                {
+                    return selectedDisplay.Bounds;
+                }
+            }
+
+            var fullscreenDisplay = serviceProvider.GetRequiredService<IDisplayRepository>().GetFullscreenDisplay();
+            var localDisplay = fullscreenDisplay == null
+                ? null
+                : serviceProvider.GetRequiredService<IDisplayManager>().GetAll().FirstOrDefault(display => !display.IsRemote && display.GetId() == fullscreenDisplay.Id);
+            return localDisplay?.Bounds ?? Screen.PrimaryScreen.Bounds;
         }
 
         private void StartMotionTriggeredCameras()
