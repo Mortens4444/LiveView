@@ -11,5 +11,8 @@
 
         /// <summary>Forgets the previous image, e.g. after a reconnect, so a stale picture does not count as motion.</summary>
         void Reset();
+
+        /// <summary>Where the picture changed at the last <see cref="Measure"/> (for the <see cref="PresetTracker"/>).</summary>
+        MotionRegion LastRegion => MotionRegion.None;
     }
 }

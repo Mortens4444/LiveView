@@ -56,16 +56,51 @@ namespace LiveView.Recording
 
             var shift = CompensateBrightness ? MedianDifference(luma, last) : 0;
             var changed = 0;
+            long sumX = 0, sumY = 0;
+            int top = 0, bottom = 0, left = 0, right = 0;
             for (var i = 0; i < luma.Length; i++)
             {
                 if (Math.Abs(luma[i] - last[i] - shift) > NoiseThreshold)
                 {
                     changed++;
+                    var x = i % SampleWidth;
+                    var y = i / SampleWidth;
+                    sumX += x;
+                    sumY += y;
+                    if (y < EdgeRows)
+                    {
+                        top++;
+                    }
+                    else if (y >= SampleHeight - EdgeRows)
+                    {
+                        bottom++;
+                    }
+
+                    if (x < EdgeColumns)
+                    {
+                        left++;
+                    }
+                    else if (x >= SampleWidth - EdgeColumns)
+                    {
+                        right++;
+                    }
                 }
             }
 
+            LastRegion = changed == 0
+                ? MotionRegion.None
+                : new MotionRegion(changed, (sumX / (double)changed + 0.5) / SampleWidth, (sumY / (double)changed + 0.5) / SampleHeight,
+                    top / (double)changed, bottom / (double)changed, left / (double)changed, right / (double)changed);
             return changed * 100.0 / luma.Length;
         }
+
+        /// <summary>The rows (and columns) at the edges of the picture whose change shows that something left (or entered) the picture there: a fifth of it.</summary>
+        public const int EdgeRows = SampleHeight / 5;
+
+        public const int EdgeColumns = SampleWidth / 5;
+
+        /// <summary>Where the picture changed at the last <see cref="Measure"/>; <see cref="MotionRegion.None"/> before the first comparison.</summary>
+        public MotionRegion LastRegion { get; private set; } = MotionRegion.None;
 
         /// <summary>Forgets the previous image, e.g. after a reconnect, so a stale picture does not count as motion.</summary>
         public void Reset()
@@ -74,6 +109,7 @@ namespace LiveView.Recording
             {
                 previous = null;
             }
+            LastRegion = MotionRegion.None;
         }
 
         /// <summary>The brightness of a pixel (ITU-R BT.601), as the MotionDetector of Mtf.Controls.Video calculates it.</summary>

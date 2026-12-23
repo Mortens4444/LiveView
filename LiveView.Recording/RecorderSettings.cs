@@ -84,6 +84,10 @@ namespace LiveView.Recording
 
             MotionRecording = (MotionRecording ?? new MotionRecordingOptions()).Normalize();
             Cameras = (Cameras ?? new List<RecorderCamera>()).Where(camera => camera != null).ToList();
+            foreach (var camera in Cameras)
+            {
+                camera.Tracking?.Normalize();
+            }
             var duplicate = Cameras.GroupBy(camera => camera.Id).FirstOrDefault(group => group.Count() > 1);
             if (duplicate != null)
             {

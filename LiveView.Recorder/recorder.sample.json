@@ -50,7 +50,20 @@
       // Own motion thresholds of this camera (lower: more sensitive); null or left out: the MotionRecording values.
       // The log shows the biggest change below the threshold ("Change of ...% on camera ..., not motion"): set it a little below that of a missed person.
       "MinimumChangedPercent": null,
-      "NoiseThreshold": null
+      "NoiseThreshold": null,
+      // Optional (Record must be true): follows a person with the PTZ presets of the camera. The URLs move the camera to a preset (Foscam: command=31 preset 1, 33 preset 2, 35 preset 3).
+      // At start the camera goes home; when someone leaves the picture at the bottom, it goes through BottomExitUrls; after ReturnAfterSeconds without motion it comes back through ReturnUrls.
+      "Tracking": {
+        "HomeUrl": "http://192.168.0.10/decoder_control.cgi?command=31&user=admin&pwd=",
+        "BottomExitUrls": [ "http://192.168.0.10/decoder_control.cgi?command=35&user=admin&pwd=" ],
+        "ReturnUrls": [ "http://192.168.0.10/decoder_control.cgi?command=33&user=admin&pwd=", "http://192.168.0.10/decoder_control.cgi?command=31&user=admin&pwd=" ],
+        // How long a move takes (the picture is not motion meanwhile), and when the camera goes back.
+        "MoveSeconds": 5,
+        "ReturnAfterSeconds": 10,
+        // Someone left at the bottom: this long without motion after a motion whose changed pixels were at least MinimumEdgeShare (0-1) in the bottom fifth of the picture.
+        "ExitQuietSeconds": 1,
+        "MinimumEdgeShare": 0.3
+      }
     }
   ]
 }

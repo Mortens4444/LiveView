@@ -77,6 +77,9 @@ namespace LiveView.Recording
         /// <summary>After the start of a stream (and after every reconnect) its images are not motion for this long, see <see cref="ProcessFrame"/>.</summary>
         public TimeSpan WarmUp { get; set; } = DefaultWarmUp;
 
+        /// <summary>Follows a person with the presets of the camera (<see cref="RecorderCamera.Tracking"/>); null: the camera does not move.</summary>
+        public PresetTracker Tracker { get; set; }
+
         /// <summary>True while a motion is being saved.</summary>
         public bool Motion => motion;
 
@@ -128,7 +131,16 @@ namespace LiveView.Recording
                 return;
             }
 
-            if (changedPercent.Value > options.MinimumChangedPercent && now >= warmUpEnd.Value)
+            var isMotion = changedPercent.Value > options.MinimumChangedPercent && now >= warmUpEnd.Value;
+            if (Tracker != null && Tracker.Process(now, isMotion, motionMeter.LastRegion))
+            {
+                // The camera moves to a preset: its turning picture is not motion, and the picture after the move is not compared with the one before it.
+                motionMeter.Reset();
+                warmUpEnd = now + WarmUp;
+                isMotion = false;
+            }
+
+            if (isMotion)
             {
                 if (!motion)
                 {

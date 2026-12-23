@@ -40,6 +40,8 @@ namespace LiveView.Recorder
             motionDetector.Reset();
         }
 
+        public MotionRegion LastRegion => motionDetector.LastRegion;
+
         /// <summary>The brightness of the <see cref="MotionDetector.SampleWidth"/> x <see cref="MotionDetector.SampleHeight"/> thumbnail, or null when the image cannot be decoded.</summary>
         public static byte[] GetThumbnailLuma(byte[] jpeg)
         {

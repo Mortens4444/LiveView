@@ -39,6 +39,13 @@ namespace LiveView.Recording
         /// <summary>The pixel noise threshold of this camera (see <see cref="MotionRecordingOptions.NoiseThreshold"/>); null: the common MotionRecording value.</summary>
         public int? NoiseThreshold { get; set; }
 
+        /// <summary>Follows a person with the presets of the camera (only when <see cref="Record"/> is set); null: the camera does not move.</summary>
+        public PresetTrackingOptions Tracking { get; set; }
+
+        /// <summary>True when <see cref="Tracking"/> can move the camera: it has a home position or an exit position.</summary>
+        [JsonIgnore]
+        public bool HasTracking => Tracking != null && (!String.IsNullOrWhiteSpace(Tracking.HomeUrl) || Tracking.BottomExitUrls?.Count > 0);
+
         /// <summary>True when the camera has a motion threshold of its own, see <see cref="MotionRecordingOptions.ForCamera"/>.</summary>
         [JsonIgnore]
         public bool HasOwnMotionThresholds => MinimumChangedPercent.HasValue || NoiseThreshold.HasValue;
@@ -64,6 +71,6 @@ namespace LiveView.Recording
         /// <summary>Everything the stream and the recording of the camera depend on: a change restarts the camera.</summary>
         [JsonIgnore]
         public string Fingerprint => String.Join("\n", Id, Name, Url, UserName, Password, Record, Folder,
-            MinimumChangedPercent?.ToString("R", CultureInfo.InvariantCulture), NoiseThreshold?.ToString(CultureInfo.InvariantCulture));
+            MinimumChangedPercent?.ToString("R", CultureInfo.InvariantCulture), NoiseThreshold?.ToString(CultureInfo.InvariantCulture), Tracking?.Fingerprint);
     }
 }

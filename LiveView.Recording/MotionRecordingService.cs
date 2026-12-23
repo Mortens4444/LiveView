@@ -257,6 +257,15 @@ namespace LiveView.Recording
                 }
 
                 recorder = new CameraMotionRecorder(camera, cameraOptions, motionMeterFactory(cameraOptions), logger);
+                if (camera.HasTracking)
+                {
+                    logger.LogInformation($"Camera {camera.Description} follows the motion with its presets: {camera.Tracking}.");
+                    recorder.Tracker = new PresetTracker(camera, camera.Tracking, CameraCommandSender.SendAsync, logger);
+                }
+            }
+            else if (camera.HasTracking)
+            {
+                logger.LogWarning($"Camera {camera.Description} has Tracking, but it is not recorded (Record is false): it does not move.");
             }
 
             var reader = new CameraStreamReader(camera, logger, streamServer, recorder);
