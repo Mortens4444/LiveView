@@ -43,6 +43,7 @@
             tsmiAddComment = new System.Windows.Forms.ToolStripMenuItem();
             tsmiOpenMap = new System.Windows.Forms.ToolStripMenuItem();
             tsmiOpenCamera = new System.Windows.Forms.ToolStripMenuItem();
+            tsmiGoToPreset = new System.Windows.Forms.ToolStripMenuItem();
             tsmiAddFunctionality = new System.Windows.Forms.ToolStripMenuItem();
             tsmiBrowse = new System.Windows.Forms.ToolStripMenuItem();
             tsmiMapIcon = new System.Windows.Forms.ToolStripMenuItem();
@@ -190,9 +191,16 @@
             tsmiOpenCamera.Size = new System.Drawing.Size(145, 22);
             tsmiOpenCamera.Text = "Open camera";
             // 
+            // tsmiGoToPreset
+            // 
+            tsmiGoToPreset.Image = Properties.Resources.house;
+            tsmiGoToPreset.Name = "tsmiGoToPreset";
+            tsmiGoToPreset.Size = new System.Drawing.Size(145, 22);
+            tsmiGoToPreset.Text = "Go to preset";
+            // 
             // tsmiAddFunctionality
             // 
-            tsmiAddFunctionality.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { tsmiOpenCamera, tsmiOpenMap });
+            tsmiAddFunctionality.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { tsmiOpenCamera, tsmiGoToPreset, tsmiOpenMap });
             tsmiAddFunctionality.Image = Properties.Resources.link;
             tsmiAddFunctionality.Name = "tsmiAddFunctionality";
             tsmiAddFunctionality.Size = new System.Drawing.Size(166, 22);
@@ -374,6 +382,7 @@
         private System.Windows.Forms.ToolStripMenuItem tsmiAddComment;
         private System.Windows.Forms.ToolStripMenuItem tsmiOpenMap;
         private System.Windows.Forms.ToolStripMenuItem tsmiOpenCamera;
+        private System.Windows.Forms.ToolStripMenuItem tsmiGoToPreset;
         private System.Windows.Forms.ToolStripMenuItem tsmiAddFunctionality;
         private System.Windows.Forms.ToolStripMenuItem tsmiBrowse;
         private System.Windows.Forms.ToolStripMenuItem tsmiMapIcon;

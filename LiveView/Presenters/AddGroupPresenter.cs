@@ -27,6 +27,9 @@ namespace LiveView.Presenters
         private const int CameraIconIndex = 1;
         private const int OperationIconIndex = 0;
 
+        /// <summary>The event created with the database (InsertInitialData.sql). Deleting it would delete every permission that belongs to it.</summary>
+        private const int DefaultUserEventId = 1;
+
         private IAddGroupView view;
         private readonly IGroupRepository groupRepository;
         private readonly IUserEventRepository userEventRepository;
@@ -202,8 +205,28 @@ namespace LiveView.Presenters
                 return;
             }
 
-            var userEvent = view.GetUserEvent();
-            userEventRepository.DeleteWhere(new { userEvent.Name });
+            try
+            {
+                var userEvent = userEventRepository.GetByName(view.GetUserEvent().Name);
+                if (userEvent == null)
+                {
+                    ShowError("No event has been selected.");
+                    return;
+                }
+
+                if (userEvent.Id == DefaultUserEventId)
+                {
+                    ShowError("The default event cannot be deleted: the permissions of the groups belong to it.");
+                    return;
+                }
+
+                userEventRepository.Delete(userEvent.Id);
+                view.CbEvents.AddItemsAndSelectFirst(userEventRepository.SelectAll());
+            }
+            catch (Exception ex)
+            {
+                logger.LogExceptionAndShowErrorBox(ex, "An error occurred while deleting the event.");
+            }
         }
 
         public void ModifyEvent()

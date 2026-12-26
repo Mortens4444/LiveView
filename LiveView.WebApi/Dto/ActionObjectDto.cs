@@ -13,6 +13,8 @@ namespace LiveView.WebApi.Dto
 
         public int ActionReferencedId { get; set; }
 
+        public CameraFunctionType? FunctionId { get; set; }
+
         public string Comment { get; set; }
 
         public int X { get; set; }

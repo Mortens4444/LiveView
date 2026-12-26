@@ -5,6 +5,7 @@
         NoAction,
         OpenMap,
         OpenCamera,
-        OpenVideoSource
+        OpenVideoSource,
+        GoToPreset
     }
 }

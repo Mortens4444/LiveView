@@ -13,10 +13,8 @@ namespace LiveView.Services
                 return null;
             }
 
-            using (var ms = new MemoryStream(byteArray))
-            {
-                return Image.FromStream(ms);
-            }
+            // GDI+ needs the stream during the whole lifetime of the image: with a disposed stream a JPEG or BMP image cannot be saved again.
+            return Image.FromStream(new MemoryStream(byteArray));
         }
 
         public static byte[] ImageToByteArray(Image image, ImageFormat format = null)

@@ -11,6 +11,9 @@ public class ActionObject : IHaveId<int>, Mtf.Database.Interfaces.IHasIdentifier
 
     public int ActionReferencedId { get; set; }
 
+    /// <summary>GoToPreset: the custom command (e.g. PTZ_Load_Preset_3) to send to the camera of ActionReferencedId, otherwise null.</summary>
+    public CameraFunctionType? FunctionId { get; set; }
+
     public string Comment { get; set; }
 
     public int X { get; set; }

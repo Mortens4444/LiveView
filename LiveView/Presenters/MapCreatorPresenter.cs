@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Mtf.Controls;
 using Mtf.Database.Interfaces;
 using Mtf.Extensions;
+using Mtf.LanguageService;
 using Mtf.MessageBoxes.Enums;
 using Mtf.Permissions.Enums;
 using System;
@@ -30,6 +31,7 @@ namespace LiveView.Presenters
         private readonly IAgentRepository agentRepository;
         private readonly IVideoServerRepository videoServerRepository;
         private readonly ICameraRepository cameraRepository;
+        private readonly ICameraFunctionRepository cameraFunctionRepository;
         private readonly IVideoSourceRepository videoSourceRepository;
         private readonly IGridCameraRepository gridCameraRepository;
         private readonly IMapRepository mapRepository;
@@ -37,8 +39,11 @@ namespace LiveView.Presenters
         private readonly IMapActionObjectRepository mapActionObjectRepository;
         private readonly ILogger<MapCreator> logger;
         private readonly ReadOnlyCollection<GridCamera> gridCameras;
-        private static Mtf.Controls.Models.LocationAndSize imageLocationAndSize;
+        private readonly Dictionary<Control, MapObjectPlacement> placements = new Dictionary<Control, MapObjectPlacement>();
+        private readonly List<int> deletedObjectIds = new List<int>();
+        private Mtf.Controls.Models.LocationAndSize imageLocationAndSize;
         private IMapCreatorView view;
+        private Map loadedMap;
         private Image image;
 
         public MapCreatorPresenter(MapCreatorPresenterDependencies dependencies)
@@ -47,6 +52,7 @@ namespace LiveView.Presenters
             agentRepository = dependencies.AgentRepository;
             videoServerRepository = dependencies.VideoServerRepository;
             cameraRepository = dependencies.CameraRepository;
+            cameraFunctionRepository = dependencies.CameraFunctionRepository;
             gridCameraRepository = dependencies.GridCameraRepository;
             mapRepository = dependencies.MapRepository;
             actionObjectRepository = dependencies.ActionObjectRepository;
@@ -109,6 +115,36 @@ namespace LiveView.Presenters
                 camera => camera.ToString(),
                 MapObjectMenuItem_Click
             );
+            LoadPresetMenu(cameras);
+        }
+
+        /// <summary>The cameras with their "PTZ load preset N position" custom commands (camera properties, Custom commands tab).</summary>
+        private void LoadPresetMenu(IEnumerable<Camera> cameras)
+        {
+            view.TsmiGoToPreset.DropDownItems.Clear();
+            var presets = cameraFunctionRepository.SelectAll()
+                .Where(cameraFunction => cameraFunction.FunctionId >= CameraFunctionType.PTZ_Load_Preset_0 && cameraFunction.FunctionId <= CameraFunctionType.PTZ_Load_Preset_20)
+                .ToLookup(cameraFunction => cameraFunction.CameraId);
+
+            foreach (var camera in cameras.Where(camera => presets.Contains(camera.Id)))
+            {
+                var cameraItem = new ToolStripMenuItem(camera.ToString());
+                foreach (var preset in presets[camera.Id].DistinctBy(preset => preset.FunctionId).OrderBy(preset => preset.FunctionId))
+                {
+                    var presetItem = new ToolStripMenuItem(Lng.Elem(preset.FunctionId.GetDescription()))
+                    {
+                        Tag = preset
+                    };
+                    presetItem.Click += MapObjectMenuItem_Click;
+                    cameraItem.DropDownItems.Add(presetItem);
+                }
+                view.TsmiGoToPreset.DropDownItems.Add(cameraItem);
+            }
+
+            if (view.TsmiGoToPreset.DropDownItems.Count == 0)
+            {
+                view.TsmiGoToPreset.DropDownItems.Add(new ToolStripMenuItem(Lng.Elem("No camera has a preset command (camera properties, Custom commands)")) { Enabled = false });
+            }
         }
 
         public void SetImageLocationAndSize()
@@ -118,7 +154,7 @@ namespace LiveView.Presenters
 
         private void MapObjectMenuItem_Click(object sender, EventArgs e)
         {
-            if (sender is ToolStripMenuItem menuItem && (menuItem.Tag is Camera || menuItem.Tag is VideoSource))
+            if (sender is ToolStripMenuItem menuItem && (menuItem.Tag is Camera || menuItem.Tag is VideoSourceDto || menuItem.Tag is CameraFunction))
             {
                 var dropDownMenu = menuItem.GetCurrentParent() as ToolStripDropDownMenu;
                 var contextMenu = dropDownMenu?.OwnerItem?.OwnerItem?.OwnerItem?.Owner as ContextMenuStrip;
@@ -147,13 +183,16 @@ namespace LiveView.Presenters
             if (view.CbMap.SelectedItem is Map map)
             {
                 var mapObjects = actionObjectRepository.SelectWhere(new { map.Id });
+                view.RtbComment.Text = map.Comment;
+                loadedMap = map;
                 Load(map, mapObjects);
             }
         }
 
         private void Load(Map map, ReadOnlyCollection<ActionObject> mapObjects)
         {
-            view.PCanvas.Controls.Clear();
+            ClearObjects();
+            deletedObjectIds.Clear();
             view.PCanvas.BackgroundImage = Services.ImageConverter.ByteArrayToImage(map.MapImage);
 
             foreach (ActionObject mapObject in mapObjects)
@@ -166,7 +205,7 @@ namespace LiveView.Presenters
                     BorderStyle = BorderStyle.None,
                     CanMove = true,
                     CanSize = true,
-                    Location = new Point(imageLocationAndSize.Left + mapObject.X, imageLocationAndSize.Top + mapObject.Y),
+                    Location = new Point((imageLocationAndSize?.Left ?? 0) + mapObject.X, (imageLocationAndSize?.Top ?? 0) + mapObject.Y),
                     ContextMenuStrip = view.CmsObjectMenu,
                     Text = mapObject.Comment,
                     BackgroundImage = Services.ImageConverter.ByteArrayToImage(mapObject.Image),
@@ -180,8 +219,19 @@ namespace LiveView.Presenters
                     case MapActionType.OpenCamera:
                         panel.Tag = cameraRepository.Select(mapObject.ActionReferencedId);
                         break;
+                    case MapActionType.GoToPreset:
+                        if (mapObject.FunctionId is CameraFunctionType functionType)
+                        {
+                            panel.Tag = new CameraFunction { CameraId = mapObject.ActionReferencedId, FunctionId = functionType };
+                        }
+                        break;
                     case MapActionType.OpenVideoSource:
                         var videoSourceModel = videoSourceRepository.Select(mapObject.ActionReferencedId);
+                        if (videoSourceModel == null)
+                        {
+                            // The video source has been deleted since the map was saved.
+                            break;
+                        }
                         var agent = agentRepository.Select(videoSourceModel.AgentId);
                         var videoSource = new VideoSourceDto
                         {
@@ -192,10 +242,23 @@ namespace LiveView.Presenters
                         break;
                 }
                 view.PCanvas.Controls.Add(panel);
+                if (map.OriginalWidth > 0 && map.OriginalHeight > 0)
+                {
+                    placements[panel] = new MapObjectPlacement
+                    {
+                        BoundsOnImage = new Rectangle(mapObject.X, mapObject.Y, mapObject.Width, mapObject.Height),
+                        ImageSize = new Size(map.OriginalWidth, map.OriginalHeight),
+                        ShownBounds = panel.Bounds
+                    };
+                }
             }
-            var controlsLocationAndSize = mapObjects.Select(mo => new Mtf.Controls.Models.LocationAndSize(mo.X, mo.Y, mo.Width, mo.Height)).ToList();
-            view.PCanvas.Tag = (map, controlsLocationAndSize);
-            MtfPictureBox.RelocateControls(view.PCanvas, new Size(map.OriginalWidth, map.OriginalHeight), controlsLocationAndSize);
+            PlaceObjects(imageLocationAndSize);
+        }
+
+        private void ClearObjects()
+        {
+            view.PCanvas.Controls.Clear();
+            placements.Clear();
         }
 
         public void DeleteMap()
@@ -224,7 +287,7 @@ namespace LiveView.Presenters
             {
                 image = Image.FromFile(view.OpenFileDialog.FileName);
                 view.PCanvas.BackgroundImage = image;
-                view.PCanvas.Controls.Clear();
+                ClearObjects();
             }
         }
 
@@ -233,20 +296,35 @@ namespace LiveView.Presenters
             view.CbMap.SelectedIndex = -1;
             view.CbMap.Text = String.Empty;
             view.RtbComment.Text = String.Empty;
-            view.PCanvas.Controls.Clear();
+            ClearObjects();
+            deletedObjectIds.Clear();
+            loadedMap = null;
             view.PCanvas.BackgroundImage = null;
         }
 
-        public void SaveMap()
+        public bool SaveMap()
         {
+            if (imageLocationAndSize == null)
+            {
+                ShowError("Load an image for the map before saving it.");
+                return false;
+            }
+
             int mapId;
             var map = GetMap();
-            if (view.CbMap.SelectedItem is Map existingMap)
+            var existingMap = GetMapToUpdate();
+            if (existingMap != null)
             {
                 map.Id = existingMap.Id;
                 mapId = map.Id;
                 mapRepository.Update(map);
                 logger.LogInfo(MapManagementPermissions.Update, MapHasBeenUpdated, map);
+
+                foreach (var deletedObjectId in deletedObjectIds)
+                {
+                    actionObjectRepository.Delete(deletedObjectId);
+                }
+                deletedObjectIds.Clear();
             }
             else
             {
@@ -258,7 +336,8 @@ namespace LiveView.Presenters
             {
                 var mapObject = GetMapObject(control);
 
-                if (Int32.TryParse(control.Name, out var id))
+                // A new map gets its own copy of the objects of the map it was made from.
+                if (existingMap != null && Int32.TryParse(control.Name, out var id))
                 {
                     mapObject.Id = id;
                     actionObjectRepository.Update(mapObject);
@@ -273,6 +352,25 @@ namespace LiveView.Presenters
                     });
                 }
             }
+
+            return true;
+        }
+
+        /// <summary>The map to update, or null to save a new map. Typing into the name box clears its selected item, so a missing selection can also mean a renamed map.</summary>
+        private Map GetMapToUpdate()
+        {
+            if (view.CbMap.SelectedItem is Map selectedMap)
+            {
+                return selectedMap;
+            }
+
+            if (loadedMap == null || loadedMap.Name == view.CbMap.Text)
+            {
+                return loadedMap;
+            }
+
+            var question = Lng.FormattedElem("Do you want to rename the map '{0}' to '{1}'? Choose No to save it as a new map.", args: new object[] { loadedMap.Name, view.CbMap.Text });
+            return view.ShowConfirm(Lng.Elem("Confirmation"), question, Decide.No) ? loadedMap : null;
         }
 
         private ActionObject GetMapObject(Control control)
@@ -300,13 +398,20 @@ namespace LiveView.Presenters
                 mapObject.ActionType = MapActionType.OpenCamera;
                 mapObject.ActionReferencedId = camera.Id;
             }
-            if (control.Tag is VideoSourceDto videoSource)
+            else if (control.Tag is VideoSourceDto videoSource)
             {
                 mapObject.ActionType = MapActionType.OpenVideoSource;
                 var videoSourceInfo = videoSourceRepository.SelectVideoSourceAndAgentInfoByName(videoSource.Agent.ServerIp, videoSource.Name);
                 var agent = videoSourceInfo?.Item1;
                 var video = videoSourceInfo?.Item2;
                 mapObject.ActionReferencedId = video?.Id ?? 0;
+            }
+            else if (control.Tag is CameraFunction preset)
+            {
+                // The camera and the preset, not the id of the command: a command added again (e.g. with another URL) gets a new id.
+                mapObject.ActionType = MapActionType.GoToPreset;
+                mapObject.ActionReferencedId = preset.CameraId;
+                mapObject.FunctionId = preset.FunctionId;
             }
             else if (control.Tag is Map actualMap)
             {
@@ -323,20 +428,12 @@ namespace LiveView.Presenters
 
         private Map GetMap()
         {
-            byte[] mapImage;
-            try
-            {
-                mapImage = Services.ImageConverter.ImageToByteArray(view.PCanvas.BackgroundImage);
-            }
-            catch
-            {
-                mapImage = null;
-            }
             return new Map
             {
                 Name = view.CbMap.Text,
                 Comment = view.RtbComment.Text,
-                MapImage = mapImage,
+                // A failed conversion must not be saved as a missing image: it would delete the image of the map.
+                MapImage = Services.ImageConverter.ImageToByteArray(view.PCanvas.BackgroundImage),
                 OriginalHeight = imageLocationAndSize.Height,
                 OriginalWidth = imageLocationAndSize.Width
             };
@@ -385,11 +482,12 @@ namespace LiveView.Presenters
 
                 if (sourceControl is MovableSizablePanel movableSizablePanel)
                 {
-                    if (movableSizablePanel.Tag is ActionObject mapObject)
+                    // The name of an object loaded from the database is its id. It is deleted from the database when the map is saved.
+                    if (Int32.TryParse(movableSizablePanel.Name, out var id))
                     {
-                        mapActionObjectRepository.DeleteWhere(new { mapObject.Id });
-                        actionObjectRepository.Delete(mapObject.Id);
+                        deletedObjectIds.Add(id);
                     }
+                    placements.Remove(movableSizablePanel);
                     movableSizablePanel.Parent.Controls.Remove(movableSizablePanel);
                 }
             }
@@ -449,11 +547,66 @@ namespace LiveView.Presenters
 
         public void CanvasResize()
         {
-            if (view.PCanvas.Tag is ValueTuple<Map, List<Mtf.Controls.Models.LocationAndSize>> tag)
+            var previousImage = imageLocationAndSize;
+            SetImageLocationAndSize();
+            if (!IsVisible(imageLocationAndSize) && IsVisible(previousImage))
             {
-                var (map, controlsLocationAndSize) = tag;
-                MtfPictureBox.RelocateControls(view.PCanvas, new Size(map.OriginalWidth, map.OriginalHeight), controlsLocationAndSize);
+                // The canvas has no area (for example the window is minimized): keep the last usable layout.
+                imageLocationAndSize = view.PCanvas.BackgroundImage == null ? null : previousImage;
+                return;
             }
+
+            PlaceObjects(previousImage);
+        }
+
+        /// <summary>
+        /// Moves the objects to their place on the image as it is shown now.
+        /// The place of an object that was added, moved or resized since the last call is read from <paramref name="previousImage"/>, the image it was put on.
+        /// </summary>
+        private void PlaceObjects(Mtf.Controls.Models.LocationAndSize previousImage)
+        {
+            if (!IsVisible(previousImage) || !IsVisible(imageLocationAndSize))
+            {
+                return;
+            }
+
+            foreach (Control control in view.PCanvas.Controls)
+            {
+                if (!placements.TryGetValue(control, out var placement) || control.Bounds != placement.ShownBounds)
+                {
+                    placement = new MapObjectPlacement
+                    {
+                        BoundsOnImage = new Rectangle(control.Left - previousImage.Left, control.Top - previousImage.Top, control.Width, control.Height),
+                        ImageSize = previousImage.Size
+                    };
+                    placements[control] = placement;
+                }
+
+                var scaleX = (double)imageLocationAndSize.Width / placement.ImageSize.Width;
+                var scaleY = (double)imageLocationAndSize.Height / placement.ImageSize.Height;
+                control.Bounds = new Rectangle(
+                    (int)Math.Round((scaleX * placement.BoundsOnImage.X) + imageLocationAndSize.Left),
+                    (int)Math.Round((scaleY * placement.BoundsOnImage.Y) + imageLocationAndSize.Top),
+                    (int)Math.Round(scaleX * placement.BoundsOnImage.Width),
+                    (int)Math.Round(scaleY * placement.BoundsOnImage.Height));
+                placement.ShownBounds = control.Bounds;
+            }
+        }
+
+        private static bool IsVisible(Mtf.Controls.Models.LocationAndSize image)
+        {
+            return image != null && image.Width > 0 && image.Height > 0;
+        }
+
+        /// <summary>The place of an object on the map image, measured on an image of <see cref="ImageSize"/>, so that repeated resizing does not add up rounding errors.</summary>
+        private sealed class MapObjectPlacement
+        {
+            public Rectangle BoundsOnImage { get; set; }
+
+            public Size ImageSize { get; set; }
+
+            /// <summary>The bounds set by the last placement. Different bounds mean that the user has moved or resized the object.</summary>
+            public Rectangle ShownBounds { get; set; }
         }
     }
 }

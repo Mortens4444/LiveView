@@ -21,6 +21,8 @@ namespace LiveView.Interfaces
 
         ToolStripMenuItem TsmiOpenMap { get; }
 
+        ToolStripMenuItem TsmiGoToPreset { get; }
+
         ImageList IlImages { get; }
     }
 }

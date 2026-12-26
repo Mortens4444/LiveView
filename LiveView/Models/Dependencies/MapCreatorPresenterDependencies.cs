@@ -11,6 +11,7 @@ namespace LiveView.Models.Dependencies
             IAgentRepository agentRepository,
             IVideoServerRepository videoServerRepository,
             ICameraRepository cameraRepository,
+            ICameraFunctionRepository cameraFunctionRepository,
             IVideoSourceRepository videoSourceRepository,
             IGridCameraRepository gridCameraRepository,
             IGeneralOptionsRepository generalOptionsRepository,
@@ -22,6 +23,7 @@ namespace LiveView.Models.Dependencies
         {
             AgentRepository = agentRepository;
             CameraRepository = cameraRepository;
+            CameraFunctionRepository = cameraFunctionRepository;
             GridCameraRepository = gridCameraRepository;
             VideoServerRepository = videoServerRepository;
             MapRepository = mapRepository;
@@ -38,6 +40,8 @@ namespace LiveView.Models.Dependencies
         public IVideoServerRepository VideoServerRepository { get; private set; }
         
         public ICameraRepository CameraRepository { get; private set; }
+
+        public ICameraFunctionRepository CameraFunctionRepository { get; private set; }
 
         public IGridCameraRepository GridCameraRepository { get; private set; }
 

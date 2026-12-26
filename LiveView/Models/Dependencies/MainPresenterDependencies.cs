@@ -13,6 +13,7 @@ namespace LiveView.Models.Dependencies
             PermissionManager<Database.Models.User> permissionManager,
             FormFactory formfactory,
             ICameraRepository cameraRepository,
+            ICameraFunctionRepository cameraFunctionRepository,
             IServiceProvider serviceProvider,
             IMapRepository mapRepository,
             IActionObjectRepository actionObjectRepository,
@@ -28,6 +29,7 @@ namespace LiveView.Models.Dependencies
             : base(generalOptionsRepository, formfactory)
         {
             CameraRepository = cameraRepository;
+            CameraFunctionRepository = cameraFunctionRepository;
             ServiceProvider = serviceProvider;
             UserRepository = userRepository;
             PersonalOptionsRepository = personalOptionsRepository;
@@ -63,6 +65,8 @@ namespace LiveView.Models.Dependencies
         public ITemplateRepository TemplateRepository { get; private set; }
 
         public ICameraRepository CameraRepository { get; private set; }
+
+        public ICameraFunctionRepository CameraFunctionRepository { get; private set; }
 
         public IUserEventRepository UserEventRepository { get; private set; }
 

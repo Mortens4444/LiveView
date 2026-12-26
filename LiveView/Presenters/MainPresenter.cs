@@ -65,6 +65,7 @@ namespace LiveView.Presenters
         private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
         private readonly Uptime uptime;
         private readonly ICameraRepository cameraRepository;
+        private readonly ICameraFunctionRepository cameraFunctionRepository;
         private readonly IServiceProvider serviceProvider;
         private readonly IMapRepository mapRepository;
         private readonly IActionObjectRepository actionObjectRepository;
@@ -91,6 +92,7 @@ namespace LiveView.Presenters
             mainPresenterDependencies = dependencies;
             Logger = dependencies.Logger;
             cameraRepository = dependencies.CameraRepository;
+            cameraFunctionRepository = dependencies.CameraFunctionRepository;
             serviceProvider = dependencies.ServiceProvider;
             mapRepository = dependencies.MapRepository;
             actionObjectRepository = dependencies.ActionObjectRepository;
@@ -587,6 +589,7 @@ namespace LiveView.Presenters
                     mapLoader = ActivatorUtilities.CreateInstance<MapLoader>(serviceProvider, view.PbMap, view.TtHint);
                     mapLoader.CameraObjectClicked += MapLoader_CameraObjectClicked;
                     mapLoader.VideoSourceObjectClicked += MapLoader_VideoSourceObjectClicked;
+                    mapLoader.PresetObjectClicked += MapLoader_PresetObjectClicked;
                 }
                 mapLoader.LoadMap(map);
             }
@@ -601,7 +604,7 @@ namespace LiveView.Presenters
         {
             if (Globals.ControlCenter == null || Globals.ControlCenter.IsDisposed)
             {
-                Globals.ControlCenter = ShowForm<ControlCenter>(null, e.VideoSource);
+                Globals.ControlCenter = ShowForm<ControlCenter>(e.VideoSource);
             }
             else
             {
@@ -619,6 +622,32 @@ namespace LiveView.Presenters
             {
                 Globals.ControlCenter.StartCamera(e.Camera);
             }
+        }
+
+        /// <summary>Moves the camera of the map object to its preset. The camera is not opened.</summary>
+        private void MapLoader_PresetObjectClicked(CustomEventArgs.PresetObjectClickedEventArgs e)
+        {
+            if (e.Camera == null || e.FunctionType == null)
+            {
+                ShowError("The camera or the preset of this map object does not exist any more.");
+                return;
+            }
+
+            if (permissionManager.HasPermission(CameraManagementPermissions.Preset) != AccessResult.Allowed
+                || permissionManager.HasCameraPermission(e.Camera.PermissionCamera) != AccessResult.Allowed)
+            {
+                ShowError(Lng.FormattedElem("User '{0}' has no permission to use the presets of camera '{1}'.", args: new object[] { permissionManager.CurrentUser, e.Camera }));
+                return;
+            }
+
+            var cameraFunction = cameraFunctionRepository.SelectWhere(new { CameraId = e.Camera.Id }).FirstOrDefault(item => item.FunctionId == e.FunctionType);
+            if (cameraFunction == null)
+            {
+                ShowError(GetMissingCameraFunctionMessage(e.FunctionType.Value));
+                return;
+            }
+
+            _ = SendCameraFunctionAsync(cameraFunction, e.Camera, Logger);
         }
 
         public static void StopStartedApplications()

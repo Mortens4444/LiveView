@@ -3,14 +3,19 @@ using Database.Interfaces;
 using Database.Models;
 using LiveView.Core.Services;
 using LiveView.Dto;
+using LiveView.Extensions;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
+using Microsoft.Extensions.Logging;
+using Mtf.Extensions;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes.Enums;
+using Mtf.Permissions.Enums;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace LiveView.Presenters
@@ -161,6 +166,27 @@ namespace LiveView.Presenters
 #else
             view.ShowError(exception);
 #endif
+        }
+
+        /// <summary>Sends the URL of a custom command to the camera (GET) in the background; shows the error when the camera does not accept it.</summary>
+        protected async Task SendCameraFunctionAsync<TLoggerType>(CameraFunction cameraFunction, Camera camera, ILogger<TLoggerType> logger)
+        {
+            var url = cameraFunction.FunctionCallback;
+            var error = await Task.Run(() => UriCaller.SendCommand(url)).ConfigureAwait(true);
+            var description = Lng.Elem(cameraFunction.FunctionId.GetDescription());
+            if (error == null)
+            {
+                logger.LogInfo(CameraManagementPermissions.PTZ, "Camera '{0}': '{1}' has been sent.", camera.CameraName, description);
+            }
+            else
+            {
+                ShowError($"'{description}': {Lng.Elem(error)}");
+            }
+        }
+
+        protected static string GetMissingCameraFunctionMessage(CameraFunctionType functionType)
+        {
+            return $"{Lng.Elem("The camera has no custom command")} '{Lng.Elem(functionType.GetDescription())}'. {Lng.Elem("Add it on the Custom commands tab: the URL that moves the camera to the preset.")}";
         }
 
         public virtual void Load()

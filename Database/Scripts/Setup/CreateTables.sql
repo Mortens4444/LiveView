@@ -283,6 +283,7 @@ BEGIN
         Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
         ActionReferencedId INT NOT NULL,
         ActionType INT NOT NULL,
+        FunctionId INT NULL,
         Comment NVARCHAR(MAX) NOT NULL,
         Image VARBINARY(MAX) NULL,
         X INT NOT NULL,
@@ -290,6 +291,12 @@ BEGIN
         Width INT NOT NULL,
         Height INT NOT NULL
     );
+END;
+
+-- Databases created before the "Go to preset" map objects get the column here.
+IF COL_LENGTH('ActionObjects', 'FunctionId') IS NULL
+BEGIN
+    ALTER TABLE ActionObjects ADD FunctionId INT NULL;
 END;
 
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[MapActionObjects]') AND type in (N'U'))

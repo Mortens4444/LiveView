@@ -29,6 +29,8 @@ namespace LiveView.Dto
 
         public int ActionReferencedId { get; set; } = -1;
 
+        public CameraFunctionType? FunctionId { get; set; }
+
         public string Comment { get; set; } = String.Empty;
 
         public Point Location { get; set; }
@@ -47,6 +49,7 @@ namespace LiveView.Dto
                 Size = new Size(mapObject.Width, mapObject.Height),
                 ActionType = mapObject.ActionType,
                 ActionReferencedId = mapObject.ActionReferencedId,
+                FunctionId = mapObject.FunctionId,
                 Comment = mapObject.Comment
             };
         }

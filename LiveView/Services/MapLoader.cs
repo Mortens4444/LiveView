@@ -22,6 +22,9 @@ namespace LiveView.Services
         public delegate void VideoSourceObjectClickedEventHandler(VideoSourceObjectClickedEventArgs e);
         public event VideoSourceObjectClickedEventHandler VideoSourceObjectClicked;
 
+        public delegate void PresetObjectClickedEventHandler(PresetObjectClickedEventArgs e);
+        public event PresetObjectClickedEventHandler PresetObjectClicked;
+
         private readonly IMapRepository mapRepository;
         private readonly IActionObjectRepository actionObjectRepository;
         private readonly ICameraRepository cameraRepository;
@@ -117,6 +120,11 @@ namespace LiveView.Services
             VideoSourceObjectClicked?.Invoke(e);
         }
 
+        protected virtual void OnPresetObjectClicked(PresetObjectClickedEventArgs e)
+        {
+            PresetObjectClicked?.Invoke(e);
+        }
+
         private void MapObjectPanel_MouseEnter(object sender, EventArgs e)
         {
             var mapObjectPanel = (TransparentPanel)sender;
@@ -155,6 +163,11 @@ namespace LiveView.Services
                     break;
                 case MapActionType.OpenVideoSource:
                     var videoSourceModel = videoSourceRepository.Select(mapObject.ActionReferencedId);
+                    if (videoSourceModel == null)
+                    {
+                        // The video source has been deleted since the map was saved.
+                        break;
+                    }
                     var agent = agentRepository.Select(videoSourceModel.AgentId);
                     var videoSource = new VideoSourceDto
                     {
@@ -162,6 +175,9 @@ namespace LiveView.Services
                         Name = videoSourceModel.Name
                     };
                     OnVideoSourceObjectClicked(new VideoSourceObjectClickedEventArgs(videoSource));
+                    break;
+                case MapActionType.GoToPreset:
+                    OnPresetObjectClicked(new PresetObjectClickedEventArgs(cameraRepository.Select(mapObject.ActionReferencedId), mapObject.FunctionId));
                     break;
                 case MapActionType.OpenMap:
                     var map = MapDto.FromModel(mapRepository.Select(mapObject.ActionReferencedId), actionObjectRepository);

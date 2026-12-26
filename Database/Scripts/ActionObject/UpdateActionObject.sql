@@ -1,6 +1,7 @@
 ﻿UPDATE ActionObjects SET
     ActionReferencedId = @ActionReferencedId,
     ActionType = @ActionType,
+    FunctionId = @FunctionId,
     Comment = @Comment,
     Image = @Image,
     X = @X,

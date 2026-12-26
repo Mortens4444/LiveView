@@ -30,6 +30,8 @@ namespace LiveView.Forms
 
         public ToolStripMenuItem TsmiOpenMap => tsmiOpenMap;
 
+        public ToolStripMenuItem TsmiGoToPreset => tsmiGoToPreset;
+
         public ImageList IlImages => ilImages;
 
         public MapCreator(IServiceProvider serviceProvider) : base(serviceProvider, typeof(MapCreatorPresenter))
@@ -76,8 +78,10 @@ namespace LiveView.Forms
         private void BtnSaveMap_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
-            presenter.SaveMap();
-            presenter.Load();
+            if (presenter.SaveMap())
+            {
+                presenter.Load();
+            }
         }
 
         private void PTemplate_MouseDown(object sender, MouseEventArgs e)

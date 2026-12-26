@@ -1,1 +1,1 @@
-﻿SELECT * FROM MapActionObjects;
+﻿SELECT * FROM ActionObjects;

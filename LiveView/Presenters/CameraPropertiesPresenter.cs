@@ -181,7 +181,7 @@ namespace LiveView.Presenters
             var cameraFunction = GetCameraFunctions().FirstOrDefault(item => item.FunctionId == functionType);
             if (cameraFunction == null)
             {
-                ShowError($"{Lng.Elem("The camera has no custom command")} '{Lng.Elem(functionType.GetDescription())}'. {Lng.Elem("Add it on the Custom commands tab: the URL that moves the camera to the preset.")}");
+                ShowError(GetMissingCameraFunctionMessage(functionType));
                 return;
             }
 
@@ -215,20 +215,9 @@ namespace LiveView.Presenters
             }
         }
 
-        /// <summary>Sends the URL of the command to the camera (GET); shows the error when the camera does not accept it.</summary>
-        private async Task RunCameraFunctionAsync(CameraFunction cameraFunction)
+        private Task RunCameraFunctionAsync(CameraFunction cameraFunction)
         {
-            var url = cameraFunction.FunctionCallback;
-            var error = await Task.Run(() => UriCaller.SendCommand(url)).ConfigureAwait(true);
-            var description = Lng.Elem(cameraFunction.FunctionId.GetDescription());
-            if (error == null)
-            {
-                logger.LogInfo(CameraManagementPermissions.PTZ, "Camera '{0}': '{1}' has been sent.", view.Camera.CameraName, description);
-            }
-            else
-            {
-                ShowError($"'{description}': {Lng.Elem(error)}");
-            }
+            return SendCameraFunctionAsync(cameraFunction, view.Camera, logger);
         }
 
         /// <summary>The commands of the list (also the ones added now), or of the database when the list has none.</summary>
