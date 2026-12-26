@@ -64,7 +64,7 @@ namespace LiveView.Recording
             }
 
             var uri = new Uri(camera.Url);
-            using (var httpClient = CreateHttpClient(uri))
+            using (var httpClient = CreateHttpClient(uri, camera.UserName, camera.Password))
             {
                 var requestUri = RemoveUserInfo(uri);
                 while (!cancellationToken.IsCancellationRequested)
@@ -148,8 +148,11 @@ namespace LiveView.Recording
             Recorder?.StreamLost();
         }
 
-        /// <summary>The credentials are taken from the URL (user:password@host) or from the camera; query string credentials stay in the URL.</summary>
-        private HttpClient CreateHttpClient(Uri uri)
+        /// <summary>
+        /// The client that opens the stream of a camera. The credentials are taken from the URL (user:password@host) or from the camera;
+        /// query string credentials stay in the URL.
+        /// </summary>
+        public static HttpClient CreateHttpClient(Uri uri, string cameraUserName = null, string cameraPassword = null)
         {
             var httpClient = new HttpClient { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
             string username = null;
@@ -160,10 +163,10 @@ namespace LiveView.Recording
                 username = Uri.UnescapeDataString(parts[0]);
                 password = parts.Length > 1 ? Uri.UnescapeDataString(parts[1]) : String.Empty;
             }
-            else if (!String.IsNullOrEmpty(camera.UserName))
+            else if (!String.IsNullOrEmpty(cameraUserName))
             {
-                username = camera.UserName;
-                password = camera.Password ?? String.Empty;
+                username = cameraUserName;
+                password = cameraPassword ?? String.Empty;
             }
 
             if (!String.IsNullOrEmpty(username))
@@ -174,7 +177,7 @@ namespace LiveView.Recording
             return httpClient;
         }
 
-        private static Uri RemoveUserInfo(Uri uri)
+        public static Uri RemoveUserInfo(Uri uri)
         {
             return String.IsNullOrEmpty(uri.UserInfo) ? uri : new UriBuilder(uri) { UserName = String.Empty, Password = String.Empty }.Uri;
         }

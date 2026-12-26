@@ -4,6 +4,7 @@ using LiveView.WebApi.Authorization;
 using LiveView.WebApi.Dto;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
@@ -16,6 +17,8 @@ namespace LiveView.WebApi.Controllers
     [AllowAnonymous]
     public class AuthController : ControllerBase
     {
+        public const string LoginRateLimit = "login";
+
         private readonly IUserRepository userRepository;
         private readonly JwtOptions jwtOptions;
 
@@ -26,6 +29,7 @@ namespace LiveView.WebApi.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting(LoginRateLimit)]
         public ActionResult<LoginResponse> Login([FromBody] LoginRequest request)
         {
             if (string.IsNullOrEmpty(request?.Username) || string.IsNullOrEmpty(request.Password))

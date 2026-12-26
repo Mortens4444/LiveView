@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>LiveView</title>
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="login" class="page" hidden>
+    <img src="icon.png" alt="" width="96" height="96">
+    <h1>LiveView</h1>
+    <label for="username" data-text="username"></label>
+    <input id="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <label for="password" data-text="password"></label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <p id="loginError" class="error" role="alert"></p>
+    <button class="primary" data-text="login"></button>
+  </form>
+
+  <main id="list" class="page" hidden>
+    <header>
+      <h1 data-text="cameras"></h1>
+      <button id="reload" type="button" data-text="reload"></button>
+      <button id="logout" type="button" data-text="logout"></button>
+    </header>
+    <p id="listMessage" role="status"></p>
+    <ul id="cameras"></ul>
+  </main>
+
+  <main id="camera" hidden>
+    <header>
+      <button id="back" type="button" data-label="back">‹</button>
+      <h1 id="cameraName"></h1>
+      <button id="fullscreen" type="button" data-label="fullscreen">⛶</button>
+    </header>
+    <div id="picture">
+      <canvas id="canvas" width="16" height="9"></canvas>
+      <p id="pictureMessage" role="status"></p>
+    </div>
+    <div id="controls">
+      <div id="pad"></div>
+      <div id="zoom"></div>
+      <div id="presets"></div>
+      <p id="controlError" class="error" role="alert"></p>
+    </div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

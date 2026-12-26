@@ -1,19 +1,15 @@
-using Database.Interfaces;
-using LiveView.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Mtf.Permissions.Enums;
-using Mtf.Permissions.Models;
 using System.Reflection;
-using System.Security.Claims;
 
 namespace LiveView.WebApi.Authorization
 {
     /// <summary>
     /// Enforces the Mtf.Permissions requirement declared via <see cref="RequiresPermissionGroupAttribute"/>
     /// on the executing controller, evaluated against the authenticated caller's own permission set
-    /// (built the same way the desktop app builds it, via PermissionSetter) rather than any shared/static state.
+    /// (see <see cref="CurrentUserPermissions"/>) rather than any shared/static state.
     /// </summary>
     public class PermissionAuthorizationFilter : IAsyncActionFilter
     {
@@ -26,13 +22,11 @@ namespace LiveView.WebApi.Authorization
             ["DELETE"] = new[] { "Delete" }
         };
 
-        private readonly IUserRepository userRepository;
-        private readonly PermissionSetter permissionSetter;
+        private readonly CurrentUserPermissions currentUserPermissions;
 
-        public PermissionAuthorizationFilter(IUserRepository userRepository, PermissionSetter permissionSetter)
+        public PermissionAuthorizationFilter(CurrentUserPermissions currentUserPermissions)
         {
-            this.userRepository = userRepository;
-            this.permissionSetter = permissionSetter;
+            this.currentUserPermissions = currentUserPermissions;
         }
 
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
@@ -46,27 +40,12 @@ namespace LiveView.WebApi.Authorization
                 return;
             }
 
-            var userIdClaim = context.HttpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (!int.TryParse(userIdClaim, out var userId))
+            var permissionUser = currentUserPermissions.Get(context.HttpContext.User);
+            if (permissionUser == null)
             {
                 context.Result = new UnauthorizedResult();
                 return;
             }
-
-            var dbUser = userRepository.Select(userId);
-            if (dbUser == null)
-            {
-                context.Result = new UnauthorizedResult();
-                return;
-            }
-
-            var permissionUser = new User<Database.Models.User>
-            {
-                Id = dbUser.Id,
-                Username = dbUser.Username,
-                Tag = dbUser
-            };
-            permissionSetter.SetGroups(permissionUser);
 
             var requiredPermission = ResolveRequiredPermission(attribute.PermissionGroup, context.HttpContext.Request.Method);
             if (permissionUser.HasPermission(requiredPermission) != AccessResult.Allowed)

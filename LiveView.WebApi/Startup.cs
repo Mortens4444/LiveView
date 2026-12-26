@@ -1,12 +1,16 @@
 using Database.Services;
 using LiveView.Core.Dependencies;
 using LiveView.Core.Services;
+using LiveView.Core.Services.MotionRecording;
 using LiveView.WebApi.Authorization;
+using LiveView.WebApi.Controllers;
 using LiveView.WebApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
+using Mtf.Web.Interfaces;
 using System.Text;
+using System.Threading.RateLimiting;
 
 namespace LiveView.WebApi
 {
@@ -19,6 +23,8 @@ namespace LiveView.WebApi
 
             services.AddScoped<PermissionSetterDependencies>();
             services.AddScoped<PermissionSetter>();
+            services.AddScoped<CurrentUserPermissions>();
+            services.AddSingleton(new LiveCameraStream(RecorderLocator.Default.GetStreamSource));
 
             var jwtSigningKeyValue = AppConfig.GetString("JwtSigningKey");
             if (string.IsNullOrWhiteSpace(jwtSigningKeyValue) || Encoding.UTF8.GetBytes(jwtSigningKeyValue).Length < 32)
@@ -53,9 +59,26 @@ namespace LiveView.WebApi
                     .Build();
             });
 
+            services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                // The login is reachable from the phones of the whole network: a password must not be guessed by trying.
+                options.AddPolicy(AuthController.LoginRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? String.Empty,
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+            });
+
             services.AddControllers(options =>
             {
                 options.Filters.Add<PermissionAuthorizationFilter>();
+            }).ConfigureApplicationPartManager(manager =>
+            {
+                // Mtf.Web has no controllers, only base classes made for an older Mtf.Database (IRepository<TModel>, it does not exist any more):
+                // searching it for controllers fails with a ReflectionTypeLoadException, and the application would not start.
+                foreach (var part in manager.ApplicationParts.Where(part => part.Name == typeof(IConverter<,>).Assembly.GetName().Name).ToList())
+                {
+                    manager.ApplicationParts.Remove(part);
+                }
             });
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             services.AddOpenApi();
@@ -65,9 +88,16 @@ namespace LiveView.WebApi
 
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-            app.UseStaticFiles();
+            // Before the static files: the login page of the phones must not be opened (and the password sent) without encryption when there is an HTTPS port.
             app.UseHttpsRedirection();
+            app.UseDefaultFiles();
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                // Checked at every load (304 when it is the same): a phone must not go on with the scripts of an older version.
+                OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"
+            });
             app.UseRouting();
+            app.UseRateLimiter();
             app.UseAuthentication();
             app.UseAuthorization();
             app.UseSwagger();
