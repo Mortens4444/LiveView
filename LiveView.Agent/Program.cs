@@ -2,6 +2,7 @@
 using LiveView.Agent.Services;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
+using LiveView.Core.Services.Logging;
 using LiveView.Core.Services.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -55,7 +56,7 @@ namespace LiveView.Agent
                 try
                 {
                     logger = serviceProvider.GetRequiredService<ILogger<ExceptionHandler>>();
-                    ExceptionHandler.SetLogger(logger);
+                    ExceptionHandler.SetLogger(new ExceptionHandlerLogger(logger));
 
                     var liveViewConnectorLogger = serviceProvider.GetRequiredService<ILogger<LiveViewConnector>>();
                     var displayManager = serviceProvider.GetRequiredService<IDisplayManager>();

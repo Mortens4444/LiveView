@@ -1,5 +1,6 @@
 using CameraForms.Services;
 using Database.Services;
+using LiveView.Core.Services.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.MessageBoxes.Exceptions;
@@ -38,7 +39,7 @@ namespace Sequence
 
             var serviceProvider = ServiceProviderFactory.Create();
             var exceptionLogger = serviceProvider.GetRequiredService<ILogger<ExceptionHandler>>();
-            ExceptionHandler.SetLogger(exceptionLogger);
+            ExceptionHandler.SetLogger(new ExceptionHandlerLogger(exceptionLogger));
 
             if (args.Length != 5)
             {

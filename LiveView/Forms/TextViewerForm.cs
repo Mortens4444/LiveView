@@ -6,7 +6,7 @@ using System.Windows.Forms;
 namespace LiveView.Forms
 {
     /// <summary>
-    /// Shows a long, multiline text (e.g. a log entry with a stack trace) that can be scrolled, selected and copied. Closes with Esc.
+    /// Shows a long, multiline text (e.g. a log entry with a stack trace) wrapped at the edge of the window; it can be scrolled, selected and copied. Closes with Esc.
     /// </summary>
     public sealed class TextViewerForm : Form
     {
@@ -24,8 +24,8 @@ namespace LiveView.Forms
             {
                 Multiline = true,
                 ReadOnly = true,
-                WordWrap = false,
-                ScrollBars = ScrollBars.Both,
+                WordWrap = true,
+                ScrollBars = ScrollBars.Vertical,
                 Dock = DockStyle.Fill,
                 BackColor = SystemColors.Window,
                 ForeColor = SystemColors.WindowText,

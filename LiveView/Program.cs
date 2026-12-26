@@ -2,6 +2,7 @@ using Database.Interfaces;
 using Database.Models;
 using LiveView.Core.Dto;
 using LiveView.Core.Services;
+using LiveView.Core.Services.Logging;
 using LiveView.Core.Services.Net;
 using LiveView.Forms;
 using LiveView.Services;
@@ -56,7 +57,7 @@ namespace LiveView
             {
                 var exceptionLogger = serviceProvider.GetRequiredService<ILogger<ExceptionHandler>>();
 
-                ExceptionHandler.SetLogger(exceptionLogger);
+                ExceptionHandler.SetLogger(new ExceptionHandlerLogger(exceptionLogger));
 
                 StartupDataInitializer.Initialize(serviceProvider);
                 EnsureCameraStreamPassword(exceptionLogger);

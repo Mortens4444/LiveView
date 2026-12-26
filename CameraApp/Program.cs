@@ -5,6 +5,7 @@ using Database.Enums;
 using Database.Services;
 using LiveView.Core.Extensions;
 using LiveView.Core.Services;
+using LiveView.Core.Services.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.MessageBoxes.Exceptions;
@@ -64,7 +65,7 @@ namespace CameraApp
                 }
 
                 logger = serviceProvider.GetRequiredService<ILogger<ExceptionHandler>>();
-                ExceptionHandler.SetLogger(logger);
+                ExceptionHandler.SetLogger(new ExceptionHandlerLogger(logger));
 
                 var context = CameraLaunchContextParser.Parse(args, serviceProvider);
                 if (X86CameraHost.IsNeeded(context.CameraMode))

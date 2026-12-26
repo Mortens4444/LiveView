@@ -1,4 +1,5 @@
-﻿using Database.Interfaces;
+﻿using Database.Enums;
+using Database.Interfaces;
 using Database.Models;
 using LiveView.Extensions;
 using LiveView.Forms;
@@ -64,7 +65,9 @@ namespace LiveView.Presenters
 
         private ListViewItem ToListViewItem(LogEntry entry)
         {
-            var result = new ListViewItem(Lng.Elem(entry.LogType.ToString()));
+            // The entries without an operation or event are not only errors, e.g. "CameraApp.exe started" is one of them too.
+            var isMessage = entry.LogType == LogType.Error && entry.OtherInformation?.Contains("exception", StringComparison.OrdinalIgnoreCase) != true;
+            var result = new ListViewItem(Lng.Elem(isMessage ? "Message" : entry.LogType.ToString()));
             result.SubItems.Add(entry.Date.ToLocalTime().ToString());
             result.SubItems.Add(users.FirstOrDefault(user => user.Id == entry.UserId)?.Username ?? String.Empty);
             if (entry.OperationId.HasValue)
@@ -81,7 +84,7 @@ namespace LiveView.Presenters
             }
             else
             {
-                result.SubItems.Add(Lng.Elem("Exception"));
+                result.SubItems.Add(Lng.Elem(isMessage ? "Message" : "Exception"));
                 result.SubItems.Add(entry.OtherInformation);
             }
             
