@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.Controls.Video.OpenCvSharp;
 using Mtf.Extensions;
-using Mtf.MessageBoxes;
 using Mtf.Network;
 using OpenCvSharp;
 using System;
@@ -116,7 +115,7 @@ namespace LiveView.Agent.Services
             catch (Exception ex)
             {
                 logger.LogException(ex, $"Start video capture server {videoCaptureId} failed.");
-                ErrorBox.Show(ex);
+                ExceptionBox.Show(ex);
             }
         }
     }

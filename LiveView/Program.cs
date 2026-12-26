@@ -34,7 +34,10 @@ namespace LiveView
         static void Main()
         {
             ExceptionHandler.CatchUnhandledExceptions();
+#if DEBUG
+            // Never in a Release build: the App.config (ShowDebugInfo is true in it) is the same for both, and the users should not get a stack trace.
             ExceptionHandler.SetShowDebugInfo(AppConfig.GetBoolean(Database.Constants.ShowDebugInfo));
+#endif
             PreloadSlowStartupParts();
             //CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("hu-HU");
             //CultureInfo.DefaultThreadCurrentCulture = new CultureInfo("hu-HU");

@@ -211,6 +211,7 @@ namespace LiveView.Presenters
             }
             catch (Exception ex)
             {
+                logger.LogException(ex);
                 ShowError(ex);
             }
         }
@@ -809,6 +810,7 @@ namespace LiveView.Presenters
             catch (Exception ex)
             {
                 DebugErrorBox.Show(ex);
+                logger.LogException(ex);
                 ShowError(ex);
             }
         }

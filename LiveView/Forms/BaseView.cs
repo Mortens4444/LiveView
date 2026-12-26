@@ -2,6 +2,7 @@
 
 using Database.Enums;
 using Database.Interfaces;
+using LiveView.Core.Services;
 using LiveView.Interfaces;
 using LiveView.Presenters;
 using LiveView.Services.Coloring;
@@ -123,7 +124,7 @@ namespace LiveView.Forms
 
         public void ShowError(Exception exception)
         {
-            ErrorBox.Show(exception);
+            ExceptionBox.Show(exception);
         }
 
         public Form GetSelf()

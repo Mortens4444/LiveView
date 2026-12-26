@@ -2,6 +2,7 @@
 using Database.Interfaces;
 using Database.Services.PasswordHashers;
 using LiveView.Enums;
+using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
@@ -281,6 +282,7 @@ namespace LiveView.Presenters
             }
             catch (Exception ex)
             {
+                logger.LogException(ex);
                 ShowError(ex);
             }
         }
@@ -303,6 +305,7 @@ namespace LiveView.Presenters
             }
             catch (Exception ex)
             {
+                logger.LogException(ex);
                 ShowError(ex);
             }
         }

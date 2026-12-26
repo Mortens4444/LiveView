@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.Logging;
-using Mtf.MessageBoxes;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -56,7 +55,7 @@ namespace LiveView.Core.Services
             catch (Exception ex)
             {
                 logger?.LogError(ex, "Application start failed.");
-                ErrorBox.Show(ex);
+                ExceptionBox.Show(ex);
                 return null;
             }
         }

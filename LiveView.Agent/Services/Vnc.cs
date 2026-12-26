@@ -1,4 +1,4 @@
-﻿using Mtf.MessageBoxes;
+﻿using LiveView.Core.Services;
 using Mtf.Network;
 using Mtf.Network.EventArg;
 using System;
@@ -43,7 +43,7 @@ namespace LiveView.Agent.Services
             catch (Exception ex)
             {
                 Console.Error.WriteLine(ex);
-                ErrorBox.Show(ex);
+                ExceptionBox.Show(ex);
                 return null;
             }
         }

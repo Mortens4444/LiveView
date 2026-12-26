@@ -2,6 +2,7 @@
 using Database.Models;
 using LiveView.Core.Services;
 using LiveView.Dto;
+using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
@@ -146,6 +147,7 @@ namespace LiveView.Presenters
                 }
                 catch (Exception ex)
                 {
+                    logger.LogException(ex);
                     ShowError(ex);
                 }
             }, 0, itemCount, Lng.Elem("Please wait…"));

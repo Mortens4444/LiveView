@@ -1,4 +1,4 @@
-﻿using Mtf.MessageBoxes;
+﻿using LiveView.Core.Services;
 using Mtf.Network;
 using Mtf.Network.Enums;
 using Mtf.Network.EventArg;
@@ -38,7 +38,7 @@ namespace LiveView.Forms
 
         private void VncClient_ErrorOccurred(object sender, ExceptionEventArgs e)
         {
-            ErrorBox.Show(e.Exception);
+            ExceptionBox.Show(e.Exception);
         }
 
         private void VncClientForm_FormClosing(object sender, FormClosingEventArgs e)
@@ -95,7 +95,7 @@ namespace LiveView.Forms
             }
             catch (Exception ex)
             {
-                ErrorBox.Show(callerFunction, ex);
+                ExceptionBox.Show(callerFunction, ex);
             }
         }
 

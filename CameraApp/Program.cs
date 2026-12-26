@@ -7,7 +7,6 @@ using LiveView.Core.Extensions;
 using LiveView.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mtf.MessageBoxes;
 using Mtf.MessageBoxes.Exceptions;
 using System;
 using System.Diagnostics;
@@ -138,7 +137,7 @@ namespace CameraApp
             {
                 Console.Error.WriteLine(logException);
             }
-            ErrorBox.Show(exception);
+            ExceptionBox.Show(exception);
         }
     }
 }
