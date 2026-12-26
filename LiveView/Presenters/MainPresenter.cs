@@ -287,60 +287,28 @@ namespace LiveView.Presenters
             }
         }
 
+        /// <summary>The stick (or the steering wheel) and the D-pad move the full screen camera. The dead zone is about 15% of the way: a wheel does not turn back exactly to its middle.</summary>
         private void StartJoystick()
         {
+            var joystickPtz = new JoystickPtz(SendMessageToFullScreenCamera);
+            void Move(int deltaX, int deltaY)
+            {
+                var hats = JoystickHandler.State?.PointOfViewControllers;
+                joystickPtz.Update(deltaX, deltaY, hats?.Length > 0 ? hats[0] : JoystickPtz.HatAtRest);
+            }
+
             var joystickInitialized = JoystickHandler.InitializeJoystick(
                     continuePulling: () => true,
                     getDeltaModifier: () => 10,
-                    getMinimumDelta: () => 5,
-                    restAction: (deltaX, deltaY) =>
-                    {
-                        SendMessageToFullScreenCamera(NetworkCommand.StopPanAndTilt.ToString());
-                        SendMessageToFullScreenCamera(NetworkCommand.StopZoom.ToString());
-                    },
-                    forwardOrBackwardAction: (deltaX, deltaY) =>
-                    {
-                        if (deltaY < 0)
-                        {
-                            SendMessageToFullScreenCamera($"{NetworkCommand.TiltToNorth} {deltaY}");
-                        }
-                        else if (deltaY > 0)
-                        {
-                            SendMessageToFullScreenCamera($"{NetworkCommand.TiltToSouth} {deltaY}");
-                        }
-                    },
-                    forwardWithLeftTurnAction: (deltaX, deltaY) =>
-                    {
-                        SendMessageToFullScreenCamera($"{NetworkCommand.PanToWestAndTiltToNorth} {deltaX} {deltaY}");
-                    },
-                    forwardWithRightTurnAction: (deltaX, deltaY) =>
-                    {
-                        SendMessageToFullScreenCamera($"{NetworkCommand.PanToEastAndTiltToNorth} {deltaX} {deltaY}");
-                    },
-                    backwardWithLeftTurnAction: (deltaX, deltaY) =>
-                    {
-                        SendMessageToFullScreenCamera($"{NetworkCommand.PanToWestAndTiltToSouth} {deltaX} {deltaY}");
-                    },
-                    backwardWithRightTurnAction: (deltaX, deltaY) =>
-                    {
-                        SendMessageToFullScreenCamera($"{NetworkCommand.PanToEastAndTiltToSouth} {deltaX} {deltaY}");
-                    },
-                    turnLeftOrRightAction: (deltaX, deltaY) =>
-                    {
-                        if (deltaX < 0)
-                        {
-                            SendMessageToFullScreenCamera($"{NetworkCommand.PanToWest} {deltaX}");
-                        }
-                        else if (deltaX > 0)
-                        {
-                            SendMessageToFullScreenCamera($"{NetworkCommand.PanToEast} {deltaX}");
-                        }
-                    },
-                    afterPullingAction: () =>
-                    {
-                        SendMessageToFullScreenCamera(NetworkCommand.StopPanAndTilt.ToString());
-                        SendMessageToFullScreenCamera(NetworkCommand.StopZoom.ToString());
-                    },
+                    getMinimumDelta: () => 500,
+                    restAction: Move,
+                    forwardOrBackwardAction: Move,
+                    forwardWithLeftTurnAction: Move,
+                    forwardWithRightTurnAction: Move,
+                    backwardWithLeftTurnAction: Move,
+                    backwardWithRightTurnAction: Move,
+                    turnLeftOrRightAction: Move,
+                    afterPullingAction: () => joystickPtz.Update(0, 0),
                     buttonActions: new Action[]
                     {
                         () => Console.WriteLine("Button 1 pressed."),
