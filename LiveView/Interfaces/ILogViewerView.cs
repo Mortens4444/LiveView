@@ -8,5 +8,7 @@ namespace LiveView.Interfaces
         MtfListView LvOperationsEventsAndErrors { get; }
 
         LogEntryFilter GetLogEntryFilter();
+
+        void ShowText(string title, string text);
     }
 }

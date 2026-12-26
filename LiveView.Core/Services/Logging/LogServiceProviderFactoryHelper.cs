@@ -4,7 +4,6 @@ using Database.Services;
 using LiveView.Recording.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mtf.MessageBoxes.Exceptions;
 using Mtf.Permissions.Services;
 using System;
 using System.Diagnostics;
@@ -51,7 +50,7 @@ namespace LiveView.Core.Services.Logging
 
             try
             {
-                return new FileLoggerProvider(DefaultFileLogFolder, Process.GetCurrentProcess().ProcessName, GetLogEntryMessage, exception => exception.GetDetails());
+                return new FileLoggerProvider(DefaultFileLogFolder, Process.GetCurrentProcess().ProcessName, GetLogEntryMessage);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {

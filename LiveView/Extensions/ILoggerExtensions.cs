@@ -4,7 +4,6 @@ using LiveView.Services;
 using Microsoft.Extensions.Logging;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes;
-using Mtf.MessageBoxes.Exceptions;
 using System;
 
 namespace LiveView.Extensions
@@ -52,14 +51,14 @@ namespace LiveView.Extensions
             logger.Log(LogLevel.Error, new LogEntry
             {
                 Date = DateUtils.GetLogDateTime(),
-                OtherInformation = exception.GetDetails()
+                OtherInformation = message ?? String.Empty // The loggers add the exception with its stack trace.
             }, exception);
         }
 
         public static void LogExceptionAndShowErrorBox<TLoggerType>(this ILogger<TLoggerType> logger, Exception exception, string message = null)
         {
-            logger.LogException(exception, exception.GetDetails());
-            ErrorBox.Show(Lng.Elem("General error"), Lng.Elem(message ?? exception.GetDetails()));
+            logger.LogException(exception, message);
+            ErrorBox.Show(Lng.Elem("General error"), Lng.Elem(message ?? exception.Message));
         }
     }
 }

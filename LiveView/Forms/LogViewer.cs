@@ -70,5 +70,20 @@ namespace LiveView.Forms
             permissionManager.EnsurePermissions();
             presenter.CopyToClipboard();
         }
+
+        [RequirePermission(LogManagementPermissions.Select)]
+        private void LvOperationsEventsAndErrors_ItemActivate(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.ShowSelectedEntry();
+        }
+
+        public void ShowText(string title, string text)
+        {
+            using (var form = new TextViewerForm(title, text))
+            {
+                form.ShowDialog(this);
+            }
+        }
     }
 }

@@ -328,6 +328,7 @@
             lvOperationsEventsAndErrors.TabIndex = 0;
             lvOperationsEventsAndErrors.UseCompatibleStateImageBehavior = false;
             lvOperationsEventsAndErrors.View = System.Windows.Forms.View.Details;
+            lvOperationsEventsAndErrors.ItemActivate += LvOperationsEventsAndErrors_ItemActivate;
             // 
             // chKind
             // 

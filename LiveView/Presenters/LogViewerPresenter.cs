@@ -73,7 +73,7 @@ namespace LiveView.Presenters
                 result.SubItems.Add($"{Lng.Elem(operation.PermissionGroup.Replace("ManagementPermissions", String.Empty))} {Lng.Elem(operation.PermissionValue)}");
                 result.SubItems.Add(Lng.Elem(entry.OtherInformation));
             }
-            if (entry.UserEventId.HasValue)
+            else if (entry.UserEventId.HasValue)
             {
                 //var @event = events.First(o => o.Id == entry.OperationId);
                 result.SubItems.Add(Lng.Elem("Event"));
@@ -88,6 +88,21 @@ namespace LiveView.Presenters
             return result;
         }
 
+        /// <summary>The list shows only the beginning of a long entry (e.g. a stack trace) in one line: the whole text is shown in its own window.</summary>
+        public void ShowSelectedEntry()
+        {
+            var item = view.LvOperationsEventsAndErrors.FocusedItem;
+            if (item == null)
+            {
+                return;
+            }
+
+            // The last column is the text of the entry, the ones before it (kind, date, user, operation) identify it.
+            var texts = item.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(subItem => subItem.Text).ToList();
+            var title = String.Join(" - ", texts.Take(texts.Count - 1).Where(text => !String.IsNullOrEmpty(text)));
+            view.ShowText(title, texts.Last());
+        }
+
         public void CopyToClipboard()
         {
             try
@@ -96,6 +111,7 @@ namespace LiveView.Presenters
             }
             catch (Exception ex)
             {
+                logger.LogException(ex);
                 ShowError(ex);
             }
         }
