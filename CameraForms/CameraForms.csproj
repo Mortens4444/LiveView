@@ -9,6 +9,10 @@
     <AnalysisLevel>latest-all</AnalysisLevel>
     <RootNamespace>CameraForms</RootNamespace>
     <WarningLevel>9999</WarningLevel>
+    <!-- VideoLAN.LibVLC.Windows: only the x64 files are copied (107 MB), VLC windows are only created in CameraApp and Sequence, which run as 64-bit processes. -->
+    <VlcWindowsX64Enabled>true</VlcWindowsX64Enabled>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,6 +33,8 @@
     <PackageReference Include="Mtf.Controls.Video.VLC" Version="1.0.47" />
     <PackageReference Include="Mtf.Network" Version="3.0.0" />
     <PackageReference Include="Mtf.Windows.Forms.LanguageService" Version="3.1.24" />
+    <!-- Direct reference: Mtf.Controls.Video.VLC excludes the build targets of this package, which copy libvlc.dll and its plugins to the output. -->
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
   </ItemGroup>
 
   <ItemGroup>
