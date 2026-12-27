@@ -5,6 +5,7 @@ using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
+using LiveView.Services;
 using LiveView.Services.VideoServer;
 using Microsoft.Extensions.Logging;
 using Mtf.LanguageService;
@@ -261,15 +262,22 @@ namespace LiveView.Presenters
             var videoServers = videoServerRepository.SelectAll();
             var cameras = cameraRepository.SelectAll();
             var videoServerTreeNodes = CreateServerAndCamerasTreeNodes(videoServers, cameras);
-            AddNodes("Servers", videoServerTreeNodes);
 
             var dbServers = databaseServerRepository.SelectAll();
             var dbServerTreeNodes = CreateDatabaseTreeNodes(dbServers);
             dbServerTreeNodes.Insert(0, CreateOwnDatabaseTreeNode());
-            AddNodes("DBServers", dbServerTreeNodes);
 
             var agentTreeNodes = CreateAgentTreeNodes();
-            AddNodes("Agents", agentTreeNodes);
+
+            TreeViewState.KeepWhile(view.ServersAndCameras, () =>
+            {
+                AddNodes("Servers", videoServerTreeNodes);
+                AddNodes("DBServers", dbServerTreeNodes);
+                AddNodes("Agents", agentTreeNodes);
+            });
+
+            // The tree selects another node without an AfterSelect event when the selected one has been deleted.
+            ChangeButtonStates(view.ServersAndCameras.SelectedNode);
         }
 
         private static List<TreeNode> CreateAgentTreeNodes()
@@ -399,9 +407,7 @@ namespace LiveView.Presenters
         private void AddNodes(string nodeName, IEnumerable<TreeNode> newNodes)
         {
             var parentNode = view.ServersAndCameras.Nodes[nodeName];
-            parentNode.Nodes.Clear();
             view.AddNodes(parentNode, newNodes);
-            view.ExpandAll(parentNode);
         }
 
         public void ChangeButtonStates(TreeNode treeNode)
