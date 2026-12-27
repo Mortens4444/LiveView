@@ -62,7 +62,7 @@ namespace LiveView.Presenters
             });
             //SaveCameraProcesses(templateId);
             SaveSequenceProcesses(templateId);
-            logger.LogInfo(TemplateManagementPermissions.Update, $"Template '{0}' has been saved.", view.TbTemplateName.Text);
+            logger.LogInfo(TemplateManagementPermissions.Update, "Template '{0}' has been saved.", view.TbTemplateName.Text);
             Load();
         }
 
@@ -97,7 +97,7 @@ namespace LiveView.Presenters
                 });
             }
 
-            logger.LogInfo(TemplateManagementPermissions.Update, $"Template '{0}' sequence process(es) has been saved.", view.TbTemplateName.Text);
+            logger.LogInfo(TemplateManagementPermissions.Update, "Template '{0}' sequence process(es) has been saved.", view.TbTemplateName.Text);
         }
 
         public override void Load()

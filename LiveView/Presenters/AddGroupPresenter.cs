@@ -12,6 +12,7 @@ using Mtf.Extensions.Interfaces;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes.Enums;
 using Mtf.Permissions.Enums;
+using Mtf.Permissions.Services;
 using Mtf.Windows.Forms.Extensions;
 using System;
 using System.Collections.ObjectModel;
@@ -38,6 +39,7 @@ namespace LiveView.Presenters
         private readonly IPermissionRepository permissionRepository;
         private readonly ICameraPermissionRepository cameraPermissionRepository;
         private readonly ILogger<AddGroup> logger;
+        private readonly PermissionManager<User> permissionManager;
 
         public AddGroupPresenter(AddGroupPresenterDependencies dependencies)
             : base(dependencies)
@@ -49,6 +51,7 @@ namespace LiveView.Presenters
             permissionRepository = dependencies.PermissionRepository;
             cameraPermissionRepository = dependencies.CameraPermissionRepository;
             logger = dependencies.Logger;
+            permissionManager = dependencies.PermissionManager;
         }
 
         public new void SetView(IView view)
@@ -65,6 +68,16 @@ namespace LiveView.Presenters
                 if (String.IsNullOrWhiteSpace(group.Name))
                 {
                     ShowError("The group name cannot be empty.");
+                    return;
+                }
+
+                // The form requires only one of the two permissions.
+                var requiredPermission = group.Id == 0 ? GroupManagementPermissions.Create : GroupManagementPermissions.Update;
+                if (permissionManager.HasPermission(requiredPermission) != AccessResult.Allowed)
+                {
+                    var message = Lng.FormattedElem(group.Id == 0 ? "User '{0}' has no permission to create group." : "User '{0}' has no permission to modify group.", args: permissionManager.CurrentUser);
+                    logger.LogError(message);
+                    ShowError(message);
                     return;
                 }
 

@@ -49,13 +49,14 @@ namespace LiveView.Forms
 
         public LogEntryFilter GetLogEntryFilter()
         {
-            var fromDate = dtpFrom.Value.ToUniversalTime();
-            var toDate = dtpTo.Value.ToUniversalTime();
+            // The entries are stored in UTC, but the date and the time are chosen (and shown in the list) in local time.
+            var from = dtpFrom.Value.Date.AddHours((int)nudFromHour.Value).AddMinutes((int)nudFromMinutes.Value).ToUniversalTime();
+            var to = dtpTo.Value.Date.AddHours((int)nudToHour.Value).AddMinutes((int)nudToMinutes.Value).AddSeconds(59).ToUniversalTime();
 
             return new LogEntryFilter
             {
-                From = chkDates.Checked ? new DateTime(fromDate.Year, fromDate.Month, fromDate.Day, (int)nudFromHour.Value, (int)nudFromMinutes.Value, 0) : new DateTime(1800, 1, 1),
-                To = chkDates.Checked ? new DateTime(toDate.Year, toDate.Month, toDate.Day, (int)nudToHour.Value, (int)nudToMinutes.Value, 59) : DateTime.MaxValue,
+                From = chkDates.Checked ? from : new DateTime(1800, 1, 1),
+                To = chkDates.Checked ? to : DateTime.MaxValue,
                 LogType = (int)(rbAll.Checked ? LogType.Any : rbOperations.Checked ? LogType.Operation : rbEvents.Checked ? LogType.Event : LogType.Error),
                 MaxRows = (int)nudMaxRows.Value,
                 OtherInformationPart = tbOtherInformationPart.Text,

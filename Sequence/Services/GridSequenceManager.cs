@@ -291,20 +291,15 @@ namespace Sequence.Services
             {
                 while (!cancellationTokenSource.Token.IsCancellationRequested)
                 {
-                    for (int i = currentGridIndex; i < sequenceGrids.Count; i++)
-                    {
-                        currentGridIndex = GetCurrentGridIndex(i);
-                        var gridInfo = sequenceGrids[i];
-                        var gridCameras = GetCameras(gridInfo);
+                    var gridInfo = sequenceGrids[currentGridIndex];
+                    var gridCameras = GetCameras(gridInfo);
 
-                        await ShowGridAsync(gridInfo, gridCameras).ConfigureAwait(false);
-                        parentForm.ResumeLayout();
-                        await WaitWithCancellationAsync(gridInfo).ConfigureAwait(false);
-                        parentForm.SuspendLayout();
-                        HideCameraWindows(gridInfo.grid.Id);
-                    }
-
-                    currentGridIndex = 0;
+                    await ShowGridAsync(gridInfo, gridCameras).ConfigureAwait(false);
+                    parentForm.ResumeLayout();
+                    await WaitWithCancellationAsync(gridInfo).ConfigureAwait(false);
+                    parentForm.SuspendLayout();
+                    HideCameraWindows(gridInfo.grid.Id);
+                    currentGridIndex = GetFollowingGridIndex();
                 }
             }
             catch (TaskCanceledException)
@@ -312,19 +307,13 @@ namespace Sequence.Services
             }
         }
 
-        private int GetCurrentGridIndex(int i)
+        /// <summary>The grid to show after the current one: the previous one if it was requested, otherwise the next one (requested, or its time has come).</summary>
+        private int GetFollowingGridIndex()
         {
-            if (showPreviousGrid)
-            {
-                showPreviousGrid = false;
-                return (currentGridIndex - 1 + sequenceGrids.Count) % sequenceGrids.Count;
-            }
-            if (showNextGrid)
-            {
-                showNextGrid = false;
-                return (currentGridIndex + 1) % sequenceGrids.Count;
-            }
-            return i;
+            var step = showPreviousGrid ? -1 : 1;
+            showPreviousGrid = false;
+            showNextGrid = false;
+            return (currentGridIndex + step + sequenceGrids.Count) % sequenceGrids.Count;
         }
 
         public async Task DisposeCameraWindowsAsync()

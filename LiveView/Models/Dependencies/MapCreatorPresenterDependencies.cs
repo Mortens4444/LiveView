@@ -18,6 +18,7 @@ namespace LiveView.Models.Dependencies
             IMapRepository mapRepository,
             IActionObjectRepository actionObjectRepository,
             IMapActionObjectRepository mapActionObjectRepository,
+            PermissionManager<Database.Models.User> permissionManager,
             ILogger<MapCreator> logger)
             : base(generalOptionsRepository)
         {
@@ -30,10 +31,11 @@ namespace LiveView.Models.Dependencies
             ActionObjectRepository = actionObjectRepository;
             MapActionObjectRepository = mapActionObjectRepository;
             VideoSourceRepository = videoSourceRepository;
+            PermissionManager = permissionManager;
             Logger = logger;
         }
 
-        public PermissionManager<Database.Models.User> permissionManager { get; private set; }
+        public PermissionManager<Database.Models.User> PermissionManager { get; private set; }
 
         public IAgentRepository AgentRepository { get; private set; }
 

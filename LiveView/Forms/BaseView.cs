@@ -61,8 +61,10 @@ namespace LiveView.Forms
 
         private void Colorize()
         {
-            var generalOptionsRepository = serviceProvider?.GetRequiredService<IGeneralOptionsRepository>();
-            var useCustomColors = generalOptionsRepository?.Get(Setting.UseCustomControlColors, false) ?? false;
+            // A personal option (see PersonalOptionsPresenter): it belongs to the logged in user.
+            var userId = permissionManager?.CurrentUser?.Tag.Id ?? 0;
+            var personalOptionsRepository = serviceProvider?.GetRequiredService<IPersonalOptionsRepository>();
+            var useCustomColors = personalOptionsRepository?.Get(Setting.UseCustomControlColors, userId, false) ?? false;
             if (useCustomColors)
             {
                 var colorizeControlsService = serviceProvider?.GetRequiredService<ColorizeControlsService>();

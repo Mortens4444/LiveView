@@ -9,6 +9,8 @@ using LiveView.Services.Network;
 using Microsoft.Extensions.Logging;
 using Mtf.LanguageService;
 using Mtf.Permissions.Enums;
+using Mtf.Permissions.Services;
+using System;
 using System.Threading.Tasks;
 
 namespace LiveView.Presenters
@@ -18,12 +20,14 @@ namespace LiveView.Presenters
         private IAddVideoServerView view;
         private readonly IVideoServerRepository videoServerRepository;
         private readonly ILogger<AddVideoServer> logger;
+        private readonly PermissionManager<User> permissionManager;
 
-        public AddVideoServerPresenter(IGeneralOptionsRepository generalOptionsRepository, IVideoServerRepository videoServerRepository, ILogger<AddVideoServer> logger)
+        public AddVideoServerPresenter(IGeneralOptionsRepository generalOptionsRepository, IVideoServerRepository videoServerRepository, ILogger<AddVideoServer> logger, PermissionManager<User> permissionManager)
             : base(generalOptionsRepository)
         {
             this.videoServerRepository = videoServerRepository;
             this.logger = logger;
+            this.permissionManager = permissionManager;
         }
 
         public new void SetView(IView view)
@@ -34,6 +38,15 @@ namespace LiveView.Presenters
 
         public void AddOrModify(VideoServer server)
         {
+            // The form requires only one of the two permissions.
+            var requiredPermission = server == null ? ServerManagementPermissions.Create : ServerManagementPermissions.Update;
+            if (permissionManager.HasPermission(requiredPermission) != AccessResult.Allowed)
+            {
+                var message = Lng.FormattedElem(server == null ? "User '{0}' has no permission to create video server." : "User '{0}' has no permission to modify video server.", args: permissionManager.CurrentUser);
+                logger.LogError(message);
+                throw new UnauthorizedAccessException(message);
+            }
+
             var serverDto = view.GetServerDto();
             var newServer = serverDto.ToModel();
             if (server == null)

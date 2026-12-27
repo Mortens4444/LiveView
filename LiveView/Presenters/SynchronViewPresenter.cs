@@ -156,11 +156,10 @@ namespace LiveView.Presenters
         {
             if (videoPicture.IsConnected())
             {
-                var dateTime = view.DtpImageDate.Value;
-                dateTime.AddHours((int)view.NudHour.Value);
-                dateTime.AddMinutes((int)view.NudMinute.Value);
-                dateTime.AddSeconds((int)view.NudSecond.Value);
-                videoPicture.Time = dateTime;
+                videoPicture.Time = view.DtpImageDate.Value.Date
+                    .AddHours((int)view.NudHour.Value)
+                    .AddMinutes((int)view.NudMinute.Value)
+                    .AddSeconds((int)view.NudSecond.Value);
             }
         }
 

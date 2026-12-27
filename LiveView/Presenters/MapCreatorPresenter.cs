@@ -14,6 +14,7 @@ using Mtf.Extensions;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes.Enums;
 using Mtf.Permissions.Enums;
+using Mtf.Permissions.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -38,6 +39,7 @@ namespace LiveView.Presenters
         private readonly IActionObjectRepository actionObjectRepository;
         private readonly IMapActionObjectRepository mapActionObjectRepository;
         private readonly ILogger<MapCreator> logger;
+        private readonly PermissionManager<User> permissionManager;
         private readonly ReadOnlyCollection<GridCamera> gridCameras;
         private readonly Dictionary<Control, MapObjectPlacement> placements = new Dictionary<Control, MapObjectPlacement>();
         private readonly List<int> deletedObjectIds = new List<int>();
@@ -59,6 +61,7 @@ namespace LiveView.Presenters
             mapActionObjectRepository = dependencies.MapActionObjectRepository;
             videoSourceRepository = dependencies.VideoSourceRepository;
             logger = dependencies.Logger;
+            permissionManager = dependencies.PermissionManager;
 
             gridCameras = gridCameraRepository.SelectAll();
         }
@@ -313,6 +316,16 @@ namespace LiveView.Presenters
             int mapId;
             var map = GetMap();
             var existingMap = GetMapToUpdate();
+
+            // The form requires only one of the two permissions.
+            var requiredPermission = existingMap == null ? MapManagementPermissions.Create : MapManagementPermissions.Update;
+            if (permissionManager.HasPermission(requiredPermission) != AccessResult.Allowed)
+            {
+                var message = Lng.FormattedElem(existingMap == null ? "User '{0}' has no permission to create map." : "User '{0}' has no permission to modify map.", args: permissionManager.CurrentUser);
+                logger.LogError(message);
+                throw new UnauthorizedAccessException(message);
+            }
+
             if (existingMap != null)
             {
                 map.Id = existingMap.Id;

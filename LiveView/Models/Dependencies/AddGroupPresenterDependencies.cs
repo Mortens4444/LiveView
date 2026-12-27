@@ -1,6 +1,7 @@
 ﻿using Database.Interfaces;
 using LiveView.Forms;
 using Microsoft.Extensions.Logging;
+using Mtf.Permissions.Services;
 
 namespace LiveView.Models.Dependencies
 {
@@ -14,6 +15,7 @@ namespace LiveView.Models.Dependencies
             ICameraRepository cameraRepository,
             IPermissionRepository permissionRepository,
             ICameraPermissionRepository cameraPermissionRepository,
+            PermissionManager<Database.Models.User> permissionManager,
             ILogger<AddGroup> logger)
             : base(generalOptionsRepository)
         {
@@ -23,6 +25,7 @@ namespace LiveView.Models.Dependencies
             CameraRepository = cameraRepository;
             PermissionRepository = permissionRepository;
             CameraPermissionRepository = cameraPermissionRepository;
+            PermissionManager = permissionManager;
             Logger = logger;
         }
 
@@ -33,6 +36,8 @@ namespace LiveView.Models.Dependencies
         public IOperationRepository OperationRepository { get; private set; }
 
         public IPermissionRepository PermissionRepository { get; private set; }
+
+        public PermissionManager<Database.Models.User> PermissionManager { get; private set; }
 
         public ILogger<AddGroup> Logger { get; private set; }
 
