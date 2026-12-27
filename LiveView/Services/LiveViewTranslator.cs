@@ -23,6 +23,9 @@ namespace LiveView.Services
             Globals.SystemUptime = Lng.Elem("System uptime");
             Globals.Day = Lng.Elem("day");
             Globals.Days = Lng.Elem("days");
+            Globals.DatabaseLabel = Lng.Elem("Database");
+            Globals.DatabaseUsageLabel = Lng.Elem("Usage");
+            Globals.NotAccessible = Lng.Elem("Not accessible");
         }
     }
 }

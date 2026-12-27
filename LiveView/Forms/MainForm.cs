@@ -313,8 +313,26 @@ namespace LiveView.Forms
 
         public void SetUptime(TimeSpan osUptime, TimeSpan appUptime)
         {
-            tsslOsUptime.Text = osUptime.Days < 2 ? $"{Globals.SystemUptime}: {osUptime.Days} {Globals.Day} {osUptime.Hours:D2}:{osUptime.Minutes:D2}:{osUptime.Seconds:D2}" : $"{Globals.SystemUptime}: {osUptime.Days} {Globals.Days} {osUptime.Hours:D2}:{appUptime.Minutes:D2}:{osUptime.Seconds:D2}";
+            tsslOsUptime.Text = osUptime.Days < 2 ? $"{Globals.SystemUptime}: {osUptime.Days} {Globals.Day} {osUptime.Hours:D2}:{osUptime.Minutes:D2}:{osUptime.Seconds:D2}" : $"{Globals.SystemUptime}: {osUptime.Days} {Globals.Days} {osUptime.Hours:D2}:{osUptime.Minutes:D2}:{osUptime.Seconds:D2}";
             tsslUptime.Text = appUptime.Days < 2 ? $"{Globals.Uptime}: {appUptime.Days} {Globals.Day} {appUptime.Hours:D2}:{appUptime.Minutes:D2}:{appUptime.Seconds:D2}" : $"{Globals.Uptime}: {appUptime.Days} {Globals.Days} {appUptime.Hours:D2}:{appUptime.Minutes:D2}:{appUptime.Seconds:D2}";
+        }
+
+        public void SetDatabaseUsage(int percentage)
+        {
+            var isAccessible = percentage >= 0;
+            var text = $"{Globals.DatabaseLabel}: {(isAccessible ? $"{percentage}%" : Globals.NotAccessible)}";
+            if (tsbDatabaseUsage.Text == text)
+            {
+                return;
+            }
+
+            // The icons show 10%, 20% ... 110%.
+            var iconIndex = Math.Min(Math.Max((percentage + 9) / 10 - 1, 0), ilDatabaseIcons.Images.Count - 1);
+            var previousImage = tsbDatabaseUsage.Image;
+            tsbDatabaseUsage.Image = isAccessible ? ilDatabaseIcons.Images[iconIndex] : null;
+            previousImage?.Dispose();
+            tsbDatabaseUsage.Text = text;
+            tsbDatabaseUsage.ToolTipText = isAccessible ? $"{Globals.DatabaseLabel} - {Globals.DatabaseUsageLabel}: {percentage}%" : text;
         }
 
         [RequirePermission(EventManagementPermissions.Update)]

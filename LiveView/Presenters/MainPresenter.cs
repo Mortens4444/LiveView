@@ -58,6 +58,9 @@ namespace LiveView.Presenters
         private const string UserShouldHaveAtLeastPriority = "User '{0}' should have at least '{1}' secondary logon priority.";
         private static readonly List<NetworkCommand> PtzCommands = new List<NetworkCommand> { NetworkCommand.PanToEast, NetworkCommand.PanToEastAndTiltToNorth, NetworkCommand.PanToEastAndTiltToSouth, NetworkCommand.PanToWest, NetworkCommand.PanToWestAndTiltToNorth, NetworkCommand.PanToWestAndTiltToSouth, NetworkCommand.TiltToNorth, NetworkCommand.TiltToSouth, NetworkCommand.StopPanAndTilt, NetworkCommand.StopZoom, NetworkCommand.ZoomIn, NetworkCommand.ZoomOut, NetworkCommand.MoveToPresetZero };
 
+        private const int UnknownDatabaseUsage = -1;
+        private static readonly TimeSpan DatabaseUsageRefreshInterval = TimeSpan.FromMinutes(1);
+
         private SltWatchdog watchdog;
 
         public ILogger<MainForm> Logger { get; }
@@ -83,6 +86,7 @@ namespace LiveView.Presenters
         private MapLoader mapLoader;
         private KBD300A kBD300A;
         private RecorderMotionMonitor recorderMotionMonitor;
+        private volatile int databaseUsage = UnknownDatabaseUsage;
 
         public MainPresenter(MainPresenterDependencies dependencies, PermissionSetterDependencies permissionSetterDependencies)
             : base(dependencies)
@@ -220,6 +224,49 @@ namespace LiveView.Presenters
             StartJoystick();
             StartRecorderMotionMonitor();
             StartMotionTriggeredCameras();
+            _ = MonitorDatabaseUsageAsync(cancellationTokenSource.Token);
+        }
+
+        /// <summary>Keeps the database usage of the status bar up to date (<see cref="SetUptime"/> shows it). There is no usage in in-memory mode.</summary>
+        private async Task MonitorDatabaseUsageAsync(CancellationToken cancellationToken)
+        {
+            if (Database.Services.DatabaseInitializer.IsInMemoryStorage)
+            {
+                return;
+            }
+
+            var failed = false;
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                try
+                {
+                    databaseUsage = await Task.Run(() => new Mtf.Database.BaseRepository(Database.Services.DatabaseInitializer.ConnectionString).GetDatabaseUsagePercentageWithLimit(), cancellationToken).ConfigureAwait(false);
+                    failed = false;
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    databaseUsage = UnknownDatabaseUsage;
+                    if (!failed)
+                    {
+                        // Only once, not in every minute while the database is not accessible.
+                        failed = true;
+                        Logger.LogException(ex);
+                    }
+                }
+
+                try
+                {
+                    await Task.Delay(DatabaseUsageRefreshInterval, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+            }
         }
 
         private void LoadEvents()
@@ -544,6 +591,7 @@ namespace LiveView.Presenters
             var osUptime = uptime.GetOs();
             var appUptime = uptime.GetApp();
             view.SetUptime(osUptime, appUptime);
+            view.SetDatabaseUsage(databaseUsage);
         }
 
         public void LoadFirstMap()

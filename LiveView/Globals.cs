@@ -41,6 +41,12 @@ namespace LiveView
 
         public static string Days { get; set; }
 
+        public static string DatabaseLabel { get; set; }
+
+        public static string DatabaseUsageLabel { get; set; }
+
+        public static string NotAccessible { get; set; }
+
         public static ISltHardwareKey HardwareKey { get; set; }
 
         public static ControlCenter ControlCenter { get; set; }

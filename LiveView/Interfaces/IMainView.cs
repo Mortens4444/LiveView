@@ -20,6 +20,9 @@ namespace LiveView.Interfaces
 
         void SetUptime(TimeSpan osUptime, TimeSpan appUptime);
 
+        /// <param name="percentage">Negative if the database is not accessible.</param>
+        void SetDatabaseUsage(int percentage);
+
         TextBox TbUsername { get; }
 
         PasswordBox TbPassword { get; }
