@@ -32,8 +32,8 @@ namespace LiveView.Forms
             Translator.Translate(this);
         }
 
-        [RequireAnyPermission(GroupManagementPermissions.Select)]
-        [RequireAnyPermission(UserManagementPermissions.Select)]
+        [RequirePermission(GroupManagementPermissions.Select)]
+        [RequirePermission(UserManagementPermissions.Select)]
         private void UserAndGroupManagement_Shown(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();

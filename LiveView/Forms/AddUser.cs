@@ -34,7 +34,7 @@ namespace LiveView.Forms
             Translator.Translate(this);
         }
 
-        [RequirePermission(UserManagementPermissions.Create | UserManagementPermissions.Update)]
+        [RequireAnyPermission(UserManagementPermissions.Create | UserManagementPermissions.Update)]
         private void BtnAddOrModify_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
@@ -56,16 +56,18 @@ namespace LiveView.Forms
 
         public User GetUser()
         {
-            return new User
+            // The update writes every field of the user, but only some of them are on this form: the others are kept.
+            var result = user?.Copy() ?? new User();
+            result.EncryptedUsername = UserPasswordHasher.UsernameEncrypt(tbUsername.Text);
+            if (!String.IsNullOrEmpty(tbPassword.Password))
             {
-                Id = user?.Id ?? 0,
-                EncryptedUsername = UserPasswordHasher.UsernameEncrypt(tbUsername.Text),
-                EncryptedPassword = String.IsNullOrEmpty(tbPassword.Password) ? user?.EncryptedPassword : UserPasswordHasher.Hash(tbPassword.Password),
-                Email = tbEmail.Text,
-                NeededSecondaryLogonPriority = (int)nudNeededSecondaryLogonPriority.Value,
-                SecondaryLogonPriority = (int)nudSecondaryLogonPriority.Value,
-                LoginCredentialsId = user?.LoginCredentialsId ?? 0,
-            };
+                result.EncryptedPassword = UserPasswordHasher.Hash(tbPassword.Password);
+            }
+
+            result.Email = tbEmail.Text;
+            result.NeededSecondaryLogonPriority = (int)nudNeededSecondaryLogonPriority.Value;
+            result.SecondaryLogonPriority = (int)nudSecondaryLogonPriority.Value;
+            return result;
         }
 
         public void LoadData(User user)

@@ -348,9 +348,9 @@ namespace LiveView.Forms
                 .OrderBy(item => moveDown ? -item.Index : item.Index)
                 .ToList();
 
+            // The first one is the nearest to the end it moves to: the bottom one when moving down, the top one when moving up.
             if (selectedItems.Count == 0 ||
-                (moveDown && selectedItems.Last().Index == listView.Items.Count - 1) ||
-                (!moveDown && selectedItems.First().Index == 0))
+                selectedItems.First().Index == (moveDown ? listView.Items.Count - 1 : 0))
             {
                 return;
             }
@@ -367,6 +367,12 @@ namespace LiveView.Forms
                 item.Selected = true;
             }
 
+            RenumberItems(listView);
+        }
+
+        /// <summary>The number of an item (its first column too) is its place in the list.</summary>
+        public static void RenumberItems(ListView listView)
+        {
             foreach (ListViewItem item in listView.Items)
             {
                 var number = item.Index + 1;

@@ -9,6 +9,7 @@ using Mtf.Extensions;
 using Mtf.HardwareKey.Enums;
 using Mtf.MessageBoxes.Enums;
 using Mtf.Permissions.Enums;
+using System;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -70,6 +71,12 @@ namespace LiveView.Presenters
 
             int sequenceId;
             var sequence = view.GetSequence();
+            if (String.IsNullOrWhiteSpace(sequence.Name))
+            {
+                ShowError("The sequence name cannot be empty.");
+                return;
+            }
+
             if (sequence.Id == 0)
             {
                 sequenceId = sequenceRepository.InsertAndReturnId<int>(sequence);
@@ -101,6 +108,7 @@ namespace LiveView.Presenters
         public void RemoveGridFromSequence()
         {
             view.RemoveSelectedItems(view.LvGrids);
+            BaseView.RenumberItems(view.LvGrids);
         }
 
         public void DeleteSequence()
@@ -134,7 +142,10 @@ namespace LiveView.Presenters
 
         public override void Load()
         {
+            // No sequence is selected after this: with the name and the grids of the last one left there, another click on Save would store it again as a new one.
             view.CbSequences.AddItems(sequenceRepository.SelectAll());
+            view.TbSequenceName.Text = String.Empty;
+            view.LvGrids.Items.Clear();
             view.CbGrids.AddItemsAndSelectFirst(gridRepository.SelectAll());
         }
 

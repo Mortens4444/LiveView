@@ -2294,8 +2294,8 @@
                         <Component Id="cmptQ3OSxT080Q68g7cNccI8T.0vSQ" Guid="{546DF225-DA69-4CF5-9C55-33091204BB3D}">
                             <File Id="fil1BTYj6AFT2QVVbx_HZBk8zFNbYk" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\OpenCvSharpExtern.dll" />
                         </Component>
-                        <Component Id="cmpkEH45iP0ccGbpSCc984TGljtv9Y" Guid="{61D1B6B5-4BFE-4C01-A3C5-4631C9D0146A}">
-                            <File Id="filgGbJBvQzjPqqIsTQ3iUfWDhiXPU" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\opencv_videoio_ffmpeg4100_64.dll" />
+                        <Component Id="cmpOpenCvVideoIoFFmpeg4140x64" Guid="{70EE5A15-44F6-481C-A777-66B374BB6412}">
+                            <File Id="filOpenCvVideoIoFFmpeg4140x64" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\opencv_videoio_ffmpeg4140_64.dll" />
                         </Component>
                         <Component Id="cmpHscUdR15gKyL90LP6_j_rR1JwXw" Guid="{0A124DB3-6CA3-4315-8674-B4AD43A792D0}">
                             <File Id="filYNoWCtVTm4pABshr0xUx3U1qZls" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\sx32w.dll" />
@@ -2312,12 +2312,6 @@
                         </Component>
                         <Component Id="cmpvScRGE1ILHrCbhvXYj7bYq.n9Bo" Guid="{F005E520-9D33-4F3A-97A4-D61515A001B5}">
                             <File Id="filnRF951e.T40riCeXjSjId0Dbvw0" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll" />
-                        </Component>
-                        <Component Id="cmp7.AkvPbTPj2s9Ouu7KijRutYzQY" Guid="{AFE53112-F015-4450-A91A-6DDB29DAB28F}">
-                            <File Id="filKOzy8SmfFfyodfz2siZSBZUaSAQ" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\OpenCvSharpExtern.dll" />
-                        </Component>
-                        <Component Id="cmpiouVAERRO5IwzAE6NGL2DFcXngs" Guid="{18283D7F-C35D-4037-8568-31C348D05481}">
-                            <File Id="filWq5uMEPpKJsrQNYeA2YUkKMRpng" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\opencv_videoio_ffmpeg4100.dll" />
                         </Component>
                         <Component Id="cmpQzxEWWMwD5ydktpOO8dgGGYe9cc" Guid="{017E47A1-410C-44A7-BF04-3326A7B0C16E}">
                             <File Id="filYifk_4dswfCqyTLIZjsmfpOHAH4" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x86\native\sx32w.dll" />
@@ -3756,13 +3750,11 @@
             <ComponentRef Id="cmpsuM6P1suFCR_5wc3z.23OV0HAa0" />
             <ComponentRef Id="cmp5NO6EvYVpEU.IONhbvBPB7_Ineo" />
             <ComponentRef Id="cmptQ3OSxT080Q68g7cNccI8T.0vSQ" />
-            <ComponentRef Id="cmpkEH45iP0ccGbpSCc984TGljtv9Y" />
+            <ComponentRef Id="cmpOpenCvVideoIoFFmpeg4140x64" />
             <ComponentRef Id="cmpHscUdR15gKyL90LP6_j_rR1JwXw" />
             <ComponentRef Id="cmpQGh0Co5uokpNM8L4UxTV7M2to.s" />
             <ComponentRef Id="cmpzCWEW.AsGOpyAFPS8FS86IgVQsE" />
             <ComponentRef Id="cmpvScRGE1ILHrCbhvXYj7bYq.n9Bo" />
-            <ComponentRef Id="cmp7.AkvPbTPj2s9Ouu7KijRutYzQY" />
-            <ComponentRef Id="cmpiouVAERRO5IwzAE6NGL2DFcXngs" />
             <ComponentRef Id="cmpQzxEWWMwD5ydktpOO8dgGGYe9cc" />
             <ComponentRef Id="cmpwB4bMgG6p8h0SJsFT3a7ZMptnMM" />
             <ComponentRef Id="cmpDOio40XluwZCf0OWV7ScrItXdb4" />

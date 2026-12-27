@@ -2,6 +2,7 @@ using Database.Interfaces;
 using Database.Models;
 using LiveView.WebApi.Authorization;
 using LiveView.WebApi.Dto;
+using Microsoft.AspNetCore.Mvc;
 using Mtf.Permissions.Enums;
 using Mtf.Web.Interfaces;
 using LiveView.WebApi.WebAPI;
@@ -20,5 +21,9 @@ namespace LiveView.WebApi.Controllers
             IConverter<LogEntry, LogEntryDto> converter)
             : base(logger, repository, converter)
         { }
+
+        /// <summary>The log cannot be modified: PUT is answered with 405 Method Not Allowed.</summary>
+        [NonAction]
+        public override IActionResult Update(long id, LogEntryDto dto) => throw new NotSupportedException();
     }
 }

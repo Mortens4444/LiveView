@@ -13,6 +13,7 @@ namespace LiveView.Models.Dependencies
             IGridRepository gridRepository,
             IGridCameraRepository gridCameraRepository,
             ISequenceGridsRepository sequenceGridsRepository,
+            IVideoSourceRepository videoSourceRepository,
             ILogger<AutoCreateWizard> logger)
             : base(generalOptionsRepository)
         {
@@ -21,6 +22,7 @@ namespace LiveView.Models.Dependencies
             GridCameraRepository = gridCameraRepository;
             SequenceGridsRepository = sequenceGridsRepository;
             CameraRepository = cameraRepository;
+            VideoSourceRepository = videoSourceRepository;
             Logger = logger;
         }
 
@@ -35,5 +37,7 @@ namespace LiveView.Models.Dependencies
         public IGridCameraRepository GridCameraRepository { get; private set; }
 
         public ISequenceGridsRepository SequenceGridsRepository { get; private set; }
+
+        public IVideoSourceRepository VideoSourceRepository { get; private set; }
     }
 }

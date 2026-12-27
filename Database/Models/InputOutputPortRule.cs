@@ -8,11 +8,12 @@ public class InputOutputPortRule : IHaveId<int>, Mtf.Database.Interfaces.IHasIde
 
     public int DeviceId { get; set; }
 
-    public int OperationId { get; set; }
+    /// <summary>A rule belongs to an operation or to a user event.</summary>
+    public int? OperationId { get; set; }
 
-    public int UserEventId { get; set; }
+    public int? UserEventId { get; set; }
 
-    public int PortNum { get; set; }
+    public int PortNumber { get; set; }
 
     public bool ZeroSignalled { get; set; }
 }

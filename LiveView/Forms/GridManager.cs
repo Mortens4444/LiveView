@@ -51,7 +51,7 @@ namespace LiveView.Forms
             presenter.ShowDialogWithReload<AddGrid>();
         }
 
-        [RequirePermission(GridManagementPermissions.Create | GridManagementPermissions.Update)]
+        [RequirePermission(GridManagementPermissions.Update)]
         private void BtnMoveUp_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();

@@ -62,6 +62,42 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+        [Platform("Win", Reason = "Locking a part of a file is only advisory elsewhere.")]
+        public void AVideoThatCouldNotBeFinishedIsFinishedByTheNextDispose()
+        {
+            var path = Path.Combine(folder, "motion.avi");
+            var frames = Enumerable.Range(0, 5).Select(i => CreateJpeg((byte)(50 * i))).ToList();
+            var writer = new MjpegAviWriter(path);
+            for (var i = 0; i < frames.Count; i++)
+            {
+                writer.WriteFrame(frames[i], Start.AddMilliseconds(250 * i));
+            }
+
+            using (var blocker = new FileStream(path + MjpegAviWriter.PartialExtension, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                blocker.Lock(0, Int64.MaxValue / 2);
+                Assert.That(writer.Dispose, Throws.InstanceOf<IOException>());
+            }
+            Assert.That(File.Exists(path), Is.False);
+
+            var written = writer.Frames;
+            writer.Dispose();
+
+            Assert.That(File.Exists(path + MjpegAviWriter.PartialExtension), Is.False);
+            if (writer.Frames == 0)
+            {
+                Assert.That(File.Exists(path), Is.False, "nothing got into the file before the error");
+                return;
+            }
+
+            var avi = Avi.Read(path);
+            Assert.That(avi.TotalFrames, Is.EqualTo(writer.Frames).And.LessThanOrEqualTo(written));
+            Assert.That(avi.Frames, Is.EqualTo(frames.Take(writer.Frames)));
+            Assert.That(avi.IndexedFrames, Is.EqualTo(avi.Frames));
+        }
+
+        [Test]
         public void AFileWithoutFramesIsNotKept()
         {
             var path = Path.Combine(folder, "empty.avi");

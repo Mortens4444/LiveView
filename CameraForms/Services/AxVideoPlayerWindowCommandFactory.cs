@@ -28,6 +28,6 @@ namespace CameraForms.Services
                 { NetworkCommand.StopZoom.ToString(), () => new AxVideoPlayerStopZoomCommand(axVideoPlayerWindow) },
                 { NetworkCommand.ZoomIn.ToString(), () => new AxVideoPlayerZoomInCommand(axVideoPlayerWindow, cameraMoveValue) },
                 { NetworkCommand.ZoomOut.ToString(), () => new AxVideoPlayerZoomOutCommand(axVideoPlayerWindow, cameraMoveValue) }
-            }) { }
+            }, presetNumber => axVideoPlayerWindow.AxVideoPlayer.CameraGoToPreset(presetNumber)) { }
     }
 }

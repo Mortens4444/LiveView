@@ -1,4 +1,5 @@
-﻿using Database.Interfaces;
+﻿using Database.Enums;
+using Database.Interfaces;
 using Database.Models;
 using LiveView.Core.Services;
 using LiveView.Dto;
@@ -8,7 +9,7 @@ using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
 using LiveView.Services;
 using Microsoft.Extensions.Logging;
-using Mtf.Extensions.Interfaces;
+using Mtf.LanguageService;
 using Mtf.Permissions.Enums;
 using System;
 using System.Collections.Generic;
@@ -30,6 +31,7 @@ namespace LiveView.Presenters
         private readonly IGridRepository gridRepository;
         private readonly ISequenceGridsRepository sequenceGridsRepository;
         private readonly IGridCameraRepository gridCameraRepository;
+        private readonly IVideoSourceRepository videoSourceRepository;
         private readonly ILogger<AutoCreateWizard> logger;
 
         public AutoCreateWizardPresenter(AutoCreateWizardPresenterDependencies dependencies)
@@ -40,6 +42,7 @@ namespace LiveView.Presenters
             sequenceGridsRepository = dependencies.SequenceGridsRepository;
             cameraRepository = dependencies.CameraRepository;
             gridCameraRepository = dependencies.GridCameraRepository;
+            videoSourceRepository = dependencies.VideoSourceRepository;
             logger = dependencies.Logger;
         }
 
@@ -51,23 +54,18 @@ namespace LiveView.Presenters
 
         public void AddAll()
         {
+            AddToRightSide(view.GetItems(view.LeftSide).Cast<ListViewItem>());
+        }
+
+        /// <summary>Adds the cameras and the video sources that are not there yet.</summary>
+        private void AddToRightSide(IEnumerable<ListViewItem> items)
+        {
             var itemsToView = new List<ListViewItem>();
-            var items = view.GetItems(view.LeftSide);
-            for (int i = 0; i < items.Count; i++)
+            foreach (var item in items)
             {
-                if (items[i].Tag is IHaveId<int> idOwner)
+                if (!view.HasItemWithTag(view.RightSide, item.Tag))
                 {
-                    if (!view.HasItemWithId(view.RightSide, idOwner.Id))
-                    {
-                        AddClonedItem(itemsToView, items[i]);
-                    }
-                }
-                else if (items[i].Tag is VideoSource videoSource)
-                {
-                    if (!view.HasItemWithTag(view.RightSide, videoSource))
-                    {
-                        AddClonedItem(itemsToView, items[i]);
-                    }
+                    AddClonedItem(itemsToView, item);
                 }
             }
             view.AddToItems(view.RightSide, itemsToView.ToArray());
@@ -87,27 +85,7 @@ namespace LiveView.Presenters
 
         public void AddSelected()
         {
-            var itemsToView = new List<ListViewItem>();
-            var items = view.GetSelectedItems(view.LeftSide);
-            for (int i = 0; i < items.Count; i++)
-            {
-                if (items[i].Tag is IHaveId<int> idOwner)
-                {
-                    if (!view.HasItemWithId(view.RightSide, idOwner.Id))
-                    {
-                        AddClonedItem(itemsToView, items[i]);
-                    }
-                }
-                else if (items[i].Tag is VideoSource videoSource)
-                {
-                    if (!view.HasItemWithTag(view.RightSide, videoSource))
-                    {
-                        AddClonedItem(itemsToView, items[i]);
-                    }
-                }
-            }
-            view.AddToItems(view.RightSide, itemsToView.ToArray());
-            AfterItemCountChange();
+            AddToRightSide(view.GetSelectedItems(view.LeftSide).Cast<ListViewItem>());
         }
 
         private void SetTickState()
@@ -118,24 +96,27 @@ namespace LiveView.Presenters
 
         private bool IsCameraNumbnerCompatibleWithGrid()
         {
-            if (view.CbGrids.SelectedItem is Grid grid)
-            {
-                var cameraCountInGrid = gridCameraRepository.SelectWhere(new { GridId = grid.Id }).Count; // ToDo: Select count script
-                return view.RightSide.Items.Count % cameraCountInGrid == 0 ? true : false;
-            }
-
-            return false;
+            var cameraCountInGrid = GetCameraCountInSelectedGrid();
+            var cameraCount = view.RightSide.Items.Count;
+            return cameraCountInGrid > 0 && cameraCount > 0 && cameraCount % cameraCountInGrid == 0;
         }
 
+        private int GetCameraCountInSelectedGrid()
+        {
+            return view.CbGrids.SelectedItem is Grid grid ? gridCameraRepository.SelectWhere(new { GridId = grid.Id }).Count : 0; // ToDo: Select count script
+        }
+
+        /// <summary>A sequence can be created from every x-th grid: the dividers of the number of the grids.</summary>
         private void GetDividers()
         {
-            int cameraCount = view.RightSide.Items.Count;
+            var cameraCountInGrid = GetCameraCountInSelectedGrid();
+            var gridCount = cameraCountInGrid > 0 ? view.RightSide.Items.Count / cameraCountInGrid : 0;
             view.CbX.Items.Clear();
             view.CbX.Items.Add("1");
 
-            for (int i = 2; i <= cameraCount; i++)
+            for (int i = 2; i <= gridCount; i++)
             {
-                if (cameraCount % i == 0)
+                if (gridCount % i == 0)
                 {
                     view.CbX.Items.Add(i.ToString());
                 }
@@ -149,127 +130,132 @@ namespace LiveView.Presenters
             if (!IsCameraNumbnerCompatibleWithGrid())
             {
                 ShowError("Try to change the grid or the number of cameras in the right side list.");
+                return;
             }
 
-            int cameraCount = 0, gridCount = 0;
-            if (view.CbGrids.SelectedItem is Grid grid)
+            // The cells are collected first: nothing is created when one of them cannot be.
+            if (!TryGetCells(out var cells))
             {
-                var templateGridCameras = gridCameraRepository.SelectWhere(new { GridId = grid.Id });
-                var cameraCountInGrid = templateGridCameras.Count;
-                var numberOfGridsInSequence = Parser.ToInt32(view.CbX.Text);
+                return;
+            }
 
-                var gridCameras = new List<object>();
-                var grids = new List<Grid>();
-                var gridIds = new List<int>();
-
-                foreach (ListViewItem item in view.RightSide.Items)
+            var templateGrid = (Grid)view.CbGrids.SelectedItem;
+            var templateGridCameras = gridCameraRepository.SelectWhere(new { GridId = templateGrid.Id });
+            var grids = Split(cells, templateGridCameras.Count).Select(cellsOfGrid => CreateGrid(templateGrid, templateGridCameras, cellsOfGrid)).ToList();
+            if (view.ChkCreateSequences.Checked)
+            {
+                foreach (var gridsOfSequence in Split(grids, Math.Max(1, Parser.ToInt32(view.CbX.Text))))
                 {
-                    cameraCount++;
-                    if (item.Tag is Camera camera)
+                    CreateSequence(gridsOfSequence);
+                }
+            }
+        }
+
+        /// <summary>The names and what they show: a camera, or a video source of an agent.</summary>
+        private bool TryGetCells(out List<KeyValuePair<string, GridCamera>> cells)
+        {
+            cells = new List<KeyValuePair<string, GridCamera>>();
+            foreach (ListViewItem item in view.RightSide.Items)
+            {
+                if (item.Tag is Camera camera)
+                {
+                    cells.Add(new KeyValuePair<string, GridCamera>(camera.CameraName, new GridCamera { CameraId = camera.Id, CameraMode = camera.FullscreenMode }));
+                }
+                else if (item.Tag is VideoSourceDto videoSource)
+                {
+                    var videoSourceId = VideoSourceFinder.GetId(videoSource, videoSourceRepository);
+                    if (videoSourceId == null)
                     {
-                        gridCameras.Add(camera);
-                        gridCount = CreateGrids(cameraCount, gridCount, grid, templateGridCameras, cameraCountInGrid, gridCameras, grids, gridIds);
-                        CreateSequence(gridCount, numberOfGridsInSequence, grids, gridIds);
+                        ShowError($"{Lng.Elem("The grid cannot be saved, this video source of the agent is not in the database:")} {videoSource}");
+                        return false;
                     }
-                    else if (item.Tag is VideoSource videoSource)
-                    {
-                        gridCameras.Add(videoSource);
-                        gridCount = CreateGrids(cameraCount, gridCount, grid, templateGridCameras, cameraCountInGrid, gridCameras, grids, gridIds);
-                        CreateSequence(gridCount, numberOfGridsInSequence, grids, gridIds);
-                    }
+
+                    cells.Add(new KeyValuePair<string, GridCamera>(videoSource.Name, new GridCamera { VideoSourceId = videoSourceId, CameraMode = CameraMode.VideoSource }));
                 }
             }
+
+            return true;
         }
 
-        private void CreateSequence(int gridCount, int numberOfGridsInSequence, List<Grid> grids, List<int> gridIds)
+        private static List<List<TItem>> Split<TItem>(List<TItem> items, int count)
         {
-            if (view.ChkCreateSequences.Checked && (gridCount % numberOfGridsInSequence == 0))
+            return items.Select((item, index) => new { item, index }).GroupBy(x => x.index / count, x => x.item).Select(group => group.ToList()).ToList();
+        }
+
+        private void CreateSequence(List<Grid> grids)
+        {
+            var sequence = new Database.Models.Sequence
             {
-                var sequenceName = grids.Count > 1 ? String.Concat(grids.First().Name, " - ", grids.Last().Name) : grids.First().Name;
-                var actualSequence = new Database.Models.Sequence
-                {
-                    Name = $"{view.TbSequenceNamePrefix.Text}{sequenceName}{view.TbSequenceNamePostfix.Text}",
-                    Active = true
-                };
-                var sequenceId = sequenceRepository.InsertAndReturnId<int>(actualSequence);
+                Name = $"{view.TbSequenceNamePrefix.Text}{GetName(grids.Select(grid => grid.Name).ToList())}{view.TbSequenceNamePostfix.Text}",
+                Active = true
+            };
+            var sequenceId = sequenceRepository.InsertAndReturnId<int>(sequence);
 
-                int number = 1;
-                foreach (var gridId in gridIds)
-                {
-                    sequenceGridsRepository.Insert(new SequenceGrid
-                    {
-                        SequenceId = sequenceId,
-                        GridId = gridId,
-                        Number = number++,
-                        TimeToShow = (int)view.NudSecondsToShow.Value
-                    });
-                }
-                gridIds.Clear();
-                grids.Clear();
-                logger.LogInfo(SequenceManagementPermissions.Create, SequenceHasBeenCreated, actualSequence.Name);
-            }
-        }
-
-        private int CreateGrids(int cameraCount, int gridCount, Grid grid, ReadOnlyCollection<GridCamera> templateGridCameras, int cameraCountInGrid, List<object> gridCameras, List<Grid> grids, List<int> gridIds)
-        {
-            if (cameraCount % cameraCountInGrid == 0)
+            int number = 1;
+            foreach (var grid in grids)
             {
-                var gridName = GetGridName(gridCameras);
-                var actualGrid = new Grid
+                sequenceGridsRepository.Insert(new SequenceGrid
                 {
-                    Name = $"{view.TbGridNamePrefix.Text}{gridName}{view.TbGridNamePostfix.Text}",
-                    Columns = grid.Columns,
-                    Rows = grid.Columns,
-                    PixelsFromBottom = grid.PixelsFromBottom,
-                    PixelsFromRight = grid.PixelsFromRight,
-                    Priority = grid.Priority
-                };
-                actualGrid.Id = gridRepository.InsertAndReturnId<int>(actualGrid);
-                gridIds.Add(actualGrid.Id);
-                grids.Add(actualGrid);
-                logger.LogInfo(GridManagementPermissions.Create, GridHasBeenCreated, actualGrid.Name);
-                gridCount++;
-
-                var gridCameraIndex = 0;
-                foreach (var gridCamera in gridCameras)
-                {
-                    var templateCamera = templateGridCameras[gridCameraIndex];
-                    gridCameraRepository.Insert(new GridCamera
-                    {
-                        GridId = actualGrid.Id,
-                        CameraId = gridCamera is Camera camera1 ? (int?)camera1.Id : null,
-                        InitRow = templateCamera.InitRow,
-                        InitCol = templateCamera.InitCol,
-                        EndRow = templateCamera.EndRow,
-                        EndCol = templateCamera.EndCol,
-                        Left = templateCamera.Left,
-                        Width = templateCamera.Width,
-                        Top = templateCamera.Top,
-                        Height = templateCamera.Height,
-                        CsrNumberOfPhotos = templateCamera.CsrNumberOfPhotos,
-                        CsrSaveImages = templateCamera.CsrSaveImages,
-                        CsrValue = templateCamera.CsrValue,
-                        Frame = templateCamera.Frame,
-                        MotionNumberOfPhotos = templateCamera.MotionNumberOfPhotos,
-                        MotionSaveImages = templateCamera.MotionSaveImages,
-                        MotionValue = templateCamera.MotionValue,
-                        Osd = templateCamera.Osd,
-                        Ptz = templateCamera.Ptz,
-                        ShowDateTime = templateCamera.ShowDateTime
-                    });
-                    gridCameraIndex++;
-                }
-                gridCameras.Clear();
+                    SequenceId = sequenceId,
+                    GridId = grid.Id,
+                    Number = number++,
+                    TimeToShow = (int)view.NudSecondsToShow.Value
+                });
             }
-
-            return gridCount;
+            logger.LogInfo(SequenceManagementPermissions.Create, SequenceHasBeenCreated, sequence.Name);
         }
 
-        private static object GetGridName(List<object> gridCameras)
+        private Grid CreateGrid(Grid templateGrid, ReadOnlyCollection<GridCamera> templateGridCameras, List<KeyValuePair<string, GridCamera>> cells)
         {
-            var firstCameraName = gridCameras.First() is Camera camera ? camera.CameraName : gridCameras.First() is VideoSourceDto videoSource ? videoSource.Name : "N/A";
-            var lastCameraName = gridCameras.Last() is Camera camera2 ? camera2.CameraName : gridCameras.First() is VideoSourceDto videoSource2 ? videoSource2.Name : "N/A";
-            return gridCameras.Count > 1 ? String.Concat(firstCameraName, " - ", lastCameraName) : firstCameraName;
+            var grid = new Grid
+            {
+                Name = $"{view.TbGridNamePrefix.Text}{GetName(cells.Select(cell => cell.Key).ToList())}{view.TbGridNamePostfix.Text}",
+                Columns = templateGrid.Columns,
+                Rows = templateGrid.Rows,
+                PixelsFromBottom = templateGrid.PixelsFromBottom,
+                PixelsFromRight = templateGrid.PixelsFromRight,
+                Priority = templateGrid.Priority
+            };
+            grid.Id = gridRepository.InsertAndReturnId<int>(grid);
+            logger.LogInfo(GridManagementPermissions.Create, GridHasBeenCreated, grid.Name);
+
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var templateCamera = templateGridCameras[i];
+                var cell = cells[i].Value;
+                gridCameraRepository.Insert(new GridCamera
+                {
+                    GridId = grid.Id,
+                    CameraId = cell.CameraId,
+                    VideoSourceId = cell.VideoSourceId,
+                    CameraMode = cell.CameraMode,
+                    InitRow = templateCamera.InitRow,
+                    InitCol = templateCamera.InitCol,
+                    EndRow = templateCamera.EndRow,
+                    EndCol = templateCamera.EndCol,
+                    Left = templateCamera.Left,
+                    Width = templateCamera.Width,
+                    Top = templateCamera.Top,
+                    Height = templateCamera.Height,
+                    CsrNumberOfPhotos = templateCamera.CsrNumberOfPhotos,
+                    CsrSaveImages = templateCamera.CsrSaveImages,
+                    CsrValue = templateCamera.CsrValue,
+                    Frame = templateCamera.Frame,
+                    MotionNumberOfPhotos = templateCamera.MotionNumberOfPhotos,
+                    MotionSaveImages = templateCamera.MotionSaveImages,
+                    MotionValue = templateCamera.MotionValue,
+                    Osd = templateCamera.Osd,
+                    Ptz = templateCamera.Ptz,
+                    ShowDateTime = templateCamera.ShowDateTime
+                });
+            }
+
+            return grid;
+        }
+
+        private static string GetName(List<string> names)
+        {
+            return names.Count > 1 ? $"{names.First()} - {names.Last()}" : names.First();
         }
 
         public void RemoveAll()

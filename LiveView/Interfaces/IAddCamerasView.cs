@@ -8,6 +8,8 @@ namespace LiveView.Interfaces
 
         ListView ServerCameras { get; }
 
+        Label LblServerCameras { get; }
+
         ListView CamerasToView { get; }
 
         bool CamerasToViewHasElementWithGuid(string cameraGuid);

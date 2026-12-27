@@ -125,7 +125,7 @@ namespace LiveView.Recording
                 options = newOptions;
                 foreach (var camera in settings.Cameras.Where(camera => !CameraStreamReader.IsMjpegStream(camera.Url)))
                 {
-                    logger.LogWarning($"Camera {camera.Description} is skipped: its URL ({camera.Url}) is not an HTTP(S) MJPEG stream.");
+                    logger.LogWarning($"Camera {camera.Description} is skipped: its URL is not an HTTP(S) MJPEG stream."); // The URL may contain a password.
                 }
 
                 var newCameras = settings.Cameras.Where(camera => CameraStreamReader.IsMjpegStream(camera.Url)).ToDictionary(camera => camera.Id);
@@ -134,7 +134,9 @@ namespace LiveView.Recording
                 {
                     var keep = newCameras.TryGetValue(item.Key, out var camera)
                         && camera.Fingerprint == item.Value.Reader.Camera.Fingerprint
-                        && !(optionsChanged && item.Value.Reader.Recorder != null);
+                        && !(optionsChanged && item.Value.Reader.Recorder != null)
+                        // Shown only for its viewers until now, because there was no folder for its recordings.
+                        && !(item.Value.Reader.Recorder == null && camera.Record && HasFolder(camera));
                     if (!keep)
                     {
                         StopStream(item.Key);
@@ -148,7 +150,7 @@ namespace LiveView.Recording
                 foreach (var camera in cameras.Values.Where(camera => !running.ContainsKey(camera.Id)))
                 {
                     var record = camera.Record;
-                    if (record && String.IsNullOrWhiteSpace(options.GetCameraFolder(camera)))
+                    if (record && !HasFolder(camera))
                     {
                         logger.LogWarning($"Motion recording of camera {camera.Description} is skipped: it has no Folder, and MotionRecording.Folder is not set either.");
                         record = false;
@@ -172,6 +174,11 @@ namespace LiveView.Recording
 
                 return changes;
             }
+        }
+
+        private bool HasFolder(RecorderCamera camera)
+        {
+            return !String.IsNullOrWhiteSpace(options.GetCameraFolder(camera));
         }
 
         /// <summary>The state of the cameras as JSON, for GET /status of the <see cref="CameraStreamServer"/>.</summary>
@@ -349,20 +356,42 @@ namespace LiveView.Recording
             });
         }
 
+        /// <summary>
+        /// The folders the retention cleans: also those of the cameras that are not recorded any more, or their last recordings would remain for ever.
+        /// The folder of a camera that was deleted or renamed is not known here, it is left alone.
+        /// </summary>
+        private List<string> RecordingFolders
+        {
+            get
+            {
+                lock (sync)
+                {
+                    return cameras.Values.Select(camera => Options.GetCameraFolder(camera))
+                        .Where(folder => !String.IsNullOrWhiteSpace(folder))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                }
+            }
+        }
+
         private async Task DeleteExpiredImagesAsync(CancellationToken cancellationToken)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
                 var retentionDays = Options.RetentionDays;
-                var folders = Streams.Where(reader => reader.Recorder != null).Select(reader => reader.Recorder.CameraFolder).Distinct(StringComparer.OrdinalIgnoreCase);
-                foreach (var folder in folders)
+                foreach (var folder in RecordingFolders)
                 {
                     try
                     {
-                        var deleted = MotionRecordingRetention.DeleteExpired(folder, retentionDays, DateTime.Now);
+                        var errors = new List<Exception>();
+                        var deleted = MotionRecordingRetention.DeleteExpired(folder, retentionDays, DateTime.Now, errors.Add);
                         if (deleted > 0)
                         {
                             logger.LogInformation($"Motion recording: {deleted} images and videos older than {retentionDays} days deleted from {folder}.");
+                        }
+                        if (errors.Count > 0)
+                        {
+                            logger.LogWarning($"Motion recording: {errors.Count} expired images, videos or folders cannot be deleted from {folder}, the first one: {errors[0].Message}");
                         }
                     }
                     catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)

@@ -6,15 +6,31 @@ using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace LiveView.Core.Services
 {
     public class PermissionSetter
     {
-        public static UserEvent ActualUserEvent { get; set; }
-        
-        public static int ActualUserEventId => ActualUserEvent?.Id ?? 1;
+        /// <summary>The id of the selected user event for the programs started from now on (CameraApp, Sequence): they inherit it.</summary>
+        public const string UserEventIdVariable = "LIVEVIEW_USER_EVENT_ID";
+
+        private const int DefaultUserEventId = 1;
+
+        private static UserEvent actualUserEvent;
+
+        public static UserEvent ActualUserEvent
+        {
+            get => actualUserEvent;
+            set
+            {
+                actualUserEvent = value;
+                Environment.SetEnvironmentVariable(UserEventIdVariable, value?.Id.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        public static int ActualUserEventId => ActualUserEvent?.Id ?? GetInheritedUserEventId();
 
         private readonly ICameraRepository cameraRepository;
         private readonly ICameraPermissionRepository cameraPermissionRepository;
@@ -29,6 +45,13 @@ namespace LiveView.Core.Services
             permissionRepository = permissionSetterDependencies.PermissionRepository;
             groupMembersRepository = permissionSetterDependencies.GroupMembersRepository;
             operationRepository = permissionSetterDependencies.OperationRepository;
+        }
+
+        private static int GetInheritedUserEventId()
+        {
+            return Int32.TryParse(Environment.GetEnvironmentVariable(UserEventIdVariable), NumberStyles.None, CultureInfo.InvariantCulture, out var userEventId) && userEventId > 0
+                ? userEventId
+                : DefaultUserEventId;
         }
 
         public void SetGroups(Mtf.Permissions.Models.User<User> result)
@@ -63,8 +86,20 @@ namespace LiveView.Core.Services
 
             foreach (var camera in cameras)
             {
-                var cameraGroupEnumType = assembly.GetType($"{permissionType.Namespace}.{PermissionManager.GetCameraGroupPermissionName(camera.PermissionCamera)}");
-                var cameraPermissionValue = PermissionManager.GetCameraPermissionValue(camera.PermissionCamera);
+                Type cameraGroupEnumType;
+                object cameraPermissionValue;
+                try
+                {
+                    cameraGroupEnumType = assembly.GetType($"{permissionType.Namespace}.{PermissionManager.GetCameraGroupPermissionName(camera.PermissionCamera)}");
+                    cameraPermissionValue = PermissionManager.GetCameraPermissionValue(camera.PermissionCamera);
+                }
+                catch (ArgumentException ex)
+                {
+                    // Nobody can view this camera, but the members of the group must be able to log in.
+                    Console.Error.WriteLine($"The permission number {camera.PermissionCamera} of camera {camera} is not valid: {ex.Message}");
+                    continue;
+                }
+
                 if ((cameraGroupEnumType != null) && (cameraPermissionValue != null))
                 {
                     group.Permissions.Add(new Mtf.Permissions.Models.Permission

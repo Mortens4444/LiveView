@@ -59,6 +59,24 @@ namespace CameraForms.Tests.Services
             Assert.That(sent, Is.Empty);
         }
 
+        [TestCase("Na")]
+        [TestCase("~Na")]
+        [TestCase("Fa")]
+        [TestCase("Oa")]
+        [TestCase("~Ca")]
+        public void TheFocusAndIrisButtonsAreKnownButSendNothing(string message)
+        {
+            Assert.That(kbd300APtz.Execute(message), Is.True);
+            Assert.That(sent, Is.Empty);
+        }
+
+        [Test]
+        public void ThePresetIsUnknownWithoutItsHandler()
+        {
+            Assert.That(new Kbd300APtz(sent.Add, null).Execute(@"2\a"), Is.False);
+            Assert.That(sent, Is.Empty);
+        }
+
         [TestCase("Not implemented...")]
         [TestCase(@"\a")]
         [TestCase(@"~2\a")]

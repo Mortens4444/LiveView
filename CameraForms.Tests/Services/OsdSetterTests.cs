@@ -6,6 +6,7 @@ using Mtf.Controls.Interfaces;
 using NSubstitute;
 using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Threading;
@@ -106,6 +107,63 @@ namespace CameraForms.Tests.Services
                 var gc = new GridCamera { Frame = false, Osd = true, ShowDateTime = true };
                 OsdSetter.SetInfo(form, vw, gc, null, "T");
                 vw.Received().OverlayText = Arg.Is<string>(s => s.StartsWith("T") && s.Contains(now));
+            }
+        }
+
+        [Test]
+        public void TheFrameHoldsTheNameInsteadOfThePicture()
+        {
+            using (var form = new Form())
+            {
+                var vw = Substitute.For<IVideoWindow>();
+                vw.OverlayText = "Connecting...";
+                OsdSetter.SetInfo(form, vw, new GridCamera { Frame = true, Osd = true }, null, "T");
+                Assert.That(vw.OverlayText, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void TheTimeOnThePictureIsKeptUpToDate()
+        {
+            using (var form = new Form())
+            {
+                var vw = Substitute.For<IVideoWindow>();
+                var texts = new List<string>();
+                OsdSetter.SetInfo(form, vw, new GridCamera { Osd = true, ShowDateTime = true }, null, "T", texts.Add);
+
+                WaitFor(() => texts.Count > 0);
+
+                Assert.That(texts, Is.Not.Empty);
+                Assert.That(texts[0], Does.StartWith("T"));
+                Assert.That(vw.OverlayText, Is.EqualTo(texts[^1]));
+            }
+        }
+
+        [Test]
+        public void TheClockDoesNotOverwriteAnotherText()
+        {
+            using (var form = new Form())
+            {
+                var vw = Substitute.For<IVideoWindow>();
+                var texts = new List<string>();
+                OsdSetter.SetInfo(form, vw, new GridCamera { Osd = true, ShowDateTime = true }, null, "T", texts.Add);
+                vw.OverlayText = "No permission";
+
+                WaitFor(() => texts.Count > 0);
+
+                Assert.That(texts, Is.Empty);
+                Assert.That(vw.OverlayText, Is.EqualTo("No permission"));
+            }
+        }
+
+        /// <summary>Handles the messages of the timer until the condition is true, for at most 3 s.</summary>
+        private static void WaitFor(Func<bool> condition)
+        {
+            var end = DateTime.UtcNow.AddSeconds(3);
+            while (!condition() && DateTime.UtcNow < end)
+            {
+                Application.DoEvents();
+                Thread.Sleep(20);
             }
         }
 

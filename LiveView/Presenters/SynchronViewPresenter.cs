@@ -1,12 +1,15 @@
 ﻿using AxVIDEOCONTROL4Lib;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services.PasswordHashers;
+using LiveView.Core.Services;
 using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
 using LiveView.Services;
 using Microsoft.Extensions.Logging;
 using Mtf.Controls.Video.ActiveX;
+using Mtf.Permissions.Services;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -20,6 +23,7 @@ namespace LiveView.Presenters
         private readonly IVideoServerRepository videoServerRepository;
         private readonly ICameraRepository cameraRepository;
         private readonly ILogger<SynchronView> logger;
+        private readonly PermissionManager<User> permissionManager;
         private readonly ReadOnlyCollection<VideoServer> videoServers;
 
         public SynchronViewPresenter(SynchronViewPresenterDependencies dependencies)
@@ -28,6 +32,7 @@ namespace LiveView.Presenters
             videoServerRepository = dependencies.VideoServerRepository;
             cameraRepository = dependencies.CameraRepository;
             logger = dependencies.Logger;
+            permissionManager = dependencies.PermissionManager;
             videoServers = videoServerRepository.SelectAll();
         }
 
@@ -79,7 +84,7 @@ namespace LiveView.Presenters
 
         public override void Load()
         {
-            var cameras = cameraRepository.SelectAll();
+            var cameras = cameraRepository.SelectAll().Where(camera => CameraPermissionChecker.MayView(permissionManager.CurrentUser, camera)).ToList();
             CameraListProvider.PopulateMenuItems(
                 view.TsmiChangeCameraTo,
                 videoServers,
@@ -106,7 +111,10 @@ namespace LiveView.Presenters
                         videoPicture.Disconnect();
                     }
                     var server = videoServers.FirstOrDefault(s => s.Id == camera.VideoServerId);
-                    videoPicture.Connect(server?.IpAddress ?? camera.IpAddress, camera.Guid, camera.ServerEncryptedUsername, camera.ServerEncryptedPassword);
+                    if (server != null)
+                    {
+                        videoPicture.Connect(server.IpAddress, camera.Guid, server.Username, VideoServerPasswordCryptor.PasswordDecrypt(server.EncryptedPassword));
+                    }
                 }
             }
         }

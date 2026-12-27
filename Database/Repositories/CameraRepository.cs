@@ -1,6 +1,7 @@
 ﻿using Database.Interfaces;
 using Database.Models;
 using Mtf.Database;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
 namespace Database.Repositories;
@@ -8,9 +9,9 @@ namespace Database.Repositories;
 public sealed class CameraRepository : BaseRepository<Camera, int>, ICameraRepository
 {
     public CameraRepository() : base(Database.Services.DatabaseInitializer.ConnectionString) { }
-    public void DeleteCamerasOfVideoServer(long serverId)
+    public void DeleteCamerasOfVideoServer(long videoServerId)
     {
-        Execute("Camera.DeleteCamerasOfServer", new { ServerId = serverId });
+        Execute("Camera.DeleteCamerasOfServer", new { VideoServerId = videoServerId });
     }
 
     public string SelectCameraName(long cameraId)
@@ -26,6 +27,11 @@ public sealed class CameraRepository : BaseRepository<Camera, int>, ICameraRepos
     public ReadOnlyCollection<Camera> SelectMotionTriggeredCameras()
     {
         return Query("Camera.SelectMotionTriggeredCameras");
+    }
+
+    public ReadOnlyCollection<Camera> SelectCamerasWithSavedData(IEnumerable<int> cameraIds)
+    {
+        return Query("Camera.SelectCamerasWithSavedData", new { Ids = cameraIds });
     }
 
     public Camera Select(GridCamera gridCamera)

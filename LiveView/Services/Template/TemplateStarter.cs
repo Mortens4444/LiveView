@@ -3,6 +3,8 @@ using LiveView.Core.Enums.Network;
 using LiveView.Core.Services;
 using LiveView.Presenters;
 using Microsoft.Extensions.Logging;
+using Mtf.LanguageService;
+using Mtf.MessageBoxes;
 using Mtf.Permissions.Services;
 using System;
 using System.Globalization;
@@ -17,6 +19,7 @@ namespace LiveView.Services.Template
         private readonly ITemplateProcessRepository templateProcessRepository;
         private readonly ILogger logger;
         private readonly PermissionManager<Database.Models.User> permissionManager;
+        private readonly CameraProcessStarter cameraProcessStarter;
 
         public TemplateStarter(PermissionManager<Database.Models.User> permissionManager, IAgentRepository agentRepository, ITemplateProcessRepository templateProcessRepository, ILogger logger)
         {
@@ -24,54 +27,84 @@ namespace LiveView.Services.Template
             this.logger = logger;
             this.agentRepository = agentRepository;
             this.templateProcessRepository = templateProcessRepository;
+            cameraProcessStarter = new CameraProcessStarter(() => permissionManager.CurrentUser?.Tag.Id, message => ErrorBox.Show(Lng.Elem("General error"), Lng.Elem(message)), logger);
         }
 
         public void StartTemplate(Database.Models.Template template)
         {
             Task.Run(() =>
             {
-                foreach (var sequenceProcess in Globals.SequenceProcesses)
+                try
                 {
-                    Globals.Server.SendMessageToClient(sequenceProcess.Value.SequenceSocket, NetworkCommand.Close.ToString(), true);
-                }
+                    foreach (var sequenceKey in Globals.SequenceProcesses.Keys)
+                    {
+                        ControlCenterPresenter.CloseSequence(sequenceKey);
+                    }
 
-                var templateProcesses = templateProcessRepository.SelectWhere(new { TemplateId = template.Id });
-                foreach (var templateProcess in templateProcesses)
+                    foreach (var templateProcess in templateProcessRepository.SelectWhere(new { TemplateId = template.Id }))
+                    {
+                        TryStartProcess(template, templateProcess);
+                    }
+                }
+                catch (Exception ex)
                 {
-                    if (templateProcess.AgentId == null)
-                    {
-                        var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
-                        var updatedParameters = ReplaceProcessParameter(templateProcess.ProcessParameters, 1, userId.ToString());
-                        var process = AppStarter.Start(templateProcess.ProcessName, updatedParameters, logger);
-                        if (templateProcess.ProcessName == Database.Constants.CameraAppExe)
-                        {
-                            ControlCenterPresenter.CameraProcess = process;
-                        }
-                        else
-                        {
-                            ControlCenterPresenter.AddSequence(process);
-                        }
-                    }
-                    else
-                    {
-                        var args = templateProcess.ProcessParameters.Split(' ');
-                        var agentId = Convert.ToInt32(args[0], CultureInfo.InvariantCulture);
-                        var userId = Convert.ToInt32(args[1], CultureInfo.InvariantCulture);
-                        var sequenceId = Convert.ToInt32(args[2], CultureInfo.InvariantCulture);
-                        var displayId = Convert.ToInt32(args[3], CultureInfo.InvariantCulture);
-                        var isMdi = Convert.ToBoolean(args[4], CultureInfo.InvariantCulture);
-                        var agent = agentRepository.Select(agentId);
-                        if (agent != null)
-                        {
-                            MainPresenter.SentToClient(agent.ToString(), NetworkCommand.KillOnDisplay, Database.Constants.SequenceExe, displayId);
-                            MainPresenter.SentToClient(agent.ToString(), Database.Constants.SequenceExe, agentId, userId, sequenceId, displayId, isMdi);
-                        }
-                    }
+                    HandleError(template, ex);
                 }
             });
         }
 
-        private static string ReplaceProcessParameter(string parameters, int index, string newValue)
+        /// <summary>A process that cannot be started must not stop the start of the others.</summary>
+        private void TryStartProcess(Database.Models.Template template, Database.Models.TemplateProcess templateProcess)
+        {
+            try
+            {
+                // The template contains the user who saved it, the processes belong to the one who is logged in.
+                var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
+                var parameters = ReplaceProcessParameter(templateProcess.ProcessParameters, 1, userId.ToString(CultureInfo.InvariantCulture));
+                if (templateProcess.AgentId != null)
+                {
+                    StartOnAgent(templateProcess, parameters);
+                }
+                else if (templateProcess.ProcessName == Database.Constants.CameraAppExe)
+                {
+                    ControlCenterPresenter.CameraProcess = cameraProcessStarter.Start(parameters);
+                }
+                else
+                {
+                    ControlCenterPresenter.AddSequence(AppStarter.Start(templateProcess.ProcessName, parameters, logger));
+                }
+            }
+            catch (Exception ex)
+            {
+                HandleError(template, ex);
+            }
+        }
+
+        private void StartOnAgent(Database.Models.TemplateProcess templateProcess, string parameters)
+        {
+            var agent = agentRepository.Select(templateProcess.AgentId.Value);
+            if (agent == null)
+            {
+                return;
+            }
+
+            var arguments = parameters.Split(' ');
+            if (templateProcess.ProcessName == Database.Constants.SequenceExe)
+            {
+                var displayId = arguments[3];
+                MainPresenter.SentToClient(agent.ToString(), NetworkCommand.KillOnDisplay, Database.Constants.SequenceExe, displayId);
+            }
+            MainPresenter.SentToClient(agent.ToString(), templateProcess.ProcessName, arguments);
+        }
+
+        private void HandleError(Database.Models.Template template, Exception exception)
+        {
+            var message = Lng.FormattedElem("The template '{0}' cannot be started completely.", args: template.TemplateName);
+            logger.LogError(exception, message);
+            ErrorBox.Show(Lng.Elem("General error"), $"{message}{Environment.NewLine}{exception.Message}");
+        }
+
+        public static string ReplaceProcessParameter(string parameters, int index, string newValue)
         {
             if (String.IsNullOrWhiteSpace(parameters))
             {

@@ -92,13 +92,17 @@ namespace LiveView.Forms
             }
         }
 
+        [RequirePermission(DisplayManagementPermissions.Update)]
         private void PFunctionChooser_MouseClick(object sender, MouseEventArgs e)
         {
+            permissionManager.EnsurePermissions();
             presenter.ChangeDisplayFunction(e.Location);
         }
 
+        [RequirePermission(DisplayManagementPermissions.Update)]
         private void PFullscreenDisplay_MouseClick(object sender, MouseEventArgs e)
         {
+            permissionManager.EnsurePermissions();
             presenter.SelectFullscreenDisplay(e.Location);
         }
 

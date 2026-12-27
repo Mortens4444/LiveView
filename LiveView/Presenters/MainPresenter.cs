@@ -46,6 +46,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -59,7 +60,14 @@ namespace LiveView.Presenters
         private static readonly List<NetworkCommand> PtzCommands = new List<NetworkCommand> { NetworkCommand.PanToEast, NetworkCommand.PanToEastAndTiltToNorth, NetworkCommand.PanToEastAndTiltToSouth, NetworkCommand.PanToWest, NetworkCommand.PanToWestAndTiltToNorth, NetworkCommand.PanToWestAndTiltToSouth, NetworkCommand.TiltToNorth, NetworkCommand.TiltToSouth, NetworkCommand.StopPanAndTilt, NetworkCommand.StopZoom, NetworkCommand.ZoomIn, NetworkCommand.ZoomOut, NetworkCommand.MoveToPresetZero };
 
         private const int UnknownDatabaseUsage = -1;
+
+        /// <summary>The error closes itself: LiveView may start when nobody is there.</summary>
+        private const int ServerErrorShownInMs = 30000;
+
         private static readonly TimeSpan DatabaseUsageRefreshInterval = TimeSpan.FromMinutes(1);
+
+        /// <summary>The same limit as the one of the cameras.</summary>
+        private readonly RestartLimiter sequenceRestartLimiter = new RestartLimiter(CameraProcessStarter.MaxRestarts, CameraProcessStarter.RestartInterval);
 
         private SltWatchdog watchdog;
 
@@ -87,6 +95,8 @@ namespace LiveView.Presenters
         private KBD300A kBD300A;
         private RecorderMotionMonitor recorderMotionMonitor;
         private volatile int databaseUsage = UnknownDatabaseUsage;
+        private readonly RepeatedErrorFilter repeatedErrorFilter = new RepeatedErrorFilter(TimeSpan.FromMinutes(10));
+        private readonly ConditionalWeakTable<Socket, MessageLineBuffer> messageLineBuffers = new ConditionalWeakTable<Socket, MessageLineBuffer>();
 
         public MainPresenter(MainPresenterDependencies dependencies, PermissionSetterDependencies permissionSetterDependencies)
             : base(dependencies)
@@ -111,37 +121,50 @@ namespace LiveView.Presenters
             Globals.ControlCenter.SetPresenter();
             Globals.ControlCenter.Initialize();
 
-            Task.Run(() =>
-            {
-                while (!cancellationTokenSource.Token.IsCancellationRequested)
-                {
-                    CheckSequenceApplications();
-                    CheckCameraApplication();
-                    CheckAgents();
-                    Thread.Sleep(1000);
-                }
-            });
+            var cancellationToken = cancellationTokenSource.Token;
+            Task.Run(() => MonitorApplications(cancellationToken));
         }
 
-        private static void CheckAgents()
+        /// <summary>Watches the sequences, the cameras and the agents. An error of one of them must not stop the others or the monitoring.</summary>
+        private void MonitorApplications(CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                TryCheck("Checking the sequences", CheckSequenceApplications);
+                TryCheck("Checking the cameras", CheckCameraApplications);
+                TryCheck("Checking the agents", CheckAgents);
+                Thread.Sleep(1000);
+            }
+        }
+
+        private void TryCheck(string description, Action check)
+        {
+            try
+            {
+                check();
+            }
+            catch (Exception ex)
+            {
+                LogRepeatedException(description, ex);
+            }
+        }
+
+        private void LogRepeatedException(string description, Exception exception)
+        {
+            if (repeatedErrorFilter.ShouldLog(description, exception, DateTime.UtcNow))
+            {
+                Logger.LogException(exception, description);
+            }
+        }
+
+        private void CheckAgents()
         {
             var now = DateTimeOffset.Now;
-            var toRemove = new List<string>();
+            var toRemove = new HashSet<string>();
 
             foreach (var agent in Globals.AgentPingTimes)
             {
-                try
-                {
-                    if (now - agent.Value > TimeSpan.FromSeconds(3))
-                    {
-                        toRemove.Add(agent.Key);
-                    }
-                    if (!Globals.Agents[agent.Key].Connected)
-                    {
-                        toRemove.Add(agent.Key);
-                    }
-                }
-                catch
+                if (now - agent.Value > TimeSpan.FromSeconds(3) || !Globals.Agents.TryGetValue(agent.Key, out var agentSocket) || !agentSocket.Connected)
                 {
                     toRemove.Add(agent.Key);
                 }
@@ -149,61 +172,100 @@ namespace LiveView.Presenters
 
             foreach (var key in toRemove)
             {
-                Globals.RemoveAgent(key);
+                TryCheck($"Removing the agent {key}", () =>
+                {
+                    Globals.Agents.TryGetValue(key, out var agentSocket);
+                    Globals.RemoveAgent(key);
+
+                    // An agent registers itself only when it connects. One that has only been silent for a while (busy network or computer) would not
+                    // come back on a connection left open: closing it makes the agent connect and register again.
+                    agentSocket?.Close();
+                });
             }
         }
 
-        private void CheckCameraApplication()
+        /// <summary>
+        /// Removes the cameras that stopped without unregistering themselves. The ones started by this LiveView are handled
+        /// (and restarted after a crash) by <see cref="CameraProcessStarter"/>.
+        /// </summary>
+        private void CheckCameraApplications()
         {
-            var camera = Path.GetFileNameWithoutExtension(Database.Constants.CameraAppExe);
-            var cameraProcesses = Process.GetProcessesByName(camera);
             foreach (var cameraProcess in Globals.CameraProcessInfo)
             {
-                try
+                TryCheck("Checking a camera", () =>
                 {
-                    var protectedParameters = cameraProcess.Value.GetProtectedParameters(permissionManager.CurrentUser.Tag.Id);
-                    if (LocalIpAddressChecker.IsLocal(cameraProcess.Key.RemoteEndPoint.ToString()))
+                    var cameraProcessInfo = cameraProcess.Value;
+                    if (LocalIpAddressChecker.IsLocal(cameraProcessInfo.LocalEndPoint)
+                        ? !CameraProcessStarter.IsWatched(cameraProcessInfo.ProcessId) && !IsProcessRunning(cameraProcessInfo.ProcessId)
+                        : !cameraProcess.Key.Connected)
                     {
-                        if (!cameraProcesses.Any(sp => sp.Id == cameraProcess.Value.ProcessId))
-                        {
-                            Globals.CameraProcessInfo.TryRemove(cameraProcess.Key, out _);
-                            ControlCenterPresenter.CameraProcess = Globals.ControlCenter.StartCamera(protectedParameters);
-                        }
+                        Globals.CameraProcessInfo.TryRemove(cameraProcess.Key, out _);
                     }
-                    else
-                    {
-                        //SentToClient(cameraProcess.Value.LocalEndPoint, Database.Constants.CameraAppExe, protectedParameters.ToArray());
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Globals.CameraProcessInfo.TryRemove(cameraProcess.Key, out _);
-                    DebugErrorBox.Show(ex);
-                }
+                });
             }
         }
 
-        private static void CheckSequenceApplications()
+        private static bool IsProcessRunning(int processId)
+        {
+            try
+            {
+                using (Process.GetProcessById(processId))
+                {
+                    return true;
+                }
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
+        private void CheckSequenceApplications()
         {
             var sequence = Path.GetFileNameWithoutExtension(Database.Constants.SequenceExe);
             var sequenceProcesses = Process.GetProcessesByName(sequence);
             foreach (var sequenceProcess in Globals.SequenceProcesses)
             {
-                if (sequenceProcess.Value.IsLocalSequence)
+                TryCheck("Checking a sequence", () => CheckSequenceApplication(sequenceProcess, sequenceProcesses));
+            }
+        }
+
+        private void CheckSequenceApplication(KeyValuePair<string, SequenceProcessInfo> sequenceProcess, Process[] sequenceProcesses)
+        {
+            if (sequenceProcess.Value.IsLocalSequence)
+            {
+                if (!sequenceProcesses.Any(sp => sp.Id == sequenceProcess.Value.ProcessId) && sequenceProcess.Value.SequenceId.HasValue)
                 {
-                    if (!sequenceProcesses.Any(sp => sp.Id == sequenceProcess.Value.ProcessId) && sequenceProcess.Value.SequenceId.HasValue)
-                    {
-                        Globals.SequenceProcesses.TryRemove(sequenceProcess.Key, out _);
-                        Globals.ControlCenter.RemoveSequence(sequenceProcess.Value.ProcessId);
-                        var startedSequenceProcess = Globals.ControlCenter.StartSequence(sequenceProcess.Value.SequenceId.Value, sequenceProcess.Value.GetDisplayId(), sequenceProcess.Value.IsMdi);
-                        Globals.ControlCenter.AddSequence(startedSequenceProcess);
-                    }
-                }
-                else
-                {
-                    Globals.Server.SendMessageToClient(sequenceProcess.Value.SequenceSocket, $"{NetworkCommand.CheckSequenceProcess} {sequenceProcess.Value.ProcessId}", true);
+                    Globals.SequenceProcesses.TryRemove(sequenceProcess.Key, out _);
+                    ControlCenterPresenter.RemoveSequence(sequenceProcess.Value.ProcessId);
+                    RestartSequence(sequenceProcess.Value);
                 }
             }
+            else if (sequenceProcess.Value.SequenceSocket?.Connected != true)
+            {
+                // Its process has stopped without unregistering itself (e.g. it was killed), or the computer of the agent is not available.
+                Globals.SequenceProcesses.TryRemove(sequenceProcess.Key, out _);
+            }
+        }
+
+        /// <summary>Only for a sequence that stopped without unregistering itself (it crashed or it was killed). One that always crashes is not started again forever.</summary>
+        private void RestartSequence(SequenceProcessInfo sequence)
+        {
+            var sequenceId = sequence.SequenceId.Value;
+            var displayId = sequence.GetDisplayId();
+            if (sequenceRestartLimiter.TryRestart($"{sequenceId} {displayId}", DateTime.UtcNow))
+            {
+                Logger.LogWarning("Sequence {SequenceId} stopped unexpectedly on display {DisplayId}, it is started again.", sequenceId, displayId);
+                ControlCenterPresenter.AddSequence(ControlCenterPresenter.StartSequence(sequenceId, displayId, sequence.IsMdi, permissionManager.CurrentUser?.Tag.Id ?? 0, Logger));
+                return;
+            }
+
+            Logger.LogError("Sequence {SequenceId} is not started again on display {DisplayId}, it stopped too many times.", sequenceId, displayId);
+            var name = serviceProvider.GetRequiredService<ISequenceRepository>().Select(sequenceId)?.Name ?? sequenceId.ToString();
+            var message = Lng.FormattedElem("Sequence '{0}' is not started again, because it stopped too many times. See the log for details.", args: name);
+
+            // Not here: the monitoring must go on while the message is shown. It closes itself: LiveView may run where nobody is there.
+            _ = Task.Run(() => view.InvokeAction(() => ErrorBox.Show(Lng.Elem("General error"), message, ServerErrorShownInMs)));
         }
 
         public new void SetView(IView view)
@@ -286,23 +348,25 @@ namespace LiveView.Presenters
             var serverPort = AppConfig.GetUInt16WithThrowOnError(Database.Constants.LiveViewServerListenerPort);
             if (serverPort != default)
             {
-                try
+                Globals.Server = new NetworkServer(listenerPort: serverPort);
+                Globals.Server.DataArrived += DataArrivedEventHandler;
+                var error = ServerStarter.TryStart(Globals.Server.Start, 10, TimeSpan.FromMilliseconds(500));
+                if (error == null)
                 {
-                    Globals.Server = new NetworkServer(listenerPort: serverPort);
-                    Globals.Server.DataArrived += DataArrivedEventHandler;
-                    Globals.Server.Start();
-
                     // The applications started on this machine (CameraApp, Sequence) inherit this environment variable, which overrides
                     // LiveView.Server.IpAddress of their config (see AppConfig): they reach this server on the loopback address,
                     // independently of the network the machine is connected to. Agents on other machines still use their config.
                     Environment.SetEnvironmentVariable(Database.Constants.LiveViewServerIpAddress, IPAddress.Loopback.ToString());
+                    view.TsslServerData.Text = $"{Globals.Server.Socket.LocalEndPoint} ({Lng.Elem("Listening on")}: {String.Join(", ", NetUtils.GetLocalIPAddresses(AddressFamily.InterNetwork))})";
                 }
-                catch (SocketException)
+                else
                 {
-                    Application.Restart();
+                    // LiveView works without its server, but it cannot control the cameras and the sequences, and the agents cannot connect.
+                    var message = $"{Lng.Elem("The server of LiveView cannot be started, the port is in use:")} {serverPort}";
+                    Logger.LogException(error, message);
+                    view.TsslServerData.Text = message;
+                    ErrorBox.Show(Lng.Elem("General error"), message, ServerErrorShownInMs);
                 }
-
-                view.TsslServerData.Text = $"{Globals.Server.Socket.LocalEndPoint} ({Lng.Elem("Listening on")}: {String.Join(", ", NetUtils.GetLocalIPAddresses(AddressFamily.InterNetwork))})";
             }
         }
 
@@ -430,14 +494,33 @@ namespace LiveView.Presenters
             foreach (var motionCamera in motionCameras)
             {
                 var partnerCamera = motionCamera.PartnerCameraId.HasValue ? cameras.FirstOrDefault(c => c.Id == motionCamera.PartnerCameraId) : null;
-                var motionPopup = CreateForm<MotionPopup>(motionCamera, partnerCamera);
-                _ = VideoCameraMotionTrigger.ConnectAsync(motionPopup, motionCamera, () =>
+                _ = StartMotionTriggeredCameraAsync(motionCamera, partnerCamera, connectionTimeout);
+            }
+        }
+
+        private async Task StartMotionTriggeredCameraAsync(Camera motionCamera, Camera partnerCamera, int connectionTimeout)
+        {
+            var description = $"Watching the motion of camera '{motionCamera}'";
+            try
+            {
+                var server = serviceProvider.GetRequiredService<IVideoServerRepository>().Select(motionCamera.VideoServerId);
+                var motionPopup = partnerCamera == null ? CreateForm<MotionPopup>(motionCamera) : CreateForm<MotionPopup>(motionCamera, partnerCamera);
+                var connected = await VideoCameraMotionTrigger.ConnectAsync(motionPopup, motionCamera, server, () =>
                 {
                     if (!motionPopup.Visible)
                     {
-                        motionPopup.ShowDialog();
+                        motionPopup.Show();
                     }
-                }, connectionTimeout);
+                }, ex => LogRepeatedException(description, ex), connectionTimeout);
+
+                if (!connected)
+                {
+                    Logger.LogWarning("{Description}: the video server is not connected.", description);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogException(ex, description);
             }
         }
 
@@ -482,7 +565,7 @@ namespace LiveView.Presenters
         {
             foreach (var sequenceProcess in Globals.SequenceProcesses)
             {
-                if (sequenceProcess.Value.GetDisplayId() == display.Id)
+                if (sequenceProcess.Value.IsShownOn(display))
                 {
                     Globals.Server.SendMessageToClient(sequenceProcess.Value.SequenceSocket, message, true);
                 }
@@ -506,14 +589,29 @@ namespace LiveView.Presenters
 
         private static KeyValuePair<Socket, CameraProcessInfo> GetFullScreenInfo()
         {
-            foreach (KeyValuePair<Socket, CameraProcessInfo> cameraProcessInfo in Globals.CameraProcessInfo)
+            var cameraProcessId = GetProcessId(ControlCenterPresenter.CameraProcess);
+            return GetFullScreenInfo(Globals.CameraProcessInfo, cameraProcessId);
+        }
+
+        /// <summary>The camera opened from the Control Center comes first: the others were started by a template or by an agent.</summary>
+        public static KeyValuePair<Socket, CameraProcessInfo> GetFullScreenInfo(IEnumerable<KeyValuePair<Socket, CameraProcessInfo>> cameras, int? cameraProcessId)
+        {
+            return cameras
+                .Where(camera => camera.Value.DisplayId != null)
+                .OrderByDescending(camera => camera.Value.ProcessId == cameraProcessId)
+                .FirstOrDefault();
+        }
+
+        private static int? GetProcessId(Process process)
+        {
+            try
             {
-                if (cameraProcessInfo.Value.DisplayId != null)
-                {
-                    return cameraProcessInfo;
-                }
+                return process?.Id;
             }
-            return new KeyValuePair<Socket, CameraProcessInfo>(null, null);
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
         }
 
         private void CheckLanguageFile()
@@ -530,7 +628,8 @@ namespace LiveView.Presenters
             ICommand lastCommand = null;
             try
             {
-                var commands = CommandFactory.Create(e.Data, e.Socket, mainPresenterDependencies);
+                var lines = messageLineBuffers.GetValue(e.Socket, _ => new MessageLineBuffer()).Append(e.Data);
+                var commands = CommandFactory.Create(lines, e.Socket, mainPresenterDependencies);
                 foreach (var command in commands)
                 {
                     lastCommand = command;
@@ -540,8 +639,9 @@ namespace LiveView.Presenters
             }
             catch (Exception ex)
             {
-                var ioex = new InvalidOperationException($"Cannot execute command: {lastCommand?.GetType().Name ?? "N/A"}", ex);
-                DebugErrorBox.Show(ioex);
+                var description = $"Cannot execute command: {lastCommand?.GetType().Name ?? "N/A"}";
+                LogRepeatedException(description, ex);
+                DebugErrorBox.Show(new InvalidOperationException(description, ex));
             }
         }
 
@@ -591,14 +691,14 @@ namespace LiveView.Presenters
         {
             if (view.ShowConfirm(Lng.Elem("Confirmation"), Lng.Elem("Are you sure you want to exit?"), Decide.No))
             {
-                Globals.ControlCenter.CloseSequenceApplications();
-                cancellationTokenSource?.CancelAndDispose();
+                cancellationTokenSource?.CancelAndDispose(); // First of all: the monitoring would start the closed sequences again.
+                ControlCenterPresenter.CloseSequenceApplications();
                 recorderMotionMonitor?.Dispose();
                 JoystickHandler.StopJoystick();
                 StopStartedApplications();
                 var handle = view.GetHandle();
                 Core.Services.WinAPI.UnregisterHotKey(handle, 1);
-                Globals.Server.Stop();
+                Globals.Server?.Stop();
                 watchdog?.StopPetting();
                 kBD300A?.Dispose();
                 Logger.LogInfo(ApplicationManagementPermissions.Exit, "Application stopped.");
@@ -703,7 +803,7 @@ namespace LiveView.Presenters
             {
                 try
                 {
-                    Globals.Server.SendMessageToClient(cameraProcessInfo.Key, NetworkCommand.Close.ToString());
+                    Globals.Server.SendMessageToClient(cameraProcessInfo.Key, NetworkCommand.Close.ToString(), true);
                 }
                 catch (Exception ex)
                 {
@@ -725,7 +825,7 @@ namespace LiveView.Presenters
             {
                 try
                 {
-                    Globals.Server.SendMessageToClient(sequenceProcess.Value.SequenceSocket, NetworkCommand.Close.ToString());
+                    Globals.Server.SendMessageToClient(sequenceProcess.Value.SequenceSocket, NetworkCommand.Close.ToString(), true);
                 }
                 catch (Exception ex)
                 {
@@ -841,12 +941,12 @@ namespace LiveView.Presenters
             view.TbPassword.Text = String.Empty;
             view.GbPrimaryLogon.Size = new Size(253, 161);
             view.BtnLoginLogoutPrimary.Text = Lng.Elem("Login");
-            Globals.ControlCenter.SetImagesEnabledState();
+            Globals.ControlCenter?.SetImagesEnabledState();
         }
 
         public void Logout()
         {
-            Globals.Server.SendMessageToAllClients(NetworkCommand.UserLoggedOut.ToString());
+            Globals.Server?.SendMessageToAllClients(NetworkCommand.UserLoggedOut.ToString(), true);
             permissionManager.LogoutWithForm(view.GetSelf());
             ChangeControlsOnLogout();
         }
@@ -856,7 +956,7 @@ namespace LiveView.Presenters
             var user = PrimaryLogon();
             if (user != null)
             {
-                Globals.Server.SendMessageToAllClients($"{NetworkCommand.UserLoggedIn}|{user.Tag.Id}");
+                Globals.Server?.SendMessageToAllClients($"{NetworkCommand.UserLoggedIn}|{user.Tag.Id}", true);
                 permissionManager.LoginWithForm(user, view.GetSelf());
                 LoadLanguage(user.Tag.Id);
                 OpenCameraAfterLogin();

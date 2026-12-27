@@ -32,6 +32,9 @@ namespace LiveView.Presenters
         private static readonly SolidBrush silverBrush;
         private static readonly SolidBrush darkSlateBlueBrush;
 
+        /// <summary>One image for every close button: the buttons are created at every painting, and reading the resource gives a new bitmap each time.</summary>
+        private static readonly Image closeButtonImage = Properties.Resources.btn_CloseSequenceApplications_Image;
+
         static BaseDisplayPresenter()
         {
             blackPen = new Pen(Color.Black, 2);
@@ -79,9 +82,9 @@ namespace LiveView.Presenters
             var displayDimensions = displayManager.ScreensBounds;
             var diminutive = displayManager.GetScaleFactor(displayDimensions.Bounds, drawnSize);
             WinAPI.GetCursorPos(out var point);
-            var mouseLeft = (int)(displayDimensions.Bounds.Left + point.X / diminutive + DisplayManager.FrameWidth / 2 + 1);
-            var mouseTop = (int)(displayDimensions.Bounds.Top + point.Y / diminutive + DisplayManager.FrameWidth / 2 + 1);
-            return new Point(mouseLeft + displayDimensions.Location.X, mouseTop + displayDimensions.Location.Y);
+            var mouseLeft = (int)(displayDimensions.Bounds.Left + (point.X + displayDimensions.Location.X) / diminutive + DisplayManager.FrameWidth / 2 + 1);
+            var mouseTop = (int)(displayDimensions.Bounds.Top + (point.Y + displayDimensions.Location.Y) / diminutive + DisplayManager.FrameWidth / 2 + 1);
+            return new Point(mouseLeft, mouseTop);
         }
 
         public Dictionary<string, Rectangle> GetScaledDisplayBounds(List<DisplayDto> displays, Size size)
@@ -94,13 +97,13 @@ namespace LiveView.Presenters
             var result = new List<SequenceEnvironment>();
             foreach (var sequenceProcess in Globals.SequenceProcesses)
             {
-                if (display.Id == sequenceProcess.Value.GetDisplayId())
+                if (sequenceProcess.Value.IsShownOn(display))
                 {
                     var closeButton = new Button
                     {
                         Anchor = AnchorStyles.Top | AnchorStyles.Right,
                         BackColor = SystemColors.Control,
-                        Image = Properties.Resources.btn_CloseSequenceApplications_Image,
+                        Image = closeButtonImage,
                         Margin = new Padding(4, 3, 4, 3),
                         Name = $"btnCloseSequence{sequenceProcess.Value.SequenceId}OnDisplay{sequenceProcess.Value.GetDisplayId()}",
                         Size = new Size(21, 21),
@@ -109,8 +112,7 @@ namespace LiveView.Presenters
                     };
                     closeButton.Click += (object sender, EventArgs e) =>
                     {
-                        Globals.Server.SendMessageToClient(sequenceProcess.Value.SequenceSocket, NetworkCommand.Close.ToString(), true);
-                        Globals.SequenceProcesses.TryRemove(sequenceProcess.Key, out _);
+                        ControlCenterPresenter.CloseSequence(sequenceProcess.Key);
                         var button = sender as Button;
                         button.SafeDispose();
                     };
@@ -152,7 +154,7 @@ namespace LiveView.Presenters
                 {
                     Anchor = AnchorStyles.Top | AnchorStyles.Right,
                     BackColor = SystemColors.Control,
-                    Image = Properties.Resources.btn_CloseSequenceApplications_Image,
+                    Image = closeButtonImage,
                     Margin = new Padding(4, 3, 4, 3),
                     Name = GetFullscreenCameraCloseButtonName(cameraProcessInfo.ProcessId, display.Id),
                     Size = new Size(21, 21),

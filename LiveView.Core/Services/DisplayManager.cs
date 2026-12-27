@@ -285,22 +285,31 @@ namespace LiveView.Core.Services
 
         public Dictionary<string, Rectangle> GetScaledDisplayBounds(List<DisplayDto> displays, Size drawnSize)
         {
-            var displayDimensions = GetDisplayGroupSizesByAgent(displays);
             var result = new Dictionary<string, Rectangle>();
-            var scale = GetScaleFactor(new Rectangle(new Point(0, 0), displayDimensions), drawnSize);
+            if (displays == null || displays.Count == 0)
+            {
+                return result;
+            }
 
             var displaysGroupedByHost = displays
                 .GroupBy(d => d.Host)
-                .OrderBy(g => g.Key);
+                .OrderBy(g => g.Key)
+                .ToList();
+
+            var displayDimensions = GetDisplayGroupSizesByAgent(displays);
+            var extents = displaysGroupedByHost.Select(GetExtent).ToList();
+            var totalSize = new Size(Math.Max(displayDimensions.Width, extents.Sum(e => e.Width)), Math.Max(displayDimensions.Height, extents.Max(e => e.Height)));
+            var scale = GetScaleFactor(new Rectangle(new Point(0, 0), totalSize), drawnSize);
 
             int width = 0;
             foreach (var agentDisplays in displaysGroupedByHost)
             {
                 var offset = new Point(width, 0);
+                var extent = GetExtent(agentDisplays);
                 foreach (var display in agentDisplays)
                 {
-                    var scaledX = (int)Math.Round((/*offset.X +*/ display.X) / scale + FrameWidth);
-                    var scaledY = (int)Math.Round((/*offset.Y +*/ display.Y) / scale + FrameWidth);
+                    var scaledX = (int)Math.Round((/*offset.X +*/ display.X - extent.X) / scale + FrameWidth);
+                    var scaledY = (int)Math.Round((/*offset.Y +*/ display.Y - extent.Y) / scale + FrameWidth);
                     var scaledBounds = new Rectangle(
                         scaledX + offset.X,
                         scaledY + offset.Y + Delta,
@@ -314,6 +323,17 @@ namespace LiveView.Core.Services
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// The area of the displays of a computer. It begins at (0, 0), or at the negative coordinates of a display that is left of
+        /// (or above) the primary one.
+        /// </summary>
+        private static Rectangle GetExtent(IEnumerable<DisplayDto> displays)
+        {
+            var left = Math.Min(0, displays.Min(d => d.X));
+            var top = Math.Min(0, displays.Min(d => d.Y));
+            return Rectangle.FromLTRB(left, top, displays.Max(d => d.X + d.Width), displays.Max(d => d.Y + d.Height));
         }
 
         public double GetScaleFactor(Rectangle screenBounds, Size drawnSize)

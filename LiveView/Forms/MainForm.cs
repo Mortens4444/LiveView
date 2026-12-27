@@ -81,34 +81,31 @@ namespace LiveView.Forms
 
         private void TsmiControlCenter_Click(object sender, EventArgs e)
         {
-            if (Globals.ControlCenter == null || Globals.ControlCenter.IsDisposed)
-            {
-                Globals.ControlCenter = presenter.ShowForm<ControlCenter>();
-            }
-            else
-            {
-                Globals.ControlCenter.Close();
-                Globals.ControlCenter.Dispose();
-                Globals.ControlCenter = null;
-            }
+            // It always exists after the start, but it is not shown when it does not have to be opened with the program.
+            var isShown = Globals.ControlCenter?.Visible == true;
+            Globals.ControlCenter?.Close();
+            Globals.ControlCenter?.Dispose();
+            Globals.ControlCenter = isShown ? null : presenter.ShowForm<ControlCenter>();
         }
 
-        [RequirePermission(ServerManagementPermissions.Select | ServerManagementPermissions.Create | ServerManagementPermissions.Update | ServerManagementPermissions.Delete)]
-        [RequirePermission(CameraManagementPermissions.Select | CameraManagementPermissions.Create | CameraManagementPermissions.Update | CameraManagementPermissions.Delete)]
+        // The menu items open the windows with the permission to view; the buttons of the windows require the permission to create, modify or delete.
+
+        [RequireAnyPermission(ServerManagementPermissions.Select)]
+        [RequireAnyPermission(CameraManagementPermissions.Select)]
         private void TsmiServerAndCameraManagement_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
             presenter.ShowForm<ServerAndCameraManagement>();
         }
 
-        [RequirePermission(GridManagementPermissions.Select | GridManagementPermissions.Create | GridManagementPermissions.Update | GridManagementPermissions.Delete)]
+        [RequirePermission(GridManagementPermissions.Select)]
         private void TsmiGridManagement_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
             presenter.ShowForm<GridManager>();
         }
 
-        [RequirePermission(SequenceManagementPermissions.Select | SequenceManagementPermissions.Create | SequenceManagementPermissions.Update | SequenceManagementPermissions.Delete)]
+        [RequirePermission(SequenceManagementPermissions.Select)]
         private void TsmiSequentialChains_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
@@ -124,22 +121,23 @@ namespace LiveView.Forms
             presenter.ShowForm<AutoCreateWizard>();
         }
 
-        [RequirePermission(TemplateManagementPermissions.Select | TemplateManagementPermissions.Create | TemplateManagementPermissions.Update | TemplateManagementPermissions.Delete)]
+        [RequirePermission(TemplateManagementPermissions.Select)]
         private void TsmiTemplates_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
             presenter.ShowForm<Templates>();
         }
 
-        [RequirePermission(UserManagementPermissions.Select | UserManagementPermissions.Create | UserManagementPermissions.Update | UserManagementPermissions.Delete)]
-        [RequirePermission(GroupManagementPermissions.Select | GroupManagementPermissions.Create | GroupManagementPermissions.Update | GroupManagementPermissions.Delete)]
+        /// <summary>Both are required: the permissions of the users are enough for the own profile, but they must not open the other users.</summary>
+        [RequirePermission(UserManagementPermissions.Select)]
+        [RequirePermission(GroupManagementPermissions.Select)]
         private void TsmiUserAndGroupManagement_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
             presenter.ShowForm<UserAndGroupManagement>();
         }
 
-        [RequirePermission(UserManagementPermissions.Select | UserManagementPermissions.Update)]
+        [RequirePermission(UserManagementPermissions.Select)]
         private void TsmiProfile_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
@@ -161,7 +159,7 @@ namespace LiveView.Forms
             presenter.ShowForm<GeneralOptionsForm>();
         }
 
-        [RequirePermission(DisplayManagementPermissions.Select | DisplayManagementPermissions.Update)]
+        [RequirePermission(DisplayManagementPermissions.Select)]
         private void TsmiDisplaySettings_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
@@ -194,14 +192,14 @@ namespace LiveView.Forms
             presenter.ShowForm<BarcodeReadings>();
         }
 
-        [RequirePermission(CameraManagementPermissions.Pause | CameraManagementPermissions.Play | CameraManagementPermissions.Next | CameraManagementPermissions.Previous | CameraManagementPermissions.GoTo)]
+        [RequireAnyPermission(CameraManagementPermissions.SyncronView | CameraManagementPermissions.Pause | CameraManagementPermissions.Play | CameraManagementPermissions.Next | CameraManagementPermissions.Previous | CameraManagementPermissions.GoTo)]
         private void TsmiSynchronView_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
             presenter.ShowForm<SynchronView>();
         }
 
-        [RequirePermission(IODeviceManagementPermissions.Select | IODeviceManagementPermissions.Update)]
+        [RequirePermission(IODeviceManagementPermissions.Select)]
         private void TsmiInputOutputPortsSettings_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
@@ -215,7 +213,7 @@ namespace LiveView.Forms
             presenter.ShowForm<CameraMotionSettings>();
         }
 
-        [RequirePermission(MapManagementPermissions.Create | MapManagementPermissions.Update | MapManagementPermissions.Delete | MapManagementPermissions.Select)]
+        [RequirePermission(MapManagementPermissions.Select)]
         private void TsmiMapCreator_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();

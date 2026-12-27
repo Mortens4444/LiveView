@@ -10,14 +10,20 @@ namespace Database.Repositories;
 public sealed class MapActionObjectRepository : BaseRepository<MapActionObject, int>, IMapActionObjectRepository
 {
     public MapActionObjectRepository() : base(Database.Services.DatabaseInitializer.ConnectionString) { /* no-op */ }
+
     public void DeleteByKey(MapActionObject key)
     {
-        throw new NotImplementedException();
+        if (key == null)
+        {
+            throw new ArgumentNullException(nameof(key));
+        }
+
+        Execute("MapActionObject.DeleteMapActionObject", new { key.MapId, key.ActionObjectId });
     }
 
     public MapActionObject SelectByKey(MapActionObject key)
     {
-        throw new NotImplementedException();
+        return key == null ? null : QuerySingleOrDefault("MapActionObject.SelectMapActionObject", new { key.MapId, key.ActionObjectId });
     }
 
     IEnumerable<MapActionObject> IRepositoryWithCompositeKey<MapActionObject, MapActionObject>.SelectAll()

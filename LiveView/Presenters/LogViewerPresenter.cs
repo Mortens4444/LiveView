@@ -31,7 +31,8 @@ namespace LiveView.Presenters
             operations = dependencies.OperationRepository.SelectAll();
             logRepository = dependencies.LogRepository;
             logger = dependencies.Logger;
-            users = dependencies.UserRepository.SelectAll();
+            // The deleted users too: their log entries are kept.
+            users = dependencies.UserRepository.SelectAllWithInactive();
         }
 
         public new void SetView(IView view)

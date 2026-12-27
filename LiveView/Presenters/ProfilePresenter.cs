@@ -60,9 +60,11 @@ namespace LiveView.Presenters
                     ShowError("The current password does not match.");
                     return;
                 }
+
+                // Only here: an empty new password means that the password does not change.
+                user.EncryptedPassword = UserPasswordHasher.Hash(view.TbNewPassword.Password);
             }
 
-            user.EncryptedPassword = UserPasswordHasher.Hash(view.TbNewPassword.Password);
             user.FullName = view.TbFullName.Text;
             user.Address = view.TbAddress.Text;
             user.Email = view.TbEmailAddress.Text;

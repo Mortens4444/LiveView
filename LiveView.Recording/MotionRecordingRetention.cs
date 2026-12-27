@@ -16,7 +16,8 @@ namespace LiveView.Recording
         private static readonly string[] Patterns = { "*.jpg", "*.avi", "*.avi" + MjpegAviWriter.PartialExtension };
 
         /// <summary>Returns the number of deleted files. <paramref name="cameraFolder"/> holds the day folders of one camera.</summary>
-        public static int DeleteExpired(string cameraFolder, int retentionDays, DateTime now)
+        /// <param name="onError">Called for a file or day folder that cannot be deleted (e.g. a video open in a player); the others are deleted all the same.</param>
+        public static int DeleteExpired(string cameraFolder, int retentionDays, DateTime now, Action<Exception> onError = null)
         {
             if (String.IsNullOrWhiteSpace(cameraFolder) || !Directory.Exists(cameraFolder))
             {
@@ -34,19 +35,38 @@ namespace LiveView.Recording
                     continue;
                 }
 
-                foreach (var file in Patterns.SelectMany(pattern => Directory.GetFiles(dayFolder, pattern)).Distinct(StringComparer.OrdinalIgnoreCase))
+                _ = TryDelete(() =>
                 {
-                    File.Delete(file);
-                    deleted++;
-                }
+                    foreach (var file in Patterns.SelectMany(pattern => Directory.GetFiles(dayFolder, pattern)).Distinct(StringComparer.OrdinalIgnoreCase))
+                    {
+                        if (TryDelete(() => File.Delete(file), onError))
+                        {
+                            deleted++;
+                        }
+                    }
 
-                if (!Directory.EnumerateFileSystemEntries(dayFolder).Any())
-                {
-                    Directory.Delete(dayFolder);
-                }
+                    if (!Directory.EnumerateFileSystemEntries(dayFolder).Any())
+                    {
+                        Directory.Delete(dayFolder);
+                    }
+                }, onError);
             }
 
             return deleted;
+        }
+
+        private static bool TryDelete(Action delete, Action<Exception> onError)
+        {
+            try
+            {
+                delete();
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                onError?.Invoke(ex);
+                return false;
+            }
         }
     }
 }

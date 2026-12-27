@@ -10,15 +10,19 @@ namespace LiveView.Models.Dependencies
             IGeneralOptionsRepository generalOptionsRepository,
             ICameraRepository cameraRepository,
             IVideoServerRepository videoServerRepository,
+            IVideoSourceRepository videoSourceRepository,
             ILogger<AddCameras> logger)
             : base(generalOptionsRepository)
         {
+            VideoSourceRepository = videoSourceRepository;
             VideoServerRepository = videoServerRepository;
             CameraRepository = cameraRepository;
             Logger = logger;
         }
 
         public IVideoServerRepository VideoServerRepository { get; private set; }
+
+        public IVideoSourceRepository VideoSourceRepository { get; private set; }
 
         public ICameraRepository CameraRepository { get; private set; }
         

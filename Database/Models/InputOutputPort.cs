@@ -9,7 +9,7 @@ namespace Database.Models
 
         public int DeviceId { get; set; }
 
-        public int PortNum { get; set; }
+        public int PortNumber { get; set; }
 
         public string Name { get; set; }
 

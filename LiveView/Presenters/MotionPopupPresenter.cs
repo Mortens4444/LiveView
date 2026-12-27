@@ -1,18 +1,26 @@
-﻿using LiveView.Forms;
+﻿using Database.Interfaces;
+using Database.Models;
+using Database.Services.PasswordHashers;
+using LiveView.Extensions;
+using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
 using Microsoft.Extensions.Logging;
+using Mtf.Controls.Video.ActiveX;
+using System;
 
 namespace LiveView.Presenters
 {
     public class MotionPopupPresenter : BasePresenter
     {
+        private readonly IVideoServerRepository videoServerRepository;
         private readonly ILogger<MotionPopup> logger;
         private IMotionPopupView view;
 
         public MotionPopupPresenter(MotionPopupPresenterDependencies dependencies)
             : base(dependencies)
         {
+            videoServerRepository = dependencies.VideoServerRepository;
             logger = dependencies.Logger;
         }
 
@@ -24,14 +32,37 @@ namespace LiveView.Presenters
 
         public override void Load()
         {
-            view.AxVideoPlayerWindow.AxVideoPlayer.Start(view.Camera.IpAddress, view.Camera.Guid, view.Camera.ServerEncryptedUsername, view.Camera.ServerEncryptedPassword);
+            Start(view.AxVideoPlayerWindow, view.Camera);
             if (view.PartnerCamera != null)
             {
-                view.AxVideoPlayerWindow2.AxVideoPlayer.Start(view.PartnerCamera.IpAddress, view.PartnerCamera.Guid, view.PartnerCamera.ServerEncryptedUsername, view.PartnerCamera.ServerEncryptedPassword);
+                Start(view.AxVideoPlayerWindow2, view.PartnerCamera);
             }
             else
             {
                 view.PRight.Visible = false;
+            }
+        }
+
+        public void Stop()
+        {
+            view.AxVideoPlayerWindow.AxVideoPlayer.Stop();
+            if (view.PartnerCamera != null)
+            {
+                view.AxVideoPlayerWindow2.AxVideoPlayer.Stop();
+            }
+        }
+
+        private void Start(AxVideoPlayerWindow window, Camera camera)
+        {
+            try
+            {
+                var server = videoServerRepository.Select(camera.VideoServerId);
+                window.AxVideoPlayer.Start(server.IpAddress, camera.Guid, server.Username, VideoServerPasswordCryptor.PasswordDecrypt(server.EncryptedPassword));
+            }
+            catch (Exception ex)
+            {
+                // The other camera can still be shown.
+                logger.LogException(ex, $"Camera '{camera}' cannot be shown in the motion popup.");
             }
         }
     }

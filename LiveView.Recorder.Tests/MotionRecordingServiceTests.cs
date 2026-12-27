@@ -2,6 +2,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using System;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 
 namespace LiveView.Recorder.Tests
@@ -93,6 +95,44 @@ namespace LiveView.Recorder.Tests
             Assert.That(status.Cameras[0].Recorded, Is.True);
             Assert.That(status.Cameras[1].Recorded, Is.False);
             Assert.That(status.Cameras[1].Connected, Is.False, "nobody watches it");
+        }
+
+        [Test]
+        public void TheExpiredImagesOfACameraThatIsNotRecordedAnyMoreAreDeletedToo()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "LiveView.Recorder.Tests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                var recorded = CreateImage(folder, "recorded", daysOld: 100);
+                var stopped = CreateImage(folder, "stopped", daysOld: 100);
+                var fresh = CreateImage(folder, "stopped", daysOld: 1);
+                var unknown = CreateImage(folder, "deleted camera", daysOld: 100);
+                var settings = Settings(
+                    Camera(1, record: true, folder: Path.Combine(folder, "recorded")),
+                    Camera(2, record: false, folder: Path.Combine(folder, "stopped")));
+                settings.MotionRecording.RetentionDays = 30;
+
+                service.Start(settings);
+
+                Assert.That(() => File.Exists(recorded) || File.Exists(stopped), Is.False.After(10000, 50));
+                Assert.That(File.Exists(fresh), Is.True);
+                Assert.That(File.Exists(unknown), Is.True, "not the folder of a known camera");
+            }
+            finally
+            {
+                service.Dispose();
+                Directory.Delete(folder, true);
+            }
+        }
+
+        private static string CreateImage(string folder, string camera, int daysOld)
+        {
+            var time = DateTime.Now.AddDays(-daysOld);
+            var dayFolder = Directory.CreateDirectory(Path.Combine(folder, camera, time.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+            var path = Path.Combine(dayFolder.FullName, "image.jpg");
+            File.WriteAllText(path, "image");
+            File.SetLastWriteTime(path, time);
+            return path;
         }
 
         private static RecorderSettings Settings(params RecorderCamera[] cameras)

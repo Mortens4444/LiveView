@@ -52,6 +52,10 @@ namespace Sequence.Services
                 {
                     result.Add(new UserLoggedOutCommand(permissionManager));
                 }
+                else if (message.StartsWith(NetworkCommand.CheckSequenceProcess.ToString(), StringComparison.InvariantCulture))
+                {
+                    // Older LiveView servers send it to the sequences of the agents in every second. There is nothing to do or to answer.
+                }
                 else
                 {
                     result.Add(new ShowErrorCommand(message));

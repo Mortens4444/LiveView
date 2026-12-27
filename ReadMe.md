@@ -44,6 +44,35 @@ The `LiveView.Agent.exe` uses an `App.config` file for its settings. Below is an
 
 ---
 
+## The screens of a computer as cameras
+
+`LiveView.Agent.exe` can share the Windows screens of the computer it runs on as IP cameras (MJPEG streams), so LiveView shows them and the recorder records them like any other camera. It is off until a password is set in `LiveView.Agent.dll.config`; restart the agent after a change:
+
+| Setting | Meaning |
+|---|---|
+| `ScreenCameras.Password` | The password of the cameras. Empty: the screens are not shared. |
+| `ScreenCameras.IpAddress` | `127.0.0.1` (default): only the programs of this computer can watch them. `0.0.0.0`: other computers too. |
+| `ScreenCameras.Port` | 4447 by default. |
+| `ScreenCameras.FPS` | Images per second, 4 by default. |
+| `ScreenCameras.MaxWidth` | A wider picture is made smaller to this width. 0 (default): the size of the screen. |
+
+- `http://127.0.0.1:4447/screen/1` is one screen. The number is the one in the name Windows gives it (`\\.\DISPLAY1`), it may differ from the one in the display settings, and the numbers may have gaps. The agent writes the addresses to the log when it starts.
+- `http://127.0.0.1:4447/screens` is every screen in one picture, as they are placed on the desktop.
+- The user name is `screen`. In LiveView add it as a camera with this stream URL, user name and password, and the full screen mode `MortoGraphy`. To record it, add it to `recorder.json` with the same `Url`, `UserName` and `Password`.
+- The recorder saves the motion: a screen that does not change is not recorded. A small change (e.g. typing) is below the usual threshold, a lower `MinimumChangedPercent` of the camera records that too.
+- While the computer is locked, or the screen is not connected, there is no picture.
+- The connection is not encrypted, like the one of most cameras. Do not use the password of anything else, and use `0.0.0.0` only in a network you trust.
+
+### The screens as webcams
+
+On Windows 11 the agent can also add the screens to Windows as webcams, which Teams, Zoom, the browsers and other applications can choose. Set `ScreenCameras.Webcams` to the numbers of the screens and `all` (every screen in one picture), e.g. `1;all`. Their names are `LiveView screen 1` and `LiveView screens`; Windows puts "Windows Virtual Camera" after them.
+
+- They exist while the agent runs, only for the user who runs it. This setting needs no `ScreenCameras.Password`: every application that may use the camera of this user can see these screens.
+- The picture is 1920 x 1080, with black bars when the screen has another shape, and changes at most 10 times a second. The screen is captured only while an application uses the webcam.
+- The webcam itself is `LiveView.Webcam.dll`, loaded by the Camera Frame Server service of Windows. The installer registers it. After building it from the source, register it once from an administrator command prompt: `regsvr32 LiveView.Webcam.dll` (services of Windows load it from there: put it into a folder that they can read and only administrators can write, so not under `C:\Users`).
+
+---
+
 ## Usage
 
 - **LiveView.exe**: The main application to manage and view live camera feeds.

@@ -13,10 +13,8 @@ namespace LiveView.Services.Network
         private const string LocalSubstring = "127.0.0";
         private static readonly OuiLookupService ouiLookupService = new OuiLookupService();
 
-        public delegate void HostDiscoveredEventHandler(HostDiscoveryResult result);
-        public static event HostDiscoveredEventHandler HostDiscovered;
-
-        public static void Discovery()
+        /// <summary>Calls <paramref name="hostDiscovered"/> (on more threads) with every computer found in the networks of this one.</summary>
+        public static void Discovery(Action<HostDiscoveryResult> hostDiscovered)
         {
             var hostname = Dns.GetHostName();
             var ips = Dns.GetHostEntry(hostname);
@@ -25,16 +23,17 @@ namespace LiveView.Services.Network
             {
                 if (ip.AddressFamily == AddressFamily.InterNetworkV6)
                 {
-                    DiscoverHost(ip);
+                    DiscoverHost(ip, hostDiscovered);
                 }
                 else
                 {
                     var subnet = ip.ToString().Substring(0, ip.ToString().LastIndexOf('.'));
                     if (subnet != LocalSubstring)
                     {
-                        Parallel.For(1, 254, (int i) =>
+                        // The upper bound is exclusive.
+                        Parallel.For(1, 255, (int i) =>
                         {
-                            DiscoverHost(IPAddress.Parse($"{subnet}.{i}"));
+                            DiscoverHost(IPAddress.Parse($"{subnet}.{i}"), hostDiscovered);
                         });
                     }
                 }
@@ -43,12 +42,12 @@ namespace LiveView.Services.Network
             {
                 Parallel.For(1, 255, (int i) =>
                 {
-                    DiscoverHost(IPAddress.Parse($"{"192.168.0"}.{i}"));
+                    DiscoverHost(IPAddress.Parse($"{"192.168.0"}.{i}"), hostDiscovered);
                 });
             }
         }
 
-        private static void DiscoverHost(IPAddress ipAddress)
+        private static void DiscoverHost(IPAddress ipAddress, Action<HostDiscoveryResult> hostDiscovered)
         {
             try
             {
@@ -78,7 +77,7 @@ namespace LiveView.Services.Network
                             result.Speed = HumanReadableValueFormatter.FormatValue(networkInterface.Speed, true);
                         }
                     }
-                    HostDiscovered?.Invoke(result);
+                    hostDiscovered(result);
                 }
             }
             catch { }

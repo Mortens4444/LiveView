@@ -9,11 +9,11 @@ namespace LiveView.WebApi.Dto
 
         public int DeviceId { get; set; }
 
-        public int OperationId { get; set; }
+        public int? OperationId { get; set; }
 
-        public int UserEventId { get; set; }
+        public int? UserEventId { get; set; }
 
-        public int PortNum { get; set; }
+        public int PortNumber { get; set; }
 
         public bool ZeroSignalled { get; set; }
 
@@ -27,7 +27,7 @@ namespace LiveView.WebApi.Dto
                 $"<small>OperationId: {OperationId}</small><br>" +
                 $"<small>UserEventId: {UserEventId}</small><br>" +
                 $"<small>ZeroSignalled: {ZeroSignalled}</small><br>" +
-                $"<small>PortNum: {PortNum}</small>";
+                $"<small>PortNumber: {PortNumber}</small>";
         }
     }
 }

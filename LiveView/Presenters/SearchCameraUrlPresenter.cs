@@ -206,11 +206,9 @@ namespace LiveView.Presenters
             Clipboard.SetText(url);
         }
 
-        public async Task SearchForHostsAsync()
+        public Task SearchForHostsAsync()
         {
-            HostDiscoveryService.HostDiscovered += OnHostDiscovered;
-            await Task.Run(HostDiscoveryService.Discovery);
-            HostDiscoveryService.HostDiscovered -= OnHostDiscovered;
+            return Task.Run(() => HostDiscoveryService.Discovery(OnHostDiscovered));
         }
 
         private void OnHostDiscovered(HostDiscoveryResult result)

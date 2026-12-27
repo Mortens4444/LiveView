@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace LiveView.Recording
@@ -14,6 +15,11 @@ namespace LiveView.Recording
     /// </summary>
     public sealed class PresetTracker
     {
+        /// <summary>A position the camera did not take is sent again after this long, then after twice as long every time, up to <see cref="MaxRetryDelay"/>.</summary>
+        private static readonly TimeSpan FirstRetryDelay = TimeSpan.FromSeconds(10);
+
+        private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromMinutes(10);
+
         private readonly RecorderCamera camera;
         private readonly PresetTrackingOptions options;
         private readonly Func<string, Task<string>> sendCommand;
@@ -30,6 +36,11 @@ namespace LiveView.Recording
         private double highestMotionCenterY;
         private DateTime settledAt = DateTime.MinValue;
         private string activity;
+        private string lastUrl;
+        private int sendNumber;
+        private int failedSendNumber;
+        private DateTime? retryTime;
+        private TimeSpan retryDelay = FirstRetryDelay;
 
         /// <param name="sendCommand">Sends a URL to the camera; returns null when the camera accepted it, otherwise the reason.</param>
         public PresetTracker(RecorderCamera camera, PresetTrackingOptions options, Func<string, Task<string>> sendCommand, ILogger logger)
@@ -53,6 +64,7 @@ namespace LiveView.Recording
         /// </summary>
         public bool Process(DateTime now, bool motion, MotionRegion region)
         {
+            CheckFailedCommand(now);
             if (now < moveEnd)
             {
                 return true;
@@ -61,6 +73,13 @@ namespace LiveView.Recording
             if (steps.Count > 0)
             {
                 SendNextStep(now);
+                return true;
+            }
+
+            if (now >= retryTime)
+            {
+                retryTime = null;
+                Send(lastUrl, now);
                 return true;
             }
 
@@ -73,8 +92,9 @@ namespace LiveView.Recording
 
             if (motion)
             {
-                // A new motion starts after a quiet time: where it was the highest shows whether it came down to the bottom edge.
-                if (!lastMotion.HasValue || (now - lastMotion.Value).TotalSeconds >= options.ExitQuietSeconds)
+                // A new motion starts after a quiet time (see below, it clears the last motion): where it was the highest shows whether it came down
+                // to the bottom edge. The time between two images with motion does not matter, the images may be compared rarely.
+                if (!lastMotion.HasValue)
                 {
                     motionSamples = 0;
                     highestMotionCenterY = 1;
@@ -135,6 +155,46 @@ namespace LiveView.Recording
             return false;
         }
 
+        /// <summary>The clock was set back: the stored times are moved with it, otherwise the camera would wait until the clock reaches them again.</summary>
+        internal void ClockSetBack(TimeSpan difference)
+        {
+            moveEnd = SetBack(moveEnd, difference);
+            settledAt = SetBack(settledAt, difference);
+            if (lastMotion.HasValue)
+            {
+                lastMotion = SetBack(lastMotion.Value, difference);
+            }
+            if (retryTime.HasValue)
+            {
+                retryTime = SetBack(retryTime.Value, difference);
+            }
+        }
+
+        /// <summary>
+        /// The camera did not take the last position of the way (e.g. it did not answer in time): it is sent again later, otherwise the camera would
+        /// stay where it is, for ever. A position on the way does not matter, the next one follows it.
+        /// </summary>
+        private void CheckFailedCommand(DateTime now)
+        {
+            if (steps.Count > 0 || Interlocked.CompareExchange(ref failedSendNumber, 0, sendNumber) != sendNumber || sendNumber == 0)
+            {
+                return;
+            }
+
+            // It does not move, so its picture can be watched meanwhile.
+            if (now < moveEnd)
+            {
+                moveEnd = now;
+            }
+            retryTime = now + retryDelay;
+            retryDelay = retryDelay + retryDelay < MaxRetryDelay ? retryDelay + retryDelay : MaxRetryDelay;
+        }
+
+        private static DateTime SetBack(DateTime time, TimeSpan difference)
+        {
+            return time - DateTime.MinValue > difference ? time - difference : DateTime.MinValue;
+        }
+
         private void Go(IEnumerable<string> urls, string activity)
         {
             steps.Clear();
@@ -145,19 +205,26 @@ namespace LiveView.Recording
             stepNumber = 0;
             stepCount = steps.Count;
             this.activity = activity;
+            retryTime = null;
+            retryDelay = FirstRetryDelay;
         }
 
         private void SendNextStep(DateTime now)
         {
-            var url = steps.Dequeue();
             stepNumber++;
+            Send(steps.Dequeue(), now);
+        }
+
+        private void Send(string url, DateTime now)
+        {
+            lastUrl = url;
             moveEnd = now + moveTime;
             var description = $"Camera {camera.Description} {activity}{(stepCount > 1 ? $" (step {stepNumber} of {stepCount})" : String.Empty)}";
-            _ = SendAsync(url, description);
+            _ = SendAsync(url, description, ++sendNumber);
         }
 
         /// <summary>The URL is never logged: it holds the password of the camera.</summary>
-        private async Task SendAsync(string url, string description)
+        private async Task SendAsync(string url, string description, int number)
         {
             try
             {
@@ -169,11 +236,13 @@ namespace LiveView.Recording
                 else
                 {
                     logger.LogWarning($"{description}: the command was not accepted. {error}");
+                    _ = Interlocked.Exchange(ref failedSendNumber, number);
                 }
             }
             catch (Exception ex)
             {
                 logger.LogWarning($"{description}: the command cannot be sent. {ex.GetBaseException().Message}");
+                _ = Interlocked.Exchange(ref failedSendNumber, number);
             }
         }
     }

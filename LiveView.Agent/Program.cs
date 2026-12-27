@@ -33,6 +33,10 @@ namespace LiveView.Agent
 
         private static VideoCaptureServer videoCaptureServer;
 
+        private static ScreenCameras screenCameras;
+
+        private static ScreenWebcams screenWebcams;
+
         static Program()
         {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
@@ -75,6 +79,8 @@ namespace LiveView.Agent
             AppDomain.CurrentDomain.ProcessExit += (sender, e) => OnExit();
 
             ConsoleWindow.Hide();
+            screenCameras = ScreenCameras.Start(logger);
+            screenWebcams = ScreenWebcams.Start(logger);
 
             // The secret shared with LiveView: it protects the camera streams and the VNC password sent to LiveView.
             var cameraStreamPassword = AgentCameraStreamPassword.Read(logger);
@@ -109,6 +115,8 @@ namespace LiveView.Agent
 
         private static void OnExit()
         {
+            screenCameras?.Dispose();
+            screenWebcams?.Dispose();
             videoCaptureServer.Dispose();
             liveViewConnector.Disconnect();
             Application.Exit();

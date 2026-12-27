@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    LiveView.Webcam.dll: the screens as webcams of Windows 11 (ScreenWebcams.cs). The Camera Frame Server service creates its class, so the class has to be
+    registered for the whole computer. Nothing uses it until LiveView.Agent adds a webcam (ScreenCameras.Webcams in its settings file).
+    "Harvest files.bat" leaves the file out of LiveViewFiles.wxs, because it has to be installed by the component of its class.
+  -->
+  <Fragment>
+    <ComponentGroup Id="WebcamComponents">
+      <Component Id="cmpLiveViewWebcam" Directory="INSTALLFOLDER" Guid="{0C3C8A55-3D0F-4C4F-9B6A-5B7B0E0F6D21}">
+        <File Id="filLiveViewWebcamDll" KeyPath="yes" Source="$(var.WebcamSource)\LiveView.Webcam.dll" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\CLSID\{7E1C5B1B-6C0A-4B7E-8E57-2D8E5A7E9A34}">
+          <RegistryValue Type="string" Value="LiveView Webcam" />
+          <RegistryValue Key="InprocServer32" Type="string" Value="[#filLiveViewWebcamDll]" />
+          <RegistryValue Key="InprocServer32" Name="ThreadingModel" Type="string" Value="Both" />
+        </RegistryKey>
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

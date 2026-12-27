@@ -2,6 +2,7 @@
 using LiveView.Core.Services;
 using LiveView.Dto;
 using LiveView.Models.Dependencies;
+using System;
 using System.Net.Sockets;
 
 namespace LiveView.Network.Commands
@@ -36,7 +37,10 @@ namespace LiveView.Network.Commands
 
         public void Execute()
         {
-            Globals.SequenceProcesses.TryAdd(hostInfo, new SequenceProcessInfo
+            KeepAlive(sequenceSocket);
+
+            // The address may still belong to a sequence that stopped without unregistering itself: the new one replaces it.
+            Globals.SequenceProcesses[hostInfo] = new SequenceProcessInfo
             {
                 Agent = agent,
                 SequenceSocket = sequenceSocket,
@@ -45,7 +49,25 @@ namespace LiveView.Network.Commands
                 DisplayId = displayId,
                 IsMdi = isMdi,
                 ProcessId = processId
-            });
+            };
+        }
+
+        /// <summary>
+        /// The connection of a computer that was turned off or lost its network stays open, because nothing tells the server about it. With this the
+        /// operating system checks it when no message arrives, and closes it (see the checks of MainPresenter).
+        /// </summary>
+        private static void KeepAlive(Socket socket)
+        {
+            try
+            {
+                socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+                socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 10);
+                socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, 2);
+            }
+            catch (Exception ex) when (ex is SocketException || ex is ObjectDisposedException)
+            {
+                // The sequence has disconnected meanwhile.
+            }
         }
     }
 }

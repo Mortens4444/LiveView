@@ -8,11 +8,15 @@ namespace LiveView.Models.Dependencies
     {
         public MotionPopupPresenterDependencies(
             IGeneralOptionsRepository generalOptionsRepository,
+            IVideoServerRepository videoServerRepository,
             ILogger<MotionPopup> logger)
             : base(generalOptionsRepository)
         {
+            VideoServerRepository = videoServerRepository;
             Logger = logger;
         }
+
+        public IVideoServerRepository VideoServerRepository { get; private set; }
 
         public ILogger<MotionPopup> Logger { get; private set; }
     }

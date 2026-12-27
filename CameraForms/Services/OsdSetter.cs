@@ -3,13 +3,20 @@ using Database.Models;
 using LiveView.Core.Services;
 using Mtf.Controls.Interfaces;
 using System;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace CameraForms.Services
 {
     public static class OsdSetter
     {
-        public static void SetInfo(Form form, IVideoWindow videoWindow, GridCamera gridCamera, OsdSettings osdSettings, string text)
+        private const int ClockIntervalInMs = 1000;
+
+        /// <summary>The timers that keep the time on the pictures up to date.</summary>
+        private static readonly ConditionalWeakTable<Form, Timer> Clocks = new ConditionalWeakTable<Form, Timer>();
+
+        /// <param name="overlayTextChanged">Called with the new text every time the clock changes it, for a window that shows a copy of the overlay text.</param>
+        public static void SetInfo(Form form, IVideoWindow videoWindow, GridCamera gridCamera, OsdSettings osdSettings, string text, Action<string> overlayTextChanged = null)
         {
             if (form == null)
             {
@@ -37,13 +44,50 @@ namespace CameraForms.Services
                 form.FormBorderStyle = FormBorderStyle.FixedSingle;
                 form.Text = text;
             }
-            else
-            {
-                videoWindow.OverlayText = gridCamera.Osd ? text : String.Empty;
-            }
+
+            var overlayText = gridCamera.Osd && !gridCamera.Frame ? text : String.Empty;
+            StopClock(form);
             if (gridCamera.ShowDateTime)
             {
-                videoWindow.OverlayText += DateUtils.GetNowFriendlyString();
+                StartClock(form, videoWindow, overlayText, overlayTextChanged);
+            }
+            else
+            {
+                videoWindow.OverlayText = overlayText;
+            }
+        }
+
+        private static void StartClock(Form form, IVideoWindow videoWindow, string overlayText, Action<string> overlayTextChanged)
+        {
+            var shownText = overlayText + DateUtils.GetNowFriendlyString();
+            videoWindow.OverlayText = shownText;
+
+            var clock = new Timer { Interval = ClockIntervalInMs };
+            clock.Tick += (sender, e) =>
+            {
+                if (videoWindow.OverlayText != shownText)
+                {
+                    // Something else is written on the picture (e.g. that the user has no permission).
+                    clock.Stop();
+                    return;
+                }
+
+                shownText = overlayText + DateUtils.GetNowFriendlyString();
+                videoWindow.OverlayText = shownText;
+                overlayTextChanged?.Invoke(shownText);
+                (videoWindow as Control)?.Invalidate(true);
+            };
+            Clocks.Add(form, clock);
+            form.Disposed += (sender, e) => clock.Dispose();
+            clock.Start();
+        }
+
+        private static void StopClock(Form form)
+        {
+            if (Clocks.TryGetValue(form, out var clock))
+            {
+                clock.Dispose();
+                _ = Clocks.Remove(form);
             }
         }
     }

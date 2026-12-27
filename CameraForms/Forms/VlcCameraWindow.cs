@@ -99,8 +99,12 @@ namespace CameraForms.Forms
 
         private void SetupFullscreenPtz(long userId, Camera camera, DisplayDto display)
         {
-            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, camera.Id, camera, this, display, CameraMode.Vlc, cameraFunctionRepository, cameraRegister);
-            kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, camera.Id, fullScreenCameraMessageHandler.ExecuteKbd300AMessage);
+            // Without a display the camera is in a grid cell of a Sequence, see CameraLaunchContext.IsInRectangle.
+            if (display != null)
+            {
+                fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, camera.Id, camera, this, display, CameraMode.Vlc, cameraFunctionRepository, cameraRegister);
+                kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, camera.Id, fullScreenCameraMessageHandler.ExecuteKbd300AMessage);
+            }
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();
@@ -148,7 +152,7 @@ namespace CameraForms.Forms
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
             var text = personalOptionsRepository.GetCameraName(userId, CameraUrl.GetDisplayText(url, camera));
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
-            OsdSetter.SetInfo(this, vlcWindow, gridCamera, osdSettings, text);
+            OsdSetter.SetInfo(this, vlcWindow, gridCamera, osdSettings, text, newText => vlcWindow.MediaPlayer?.SetMarqueeString(LibVLCSharp.Shared.VideoMarqueeOption.Text, newText));
         }
 
         private void OnExit()

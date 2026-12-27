@@ -62,7 +62,7 @@ namespace LiveView.Presenters
             });
             //SaveCameraProcesses(templateId);
             SaveSequenceProcesses(templateId);
-            logger.LogInfo(TemplateManagementPermissions.Update, "Template '{0}' has been saved.", view.TbTemplateName.Text);
+            logger.LogInfo(TemplateManagementPermissions.Create, "Template '{0}' has been saved.", view.TbTemplateName.Text);
             Load();
         }
 

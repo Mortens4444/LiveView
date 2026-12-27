@@ -58,7 +58,6 @@ namespace LiveView.Presenters
 
                     if (permissionManager.HasPermission(GroupManagementPermissions.Delete) == AccessResult.Allowed)
                     {
-                        groupRepository.DeleteGroupPermissions(group.Id);
                         groupRepository.Delete(group.Id);
                         logger.LogInfo(GroupManagementPermissions.Delete, "Group '{0}' has been deleted.", group);
                     }

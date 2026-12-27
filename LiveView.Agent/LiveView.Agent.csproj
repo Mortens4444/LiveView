@@ -1,20 +1,20 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- AnyCPU (64-bit): OpenCV has no 32-bit files any more. The 32-bit ActiveX and Sunell cameras run in processes of their own, see X86CameraHost. -->
     <OutputType>Exe</OutputType>
     <TargetFrameworks>net11.0-windows</TargetFrameworks>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <AnalysisLevel>latest-all</AnalysisLevel>
     <WarningLevel>9999</WarningLevel>
-    <PlatformTarget>x86</PlatformTarget>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
-    <PackageReference Include="Mtf.Controls.Video.OpenCvSharp" Version="1.0.47" />
+    <PackageReference Include="Mtf.Controls.Video.OpenCvSharp" Version="1.0.49" />
     <PackageReference Include="Mtf.MessageBoxes" Version="6.0.14" />
-    <PackageReference Include="Mtf.Network" Version="3.0.0" />
+    <PackageReference Include="Mtf.Network" Version="3.1.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,6 +24,11 @@
     <ProjectReference Include="..\Camera.Sunell\Camera.Sunell.csproj" />
     <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
     <ProjectReference Include="..\Sequence\Sequence.csproj" />
+  </ItemGroup>
+
+  <!-- The webcam component (C++, see ScreenWebcams.cs): copied when it has been built. The agent works without it too, only its screens cannot be webcams. -->
+  <ItemGroup Condition="Exists('..\LiveView.Webcam\bin\$(Configuration)\LiveView.Webcam.dll')">
+    <None Include="..\LiveView.Webcam\bin\$(Configuration)\LiveView.Webcam.dll" Link="LiveView.Webcam.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   
 </Project>

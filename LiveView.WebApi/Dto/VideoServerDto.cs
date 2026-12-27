@@ -10,6 +10,7 @@ namespace LiveView.WebApi.Dto
 
         public string? IpAddress { get; set; }
 
+        /// <summary>The credentials are only received. They are never sent, and a missing one does not change.</summary>
         public string? Username { get; set; }
 
         public string? Password { get; set; }
@@ -36,9 +37,7 @@ namespace LiveView.WebApi.Dto
         public string ToHtml()
         {
             return $"<strong>{WebUtility.HtmlEncode(Hostname) ?? "N/A"}</strong><br>" +
-                $"<small>IP: {WebUtility.HtmlEncode(IpAddress) ?? "N/A"}</small><br>" +
-                $"<small>Username: {WebUtility.HtmlEncode(Username)}</small><br>" +
-                $"<small>Password: {WebUtility.HtmlEncode(Password)}</small>";
+                $"<small>IP: {WebUtility.HtmlEncode(IpAddress) ?? "N/A"}</small>";
         }
     }
 }

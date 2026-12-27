@@ -32,6 +32,8 @@ namespace CameraForms.Forms
 {
     public partial class SunellLegacyCameraWindow : Form
     {
+        private const int ReconnectDelayInMs = 1000;
+
         private readonly KBD300ASimulatorServer kBD300ASimulatorServer;
         private int onExit;
         private readonly IPersonalOptionsRepository personalOptionsRepository;
@@ -127,7 +129,7 @@ namespace CameraForms.Forms
                 throw new MissingFieldException(nameof(Camera), nameof(camera.EncryptedPassword));
             }
 
-            fullScreen = true;
+            fullScreen = display != null;
             sunellLegacyCameraInfo = new SunellLegacyCameraInfo
             {
                 CameraIp = camera.IpAddress,
@@ -138,8 +140,12 @@ namespace CameraForms.Forms
                 StreamId = camera.StreamId ?? 1
             };
 
-            kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName);
-            client = cameraRegister.RegisterCamera(userId, camera.Id, display, ClientDataArrivedEventHandler, CameraMode.SunellLegacyCamera);
+            // Without a display the camera is in a grid cell of a Sequence, see CameraLaunchContext.IsInRectangle.
+            if (fullScreen)
+            {
+                kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, camera.Id, sunellLegacyVideoWindowCommandFactory.ExecuteKbd300AMessage);
+                client = cameraRegister.RegisterCamera(userId, camera.Id, display, ClientDataArrivedEventHandler, CameraMode.SunellLegacyCamera);
+            }
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();
@@ -229,36 +235,43 @@ namespace CameraForms.Forms
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
             var text = personalOptionsRepository.GetCameraName(userId, sunellLegacyCameraInfo.CameraIp);
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
-            OsdSetter.SetInfo(this, sunellVideoWindowLegacy1, gridCamera, osdSettings, text);
+            OsdSetter.SetInfo(this, sunellVideoWindowLegacy1, gridCamera, osdSettings, text, UpdateOsd);
+        }
+
+        /// <summary>The label shows the text over the picture, see <see cref="SetOsd"/>.</summary>
+        private void UpdateOsd(string text)
+        {
+            if (label != null)
+            {
+                label.Text = text;
+            }
         }
 
         private bool Connect()
         {
-            sunellVideoWindowLegacy1.VideoSignalChanged += SunellVideoWindowLegacy1_VideoSignalChanged;
             var connectResult = sunellVideoWindowLegacy1.Connect(sunellLegacyCameraInfo.CameraIp, sunellLegacyCameraInfo.CameraPort, sunellLegacyCameraInfo.Username, sunellLegacyCameraInfo.Password, sunellLegacyCameraInfo.StreamId);
             if (connectResult && fullScreen)
             {
                 sunellVideoWindowLegacy1.PTZ_Open(sunellLegacyCameraInfo.CameraId);
             }
-            SetOsd();
             return connectResult;
         }
 
-        private bool ConnectToCamera()
+        private void ConnectToCamera()
         {
             try
             {
                 var accessResult = permissionManager.HasCameraPermission(camera.PermissionCamera);
                 if (accessResult == AccessResult.Allowed)
                 {
-                    var connectResult = Connect();
-                    if (!connectResult)
+                    sunellVideoWindowLegacy1.VideoSignalChanged += SunellVideoWindowLegacy1_VideoSignalChanged;
+                    SetOsd();
+                    if (!Connect())
                     {
                         cts?.Cancel();
                         cts = new CancellationTokenSource();
                         _ = TryReconnectAsync(cts.Token);
                     }
-                    return connectResult;
                 }
                 else
                 {
@@ -270,26 +283,28 @@ namespace CameraForms.Forms
             {
                 DebugErrorBox.Show(ex);
             }
-            return false;
         }
 
         private async Task TryReconnectAsync(CancellationToken cancellationToken)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                var connectResult = ConnectToCamera();
-                if (connectResult)
-                {
-                    return;
-                }
-
                 try
                 {
-                    await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+                    await Task.Delay(ReconnectDelayInMs, cancellationToken).ConfigureAwait(false);
+                    this.InvokeIfRequired(() => sunellVideoWindowLegacy1.Disconnect()); // Frees the handle of the failed attempt.
+                    if (Connect())
+                    {
+                        return;
+                    }
                 }
-                catch (TaskCanceledException)
+                catch (OperationCanceledException)
                 {
                     return;
+                }
+                catch (Exception ex)
+                {
+                    DebugErrorBox.Show(ex);
                 }
             }
         }
@@ -303,6 +318,7 @@ namespace CameraForms.Forms
         {
             if (Interlocked.Exchange(ref onExit, 1) == 0)
             {
+                cts?.Cancel();
                 kBD300ASimulatorServer?.Stop();
                 if (fullScreen)
                 {

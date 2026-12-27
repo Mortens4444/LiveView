@@ -30,4 +30,9 @@
     <ProjectReference Include="..\Database\Database.csproj" />
   </ItemGroup>
 
+  <!-- The tests run in testhost, so ConfigurationManager reads the config of testhost, not Database.Tests.dll.config: without it there are no keys and nothing is encrypted. -->
+  <Target Name="CopyConfigForTestHost" AfterTargets="CopyFilesToOutputDirectory">
+    <Copy SourceFiles="App.config;App.config" DestinationFiles="$(OutDir)testhost.x86.dll.config;$(OutDir)testhost.dll.config" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

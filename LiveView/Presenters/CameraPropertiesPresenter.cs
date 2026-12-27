@@ -263,6 +263,20 @@ namespace LiveView.Presenters
             return String.Join(";", parameters);
         }
 
+        /// <summary>The exported list has the description (e.g. "Move PTZ up") or the name (PTZ_Up) of the command.</summary>
+        public static CameraFunctionType GetFunctionType(string text)
+        {
+            foreach (CameraFunctionType functionType in Enum.GetValues(typeof(CameraFunctionType)))
+            {
+                if (text == functionType.ToString() || text == functionType.GetDescription())
+                {
+                    return functionType;
+                }
+            }
+
+            throw new FormatException($"{Lng.Elem("Unknown camera command")}: '{text}'.");
+        }
+
         public void ExportCustomFunctions()
         {
             view.SaveFileDialog.FileName = $"{view.Camera} {Lng.Elem("Custom functions")}.csv";
@@ -294,7 +308,7 @@ namespace LiveView.Presenters
                     var cameraFunction = new CameraFunction
                     {
                         CameraId = view.Camera.Id,
-                        FunctionId = EnumExtensions.GetFromDescription<CameraFunctionType>(columns[0]),
+                        FunctionId = GetFunctionType(columns[0]),
                         FunctionCallback = columns[1]
                     };
 

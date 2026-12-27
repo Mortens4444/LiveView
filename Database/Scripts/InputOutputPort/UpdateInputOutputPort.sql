@@ -1,6 +1,6 @@
 ﻿UPDATE InputOutputPorts SET
     DeviceId = @DeviceId,
-    PortNum = @PortNum,
+    PortNumber = @PortNumber,
     Name = @Name,
     FriendlyName = @FriendlyName,
     Direction = @Direction,

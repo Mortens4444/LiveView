@@ -25,6 +25,8 @@ namespace LiveView.Forms
 
         public ListView CamerasToView => lvCamerasToView;
 
+        public Label LblServerCameras => lblCamerasOfServer;
+
         public ComboBox VideoServers => cbVideoServers;
 
         public AddCameras(IServiceProvider serviceProvider, VideoServer server = null) : base(serviceProvider, typeof(AddCamerasPresenter))

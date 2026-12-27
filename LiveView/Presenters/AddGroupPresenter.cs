@@ -199,11 +199,14 @@ namespace LiveView.Presenters
                 }
 
                 var existingUserEvent = userEventRepository.GetByName(userEvent.Name);
-                if (existingUserEvent == null)
+                if (existingUserEvent != null)
                 {
-                    userEventRepository.Insert(userEvent);
-                    view.CbEvents.AddItemsAndSelectFirst(userEventRepository.SelectAll());
+                    ShowError("An event with this name already exists.");
+                    return;
                 }
+
+                userEventRepository.Insert(userEvent);
+                view.CbEvents.AddItemsAndSelectFirst(userEventRepository.SelectAll());
             }
             catch (Exception ex)
             {
@@ -254,11 +257,14 @@ namespace LiveView.Presenters
                 }
 
                 var existingUserEvent = userEventRepository.GetByName(userEvent.Name);
-                if (existingUserEvent != null)
+                if (existingUserEvent == null)
                 {
-                    existingUserEvent.Note = userEvent.Note;
-                    userEventRepository.Update(existingUserEvent);
+                    ShowError("The event not exists.");
+                    return;
                 }
+
+                existingUserEvent.Note = userEvent.Note;
+                userEventRepository.Update(existingUserEvent);
             }
             catch (Exception ex)
             {
@@ -339,7 +345,7 @@ namespace LiveView.Presenters
 
         public void SelectAllCameras()
         {
-            view.LvAvailableOperationsAndCameras.Groups[Cameras].SelectAll();
+            view.LvAvailableOperationsAndCameras.Groups[Cameras]?.SelectAll();
         }
 
         public void SelectAllOperations()
@@ -347,7 +353,8 @@ namespace LiveView.Presenters
             var enums = PermissionEnumProviders.Get();
             foreach (var enumType in enums)
             {
-                view.LvAvailableOperationsAndCameras.Groups[enumType.Name].SelectAll();
+                // There is no group for the operations the parent group has no permission for.
+                view.LvAvailableOperationsAndCameras.Groups[enumType.Name]?.SelectAll();
             }
         }
     }

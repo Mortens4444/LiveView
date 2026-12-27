@@ -15,7 +15,7 @@ namespace Database.Models
 
         public string Note { get; set; }
 
-        public int PortNum { get; set; }
+        public int PortNumber { get; set; }
 
         public int State { get; set; }
     }

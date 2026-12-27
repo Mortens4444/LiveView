@@ -32,6 +32,18 @@ namespace LiveView.Recorder.Tests
             Assert.That(parsed.Port, Is.EqualTo(4445));
         }
 
+        [TestCase("https://liveview:key@host:443/?sha256=AB", 443)]
+        [TestCase("https://liveview:key@host:443?sha256=AB", 443)]
+        [TestCase("https://liveview:key@[fd00::5]:443/?sha256=AB", 443)]
+        [TestCase("https://liveview:key@host/?sha256=AB", 4445)]
+        [TestCase("https://liveview:key@[fd00::5]/?sha256=AB", 4445)]
+        [TestCase("https://liveview:key@host:8443/?sha256=AB", 8443)]
+        public void ThePortIsTheWrittenOneOrTheDefaultOfTheRecorder(string url, int port)
+        {
+            Assert.That(RecorderEndpoint.TryParseConnectionUrl(url, out var parsed), Is.True);
+            Assert.That(parsed.Port, Is.EqualTo(port));
+        }
+
         [Test]
         public void TheCertificateHashMayBeWrittenWithColonsAndLowercase()
         {

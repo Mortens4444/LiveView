@@ -1,0 +1,1 @@
+SELECT * FROM MapActionObjects WHERE MapId = @MapId AND ActionObjectId = @ActionObjectId;

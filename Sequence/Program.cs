@@ -3,6 +3,7 @@ using Database.Services;
 using LiveView.Core.Services.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mtf.MessageBoxes;
 using Mtf.MessageBoxes.Exceptions;
 using Sequence.Forms;
 using Sequence.Services;
@@ -32,6 +33,13 @@ namespace Sequence
             ExceptionHandler.CatchUnhandledExceptions();
 
             ApplicationConfiguration.Initialize();
+            if (DatabaseInitializer.IsInMemoryStorageRequested)
+            {
+                // The grids and sequences exist only in the memory of LiveView then. Checked before the registration, otherwise LiveView would restart this program again and again.
+                ErrorBox.Show("General error", "Sequences cannot be shown while LiveView runs without a database.");
+                return;
+            }
+
             if (!DatabaseInitializer.Initialize("LiveViewConnectionString"))
             {
                 return;

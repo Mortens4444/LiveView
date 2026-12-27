@@ -99,8 +99,12 @@ namespace CameraForms.Forms
 
         private void SetupFullscreenPtz(long userId, long cameraId, DisplayDto display)
         {
-            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, cameraId, camera, this, display, CameraMode.OpenCvSharp4, cameraFunctionRepository, cameraRegister);
-            kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, cameraId, fullScreenCameraMessageHandler.ExecuteKbd300AMessage);
+            // Without a display the camera is in a grid cell of a Sequence, see CameraLaunchContext.IsInRectangle.
+            if (display != null)
+            {
+                fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, cameraId, camera, this, display, CameraMode.OpenCvSharp4, cameraFunctionRepository, cameraRegister);
+                kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, cameraId, fullScreenCameraMessageHandler.ExecuteKbd300AMessage);
+            }
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();
@@ -148,6 +152,7 @@ namespace CameraForms.Forms
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
             var text = personalOptionsRepository.GetCameraName(userId, CameraUrl.GetDisplayText(url, camera));
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
+            openCvSharp4VideoWindow.ReconnectDelay = CameraReconnection.Delay;
             OsdSetter.SetInfo(this, openCvSharp4VideoWindow, gridCamera, osdSettings, text);
         }
 

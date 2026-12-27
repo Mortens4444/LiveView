@@ -1,4 +1,5 @@
 ﻿using Database.Models;
+using Database.Services.PasswordHashers;
 using LiveView.Web.Services;
 using LiveView.WebApi.Dto;
 using Mtf.Web.Interfaces;
@@ -9,7 +10,7 @@ namespace LiveView.WebApi.Converters
     /// Converts between Database.Models.Camera and LiveView.WebApi.Dto.CameraDto.
     /// Handles the mapping of properties between the database model and the DTO.
     /// </summary>
-    public class CameraConverter : IConverter<Camera, CameraDto>
+    public class CameraConverter : IConverter<Camera, CameraDto>, IModelUpdater<Camera, CameraDto>
     {
         /// <summary>
         /// Converts a Database.Models.Camera object to a CameraDto object.
@@ -46,7 +47,28 @@ namespace LiveView.WebApi.Converters
             var model = new Camera();
             PropertyCopier.CopyMatchingProperties(dto, model);
             model.Guid = dto.Guid.ToString();
+            SetCredentials(dto, model);
             return model;
+        }
+
+        /// <summary>The fields the DTO does not have (permission number, motion recording...) keep their values.</summary>
+        public void UpdateModel(CameraDto dto, Camera model)
+        {
+            PropertyCopier.CopyMatchingProperties(dto, model);
+            model.Guid = dto.Guid.ToString();
+            SetCredentials(dto, model);
+        }
+
+        private static void SetCredentials(CameraDto dto, Camera model)
+        {
+            if (!String.IsNullOrEmpty(dto.Username))
+            {
+                model.EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt(dto.Username);
+            }
+            if (!String.IsNullOrEmpty(dto.Password))
+            {
+                model.EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt(dto.Password);
+            }
         }
     }
 }

@@ -151,7 +151,7 @@ namespace LiveView.Recorder
         }
 
         /// <summary>Null when the file cannot be read or is not valid; the error is logged once until it changes.</summary>
-        private RecorderSettings TryLoadSettings()
+        internal RecorderSettings TryLoadSettings()
         {
             try
             {
@@ -165,7 +165,8 @@ namespace LiveView.Recorder
                 logger.LogInformation($"Settings: {settings}.");
                 return settings;
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            // InvalidDataException is not an IOException: a file that is not valid (e.g. half saved) must not stop the service.
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException)
             {
                 if (lastSettingsError != ex.Message)
                 {

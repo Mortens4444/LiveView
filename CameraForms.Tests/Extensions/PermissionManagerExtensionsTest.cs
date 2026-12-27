@@ -109,6 +109,30 @@ namespace CameraForms.Tests.Extensions
             Assert.That(vw.OverlayText, Does.Contain("No permission"));
         }
 
+        [Test]
+        public void TheNoPermissionTextIsClearedWhenThePermissionIsGiven()
+        {
+            var camera = new Camera { PermissionCamera = 2 };
+            var videoWindow = Substitute.For<IVideoWindow>();
+            var permissionManager = CreatePermissionManager();
+            _ = permissionManager.HasCameraPermission(camera, videoWindow);
+
+            camera.PermissionCamera = 1;
+
+            Assert.That(permissionManager.HasCameraPermission(camera, videoWindow), Is.True);
+            Assert.That(videoWindow.OverlayText, Is.Empty);
+        }
+
+        [Test]
+        public void AnotherTextIsKeptWhenThePermissionIsGiven()
+        {
+            var videoWindow = Substitute.For<IVideoWindow>();
+            videoWindow.OverlayText = "Garage";
+
+            Assert.That(CreatePermissionManager().HasCameraPermission(new Camera { PermissionCamera = 1 }, videoWindow), Is.True);
+            Assert.That(videoWindow.OverlayText, Is.EqualTo("Garage"));
+        }
+
         private static PermissionManager<User> CreatePermissionManager()
         {
             var pm = new PermissionManager<User>();

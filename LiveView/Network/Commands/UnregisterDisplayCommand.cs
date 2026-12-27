@@ -1,6 +1,7 @@
 ﻿using LiveView.Core.Dto;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
+using System.Linq;
 
 namespace LiveView.Network.Commands
 {
@@ -16,7 +17,11 @@ namespace LiveView.Network.Commands
         public void Execute()
         {
             var display = DisplayDto.GetFromJsonText(displayJson);
-            DisplayManager.RemoteDisplays.Remove(display);
+            var registeredDisplay = DisplayManager.RemoteDisplays.FirstOrDefault(remoteDisplay => remoteDisplay.Id == display.Id);
+            if (registeredDisplay != null)
+            {
+                DisplayManager.RemoteDisplays.Remove(registeredDisplay);
+            }
         }
     }
 }

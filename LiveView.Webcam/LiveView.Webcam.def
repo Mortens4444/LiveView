@@ -1,0 +1,8 @@
+LIBRARY "LiveView.Webcam.dll"
+EXPORTS
+    DllGetClassObject    PRIVATE
+    DllCanUnloadNow      PRIVATE
+    DllRegisterServer    PRIVATE
+    DllUnregisterServer  PRIVATE
+    LiveViewWebcamStart
+    LiveViewWebcamStop

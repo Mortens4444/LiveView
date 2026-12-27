@@ -118,9 +118,9 @@ namespace CameraForms.Forms
             var cameraMoveValue = generalOptionsRepository.Get<short>(Setting.CameraMoveValue, 7500);
             axVideoPlayerWindowCommandFactory = new AxVideoPlayerWindowCommandFactory(this, axVideoPlayerWindow, cameraMoveValue);
 
-            SetupFullscreenPtz(cameraLaunchContext.UserId, camera.Id);
             display = cameraLaunchContext.GetDisplay();
             rectangle = display?.Bounds ?? cameraLaunchContext.Rectangle;
+            SetupFullscreenPtz(cameraLaunchContext.UserId, camera.Id);
 
             axVideoPlayerWindow.ContextMenuStrip = null;
 
@@ -131,8 +131,12 @@ namespace CameraForms.Forms
 
         private void SetupFullscreenPtz(long userId, long cameraId)
         {
-            kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName);
-            client = cameraRegister.RegisterCamera(userId, cameraId, display, ClientDataArrivedEventHandler, CameraMode.AxVideoPlayer);
+            // Without a display the camera is in a grid cell of a Sequence, see CameraLaunchContext.IsInRectangle.
+            if (display != null)
+            {
+                kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, cameraId, axVideoPlayerWindowCommandFactory.ExecuteKbd300AMessage);
+                client = cameraRegister.RegisterCamera(userId, cameraId, display, ClientDataArrivedEventHandler, CameraMode.AxVideoPlayer);
+            }
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();

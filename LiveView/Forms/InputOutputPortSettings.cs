@@ -48,8 +48,10 @@ namespace LiveView.Forms
             presenter.AddRule();
         }
 
+        [RequirePermission(IODeviceManagementPermissions.Update)]
         private void ChangeSettingsToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            permissionManager.EnsurePermissions();
             presenter.ChangePortSettings();
         }
 

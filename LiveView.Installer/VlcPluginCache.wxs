@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    The cache of the VLC plugins (libvlc\win-x64\plugins\plugins.dat). Without it VLC loads more than 300 plugins at every start, which can take minutes
+    when an antivirus checks them, and the users may not write the installation folder. VLC compares the cache with the size and the time of the
+    installed files, so it is written on this computer (by CameraApp.exe, see VlcPluginCache.cs) and not brought by the installer.
+    A failure does not stop the installation: VLC works without the cache too.
+  -->
+  <Fragment>
+    <ComponentGroup Id="VlcPluginCacheComponents">
+      <!-- The cache is not an installed file, so it has to be removed separately (also before an update: the new version writes a new one). -->
+      <Component Id="cmpVlcPluginCache" Directory="INSTALLFOLDER" Subdirectory="libvlc\win-x64\plugins" Guid="{F7AB9CFD-EC27-4157-B273-0A610BBDAF80}">
+        <RegistryValue Root="HKLM" Key="Software\$(var.Company)\LiveView" Name="VlcPluginCache" Type="string" Value="plugins.dat" KeyPath="yes" />
+        <RemoveFile Id="rmfVlcPluginCache" Name="plugins.dat" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- DOTNET_DISABLE_GUI_ERRORS: without the .NET Desktop Runtime an invisible message box would wait for a click for ever. -->
+    <CustomAction Id="WriteVlcPluginCache"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[System64Folder]cmd.exe&quot; /d /s /c &quot;set DOTNET_DISABLE_GUI_ERRORS=1&amp;&amp; &quot;[INSTALLFOLDER]CameraApp.exe&quot; --write-vlc-plugin-cache&quot;"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="WriteVlcPluginCache" After="InstallFiles" Condition="NOT (REMOVE ~= &quot;ALL&quot;)" />
+    </InstallExecuteSequence>
+
+    <UI>
+      <ProgressText Action="WriteVlcPluginCache" Message="Preparing VLC, this can take a few minutes" />
+    </UI>
+  </Fragment>
+</Wix>

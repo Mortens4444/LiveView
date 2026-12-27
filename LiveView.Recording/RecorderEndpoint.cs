@@ -69,7 +69,7 @@ namespace LiveView.Recording
             {
                 MachineName = uri.Host,
                 Address = uri.Host,
-                Port = uri.IsDefaultPort ? RecorderSettings.DefaultPort : uri.Port,
+                Port = HasPort(uri) ? uri.Port : RecorderSettings.DefaultPort,
                 CertificateHash = certificateHash,
                 AccessKey = Uri.UnescapeDataString(userInfo[1]),
                 LastSeenUtc = DateTime.UtcNow
@@ -80,6 +80,17 @@ namespace LiveView.Recording
         public override string ToString()
         {
             return String.Format(CultureInfo.InvariantCulture, "{0} ({1}:{2})", MachineName, Address, Port);
+        }
+
+        /// <summary>Whether the port is written in the URL: <see cref="Uri.IsDefaultPort"/> is true for ":443" too.</summary>
+        private static bool HasPort(Uri uri)
+        {
+            var start = uri.OriginalString.IndexOf("://", StringComparison.Ordinal) + 3;
+            var end = uri.OriginalString.IndexOfAny(new[] { '/', '?', '#' }, start);
+            var authority = end < 0 ? uri.OriginalString.Substring(start) : uri.OriginalString.Substring(start, end - start);
+            var host = authority.Substring(authority.LastIndexOf('@') + 1);
+            // An IPv6 address has colons too, but it ends with a bracket.
+            return host.LastIndexOf(':') > host.LastIndexOf(']') && !host.EndsWith(":", StringComparison.Ordinal);
         }
 
         /// <summary>An IPv6 address is written in brackets in a URL.</summary>

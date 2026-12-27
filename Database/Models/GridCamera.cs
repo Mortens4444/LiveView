@@ -11,6 +11,9 @@ public class GridCamera : IHaveId<int>, Mtf.Database.Interfaces.IHasIdentifier<i
 
     public int? CameraId { get; set; }
 
+    /// <summary>The video source of an agent shown in the cell, when it has no <see cref="CameraId"/>.</summary>
+    public int? VideoSourceId { get; set; }
+
     public int InitRow { get; set; }
 
     public int InitCol { get; set; }

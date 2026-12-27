@@ -8,6 +8,7 @@ using LiveView.Models.Dependencies;
 using Microsoft.Extensions.Logging;
 using Mtf.Permissions.Enums;
 using Mtf.Windows.Forms.Extensions;
+using System;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -40,16 +41,27 @@ namespace LiveView.Presenters
 
         public void AddRule()
         {
-            var userEvent = view.CbOperationOrEvent.SelectedItem as UserEvent;
-            var port = view.CbInputOutputDevice.SelectedItem as InputOutputPort;
+            if (!(view.CbInputOutputDevice.SelectedItem is InputOutputPort port))
+            {
+                ShowError("No I/O device has been selected.");
+                return;
+            }
+
+            if (!(view.CbOperationOrEvent.SelectedItem is UserEvent userEvent))
+            {
+                ShowError("No event has been selected.");
+                return;
+            }
+
             inputOutputPortsRuleRepository.Insert(new InputOutputPortRule
             {
                 DeviceId = port.DeviceId,
-                PortNum = port.PortNum,
+                PortNumber = port.PortNumber,
                 ZeroSignalled = view.ChkZeroSignalled.Checked,
                 UserEventId = userEvent.Id
             });
             logger.LogInfo(IODeviceManagementPermissions.Update, "I/O device '{0}' rule has been created.", port.Name);
+            LoadRules();
         }
 
         public override void Load()
@@ -64,7 +76,7 @@ namespace LiveView.Presenters
                 {
                     Tag = port
                 };
-                result.SubItems.Add(port.PortNum.ToString());
+                result.SubItems.Add(port.PortNumber.ToString());
                 result.SubItems.Add(port.Name);
                 result.SubItems.Add(port.FriendlyName);
                 result.SubItems.Add(port.MaxCount.ToString());
@@ -74,6 +86,24 @@ namespace LiveView.Presenters
 
             view.AddItems(view.CbInputOutputDevice, inputOutputPorts);
             view.AddItems(view.CbOutputInputOutputPort, inputOutputPorts.Where(p => p.Direction == PortDirection.Output));
+            LoadRules();
+        }
+
+        private void LoadRules()
+        {
+            var ports = inputOutputPortRepository.SelectAll();
+            var userEvents = userEventRepository.SelectAll();
+            view.LvInputOutputPortRules.AddItems(inputOutputPortsRuleRepository.SelectAll(), (InputOutputPortRule rule) =>
+            {
+                var result = new ListViewItem(rule.DeviceId.ToString())
+                {
+                    Tag = rule
+                };
+                result.SubItems.Add(ports.FirstOrDefault(port => port.DeviceId == rule.DeviceId && port.PortNumber == rule.PortNumber)?.ToString() ?? rule.PortNumber.ToString());
+                result.SubItems.Add(userEvents.FirstOrDefault(userEvent => userEvent.Id == rule.UserEventId)?.ToString() ?? rule.OperationId?.ToString() ?? String.Empty);
+                result.SubItems.Add(rule.ZeroSignalled.ToString());
+                return result;
+            });
         }
 
         public void ChangePortSettings()
@@ -95,7 +125,7 @@ namespace LiveView.Presenters
             }
             logger.LogInfo(IODeviceManagementPermissions.Update, "I/O device rules have been deleted.");
 
-            Load();            
+            LoadRules();
         }
     }
 }

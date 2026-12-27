@@ -236,6 +236,10 @@ namespace LiveView.Presenters
                             break;
                         }
                         var agent = agentRepository.Select(videoSourceModel.AgentId);
+                        if (agent == null)
+                        {
+                            break;
+                        }
                         var videoSource = new VideoSourceDto
                         {
                             EndPoint = $"{agent.ServerIp}:0",
@@ -290,6 +294,12 @@ namespace LiveView.Presenters
             {
                 image = Image.FromFile(view.OpenFileDialog.FileName);
                 view.PCanvas.BackgroundImage = image;
+
+                // The objects of the previous image are deleted from the database too when the map is saved.
+                foreach (Control control in view.PCanvas.Controls)
+                {
+                    MarkAsDeleted(control);
+                }
                 ClearObjects();
             }
         }
@@ -495,14 +505,19 @@ namespace LiveView.Presenters
 
                 if (sourceControl is MovableSizablePanel movableSizablePanel)
                 {
-                    // The name of an object loaded from the database is its id. It is deleted from the database when the map is saved.
-                    if (Int32.TryParse(movableSizablePanel.Name, out var id))
-                    {
-                        deletedObjectIds.Add(id);
-                    }
+                    MarkAsDeleted(movableSizablePanel);
                     placements.Remove(movableSizablePanel);
                     movableSizablePanel.Parent.Controls.Remove(movableSizablePanel);
                 }
+            }
+        }
+
+        /// <summary>The name of an object loaded from the database is its id. It is deleted from the database when the map is saved.</summary>
+        private void MarkAsDeleted(Control mapObject)
+        {
+            if (Int32.TryParse(mapObject.Name, out var id))
+            {
+                deletedObjectIds.Add(id);
             }
         }
 

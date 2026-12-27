@@ -1,5 +1,6 @@
 using Database.Interfaces;
 using Database.Models;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 
@@ -38,6 +39,12 @@ public sealed class InMemoryCameraRepository : InMemoryRepository<Camera, int>, 
         return SelectAll();
     }
 
+    /// <summary>The in-memory storage has neither saved images nor read license plates.</summary>
+    public ReadOnlyCollection<Camera> SelectCamerasWithSavedData(IEnumerable<int> cameraIds)
+    {
+        return new ReadOnlyCollection<Camera>(new List<Camera>());
+    }
+
     public Camera Select(GridCamera gridCamera)
     {
         if (gridCamera == null)
@@ -74,6 +81,11 @@ public sealed class InMemoryCameraRepository : InMemoryRepository<Camera, int>, 
         foreach (var gridCamera in InMemoryStore<GridCamera>.Items.Where(gridCamera => gridCamera.CameraId == camera.Id))
         {
             gridCamera.CameraId = null;
+        }
+
+        foreach (var partner in Items.Where(existing => existing.PartnerCameraId == camera.Id))
+        {
+            partner.PartnerCameraId = null;
         }
 
         new InMemoryCameraPermissionRepository().DeleteWhere(new { CameraId = camera.Id });

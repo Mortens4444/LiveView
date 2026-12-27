@@ -69,7 +69,7 @@ namespace LiveView.Services
                 }
                 else if (message.StartsWith($"{NetworkCommand.SecondsLeftFromGrid}|"))
                 {
-                    result.Add(new SecondsLeftFromGridCommand(messageParts[1], messageParts[2]));
+                    result.Add(new SecondsLeftFromGridCommand(messageParts[1], messageParts[2], socket));
                 }
                 else if (message.StartsWith($"{NetworkCommand.RegisterVideoSource}"))
                 {

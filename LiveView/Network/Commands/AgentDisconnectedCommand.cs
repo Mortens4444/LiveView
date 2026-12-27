@@ -20,6 +20,11 @@ namespace LiveView.Network.Commands
         public void Execute()
         {
             var agent = mainPresenterDependencies.AgentRepository.SelectWhere(new { ServerIp = serverIp }).FirstOrDefault();
+            if (agent == null)
+            {
+                return; // It has been deleted already.
+            }
+
             var videoSources = mainPresenterDependencies.VideoSourceRepository.SelectWhere(new { AgentId = agent.Id, Name = videoSourceName });
             foreach (var videoSource in videoSources)
             {

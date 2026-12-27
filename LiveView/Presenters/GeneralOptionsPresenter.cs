@@ -6,6 +6,7 @@ using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
+using LiveView.Services;
 using LiveView.Recording;
 using Microsoft.Extensions.Logging;
 using Mtf.Database;
@@ -15,7 +16,6 @@ using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
 using System;
 using System.Configuration;
-using System.Data.Common;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -82,6 +82,7 @@ namespace LiveView.Presenters
             view.CbUsers.AddItems(filteredUsers);
             view.CbUsers.Items.Insert(0, String.Empty);
             view.CbAutoLoadedTemplate.AddItems(templates);
+            view.CbAutoLoadedTemplate.Items.Insert(0, String.Empty); // No template is loaded.
             
             var templateToLoadAutomatically = generalOptionsRepository.Get(Setting.AutoLoadedTemplate, String.Empty);
             if (!String.IsNullOrEmpty(templateToLoadAutomatically))
@@ -137,72 +138,44 @@ namespace LiveView.Presenters
             view.CbWatchdogPort.Items.Insert(0, String.Empty);
             view.CbWatchdogPort.Items.Insert(1, Lng.Elem(AutoDetect));
 
-            view.CbKBD300ACOMPort.SelectedItem = generalOptionsRepository.Get(Setting.KBD300ACOMPort, String.Empty);
-            view.CbWatchdogPort.SelectedItem = generalOptionsRepository.Get(Setting.WatchdogPort, String.Empty);
+            SelectPort(view.CbKBD300ACOMPort, generalOptionsRepository.Get(Setting.KBD300ACOMPort, String.Empty));
+            var watchdogPort = generalOptionsRepository.Get(Setting.WatchdogPort, String.Empty);
+            if (watchdogPort == AutoDetect)
+            {
+                view.CbWatchdogPort.SelectedIndex = 1;
+            }
+            else
+            {
+                SelectPort(view.CbWatchdogPort, watchdogPort);
+            }
             view.TbRecorderUrl.Text = generalOptionsRepository.Get(Setting.RecorderUrl, String.Empty);
             view.TbCameraStreamPassword.Text = CameraStreamPassword.Get();
             var inMemoryStorage = Database.Services.DatabaseInitializer.IsInMemoryStorage;
             var databaseRepository = new Mtf.Database.BaseRepository(Database.Services.DatabaseInitializer.ConnectionString);
             var usage = inMemoryStorage ? -1 : databaseRepository.GetDatabaseUsagePercentageWithLimit();
             view.TbDatabaseUsage.Text = usage == -1 ? "N/A" : $"{usage}%";
-            var builder = new DbConnectionStringBuilder
-            {
-                ConnectionString = ConfigurationManager.ConnectionStrings["LiveViewConnectionString"]?.ConnectionString
-            };
-            
-            view.TbDataSource.Text = (builder["Data Source"] ?? builder["Server"]).ToString();
-            view.TbDatabaseName.Text = (builder["Initial Catalog"] ?? builder["Database"]).ToString();
+            var connection = ConnectionStringParts.Parse(ConfigurationManager.ConnectionStrings["LiveViewConnectionString"]?.ConnectionString);
+            view.TbDataSource.Text = connection.DataSource;
+            view.TbDatabaseName.Text = connection.DatabaseName;
             view.NudConnectionTimeout.Value = Mtf.Database.BaseRepository.CommandTimeout > 0
                 ? Convert.ToDecimal(Mtf.Database.BaseRepository.CommandTimeout)
                 : Convert.ToDecimal(30);
 
-            var integratedSecurityObject = builder["Integrated Security"] ?? builder["Trusted_Connection"];
-            
-            if (Boolean.TryParse(integratedSecurityObject.ToString(), out var integratedSecurity) || String.Equals(integratedSecurityObject.ToString(), "SSPI", StringComparison.OrdinalIgnoreCase))
+            view.ChkIntegratedSecurity.Checked = connection.IntegratedSecurity;
+            if (connection.IntegratedSecurity)
             {
-                view.ChkIntegratedSecurity.Checked = integratedSecurity;
                 view.TbUsername.Text = inMemoryStorage ? Environment.UserName : databaseRepository.ExecuteQuery("SELECT SYSTEM_USER").Rows[0][0].ToString();
                 view.LblPassword.Visible = false;
                 view.TbPassword.Visible = false;
             }
             else
             {
-                view.ChkIntegratedSecurity.Checked = false;
-                view.TbUsername.Text = builder["User ID"].ToString();
-                view.TbPassword.Text = builder["Password"].ToString();
+                view.TbUsername.Text = connection.Username;
+                view.TbPassword.Text = connection.Password;
             }
 
-            try
-            {
-                if (Boolean.TryParse(builder["Encrypt"].ToString(), out var encrypt))
-                {
-                    view.ChkEncrypt.Checked = integratedSecurity;
-                }
-                else
-                {
-                    view.ChkEncrypt.Checked = false;
-                }
-            }
-            catch
-            {
-                view.ChkEncrypt.Checked = false;
-            }
-
-            try
-            {
-                if (Boolean.TryParse(builder["Pooling"].ToString(), out var pooling))
-                {
-                    view.ChkPooling.Checked = integratedSecurity;
-                }
-                else
-                {
-                    view.ChkPooling.Checked = false;
-                }
-            }
-            catch
-            {
-                view.ChkPooling.Checked = false;
-            }
+            view.ChkEncrypt.Checked = connection.Encrypt;
+            view.ChkPooling.Checked = connection.Pooling;
         }
 
         public void LoadDefaultSettings()
@@ -276,13 +249,23 @@ namespace LiveView.Presenters
         /// <summary>The first item (empty) means that no camera is opened after login.</summary>
         private void LoadCameraOpenedAfterLogin()
         {
-            view.CbCameraOpenedAfterLogin.Items.Clear();
-            view.CbCameraOpenedAfterLogin.Items.Add(String.Empty);
             var cameras = cameraRepository.SelectAll().OrderBy(camera => camera.CameraName).ToList();
             view.CbCameraOpenedAfterLogin.AddItems(cameras);
+            view.CbCameraOpenedAfterLogin.Items.Insert(0, String.Empty);
             var cameraId = generalOptionsRepository.Get(Setting.CameraOpenedAfterLogin, 0);
             var selected = cameras.FirstOrDefault(camera => camera.Id == cameraId);
             view.CbCameraOpenedAfterLogin.SelectedItem = selected != null ? selected : (object)String.Empty;
+        }
+
+        /// <summary>The saved port is added to the list when it is not available now (e.g. the device is not connected), otherwise saving the options would clear it.</summary>
+        private static void SelectPort(ComboBox comboBox, string portName)
+        {
+            if (!String.IsNullOrEmpty(portName) && !comboBox.Items.Contains(portName))
+            {
+                comboBox.Items.Add(portName);
+            }
+
+            comboBox.SelectedItem = portName ?? String.Empty;
         }
 
         public void SaveSettings()
@@ -306,10 +289,7 @@ namespace LiveView.Presenters
             {
                 CameraStreamPassword.Set(cameraStreamPassword);
             }
-            if (view.CbAutoLoadedTemplate.SelectedItem is Template template)
-            {
-                generalOptionsRepository.Set(Setting.AutoLoadedTemplate, template.TemplateName);
-            }
+            generalOptionsRepository.Set(Setting.AutoLoadedTemplate, view.CbAutoLoadedTemplate.SelectedItem is Template template ? template.TemplateName : String.Empty);
             generalOptionsRepository.Set(Setting.CameraOpenedAfterLogin, view.CbCameraOpenedAfterLogin.SelectedItem is Camera cameraOpenedAfterLogin ? cameraOpenedAfterLogin.Id : 0);
             var username = view.CbUsers.SelectedItem is User user ? user.Username : String.Empty;
             generalOptionsRepository.Set(Setting.AutoLoginUser, username);

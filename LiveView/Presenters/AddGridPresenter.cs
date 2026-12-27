@@ -482,7 +482,7 @@ namespace LiveView.Presenters
 
                 foreach (Control control in GetControls())
                 {
-                    if (control is ComboBox cb && !ReferenceEquals(comboBox, cb))
+                    if (control is ComboBox cb && !ReferenceEquals(comboBox, cb) && cb.Items.Count > 0)
                     {
                         cb.SelectedIndexChanged -= CbGrids_Connect;
                         try
@@ -676,6 +676,12 @@ namespace LiveView.Presenters
 
         public void SaveGrid()
         {
+            // The cells are collected first: nothing is saved when one of them cannot be.
+            if (!TryGetGridCameras(out var gridCameras))
+            {
+                return;
+            }
+
             var gridId = gridRepository.InsertAndReturnId<int>(new Grid
             {
                 Name = view.TbGridName.Text,
@@ -685,31 +691,10 @@ namespace LiveView.Presenters
                 Columns = (int)view.NudNumberOfColumns.Value,
             });
 
-            var controls = GetControls();
-            foreach (Control control in controls)
+            foreach (var gridCamera in gridCameras)
             {
-                if (control is ComboBox comboBox && control.Tag is MatrixRegion matrixRegion)
-                {
-                    GridCamera gridCamera = new GridCamera
-                    {
-                        InitRow = matrixRegion.FromRow,
-                        InitCol = matrixRegion.FromColumn,
-                        EndRow = matrixRegion.ToRow,
-                        EndCol = matrixRegion.FromColumn,
-                        GridId = gridId
-                    };
-                    if (comboBox.SelectedItem is CameraDto cameraDto)
-                    {
-                        gridCamera.CameraId = cameraDto.Id;
-                        //gridCamera.CameraMode = cameraDto.FullscreenMode;
-                    }
-                    else if (comboBox.SelectedItem is VideoSourceDto videoSource)
-                    {
-                        gridCamera.CameraId = null;
-                        gridCamera.CameraMode = CameraMode.VideoSource;
-                    }
-                    gridCameraRepository.Insert(gridCamera);
-                }
+                gridCamera.GridId = gridId;
+                gridCameraRepository.Insert(gridCamera);
             }
 
             if (view.ChkCreateSequence.Checked)
@@ -729,6 +714,43 @@ namespace LiveView.Presenters
             }
 
             logger.LogInfo(GridManagementPermissions.Create, "Grid '{0}' has been saved.", view.TbGridName.Text);
+        }
+
+        private bool TryGetGridCameras(out List<GridCamera> gridCameras)
+        {
+            gridCameras = new List<GridCamera>();
+            foreach (Control control in GetControls())
+            {
+                if (control is ComboBox comboBox && control.Tag is MatrixRegion matrixRegion)
+                {
+                    var gridCamera = new GridCamera
+                    {
+                        InitRow = matrixRegion.FromRow,
+                        InitCol = matrixRegion.FromColumn,
+                        EndRow = matrixRegion.ToRow,
+                        EndCol = matrixRegion.ToColumn
+                    };
+                    if (comboBox.SelectedItem is CameraDto cameraDto)
+                    {
+                        gridCamera.CameraId = cameraDto.Id;
+                        gridCamera.CameraMode = cameraDto.FullscreenMode;
+                    }
+                    else if (comboBox.SelectedItem is VideoSourceDto videoSource)
+                    {
+                        gridCamera.VideoSourceId = VideoSourceFinder.GetId(videoSource, videoSourceRepository);
+                        gridCamera.CameraMode = CameraMode.VideoSource;
+                        if (gridCamera.VideoSourceId == null)
+                        {
+                            ShowError($"{Lng.Elem("The grid cannot be saved, this video source of the agent is not in the database:")} {videoSource}");
+                            return false;
+                        }
+                    }
+
+                    gridCameras.Add(gridCamera);
+                }
+            }
+
+            return true;
         }
 
         public void SetHeightForAspect16_10()
@@ -834,7 +856,7 @@ namespace LiveView.Presenters
         private void AdjustBottomAndRightEdges(int widthAspect, int heightAspect)
         {
             int cellWidth = (view.Width - (int)view.NudPixelsFromRight.Value) / (int)view.NudNumberOfColumns.Value;
-            int cellHeight = cellWidth * widthAspect / heightAspect;
+            int cellHeight = cellWidth * heightAspect / widthAspect;
 
             int newRightValue = view.Width - (int)view.NudNumberOfColumns.Value * cellWidth;
             int newBottomValue = view.Height - (int)view.NudNumberOfRows.Value * cellHeight;

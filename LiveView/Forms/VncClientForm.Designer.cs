@@ -45,8 +45,6 @@ namespace LiveView.Forms
             Text = "VNC client";
             FormClosing += VncClientForm_FormClosing;
             KeyPress += VncClientForm_KeyPress;
-            MouseClick += VncClient_MouseClick;
-            MouseDoubleClick += VncClient_MouseDoubleClick;
             MouseDown += VncClient_MouseDown;
             MouseMove += VncClient_MouseMove;
             MouseUp += VncClient_MouseUp;

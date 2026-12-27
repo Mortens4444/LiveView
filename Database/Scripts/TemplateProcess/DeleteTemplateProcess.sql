@@ -1,0 +1,1 @@
+DELETE FROM TemplateProcesses WHERE Id = @Id;

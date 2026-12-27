@@ -15,9 +15,20 @@ namespace Sequence.Services
     {
         public static CameraInfo GetCameraInfo(ReadOnlyCollection<VideoServer> servers, GridCamera gridCamera, Camera camera, Tuple<string, string> videoSourceInfo)
         {
-            if (gridCamera == null || camera == null)
+            if (gridCamera == null)
             {
                 return null;
+            }
+
+            if (camera == null)
+            {
+                // The cell shows a video source of an agent directly.
+                return videoSourceInfo == null ? null : new VideoCaptureSourceCameraInfo
+                {
+                    GridCamera = gridCamera,
+                    ServerIp = videoSourceInfo.Item1,
+                    VideoSourceName = videoSourceInfo.Item2
+                };
             }
 
             switch (gridCamera.CameraMode)

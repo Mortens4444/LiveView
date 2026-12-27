@@ -73,5 +73,10 @@ public sealed class InMemoryVideoSourceRepository : InMemoryRepository<VideoSour
         {
             camera.VideoSourceId = null;
         }
+
+        foreach (var gridCamera in InMemoryStore<GridCamera>.Items.Where(gridCamera => gridCamera.VideoSourceId == videoSource.Id))
+        {
+            gridCamera.VideoSourceId = null;
+        }
     }
 }

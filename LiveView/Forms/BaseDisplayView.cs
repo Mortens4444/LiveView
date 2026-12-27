@@ -45,12 +45,18 @@ namespace LiveView.Forms
 
         public void InitializeMouseUpdateTimer(Panel panel)
         {
+            if (mouseUpdateTimer != null)
+            {
+                return;
+            }
+
             mouseUpdateTimer = new Timer
             {
                 Interval = 100
             };
             mouseUpdateTimer.Tick += (s, e) => panel.Invalidate();
             mouseUpdateTimer.Start();
+            Disposed += (s, e) => mouseUpdateTimer.Dispose(); // A running timer keeps the closed form in the memory.
         }
 
         protected void DrawMouse(Graphics graphics, Size size)
@@ -82,7 +88,7 @@ namespace LiveView.Forms
                     DrawDisplay(panel, graphics, display, displayDrawingTools, showSeqences);
                     if (displayDrawingTools == DisplayDrawingTools.Selected && display.Selected)
                     {
-                        var sequenceProcess = Globals.SequenceProcesses.FirstOrDefault(sp => sp.Value.GetDisplayId() == display.Id);
+                        var sequenceProcess = Globals.SequenceProcesses.FirstOrDefault(sp => sp.Value.IsShownOn(display));
                         ShowSequenceProcessData(sequenceProcess.Value);
                     }
                 }
@@ -164,8 +170,14 @@ namespace LiveView.Forms
                 {
                     panel.Controls.Add(sequenceEnvironment.CloseButton);
                 }
-                sequenceEnvironment.CloseButton.Location = location;
-                sequenceEnvironment.CloseButton.Refresh();
+                else
+                {
+                    sequenceEnvironment.CloseButton.Dispose();
+                }
+
+                var closeButton = panel.Controls[sequenceEnvironment.CloseButton.Name];
+                closeButton.Location = location;
+                closeButton.Refresh();
             }
 
             // The close buttons of the full screen cameras are placed left of the sequence close button.

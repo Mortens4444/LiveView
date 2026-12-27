@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 
@@ -66,6 +67,19 @@ namespace LiveView.Recorder.Tests
                 "10-00-02.500.jpg", "10-00-03.000.jpg",
                 "10-00-03.500.jpg"
             }));
+        }
+
+        [Test]
+        public void TheRecordingGoesOnWhenTheClockIsSetBack()
+        {
+            // The end of the daylight saving time: 10:59:59 is followed by 10:00:00.
+            now = Start.AddHours(1);
+            Feed(0, 0);
+            now = Start;
+            Feed(0, 20, 30, 0, 0);
+
+            Assert.That(recorder.MotionCount, Is.EqualTo(1));
+            Assert.That(SavedImages(), Is.EqualTo(new[] { "10-00-00.000.jpg", "10-00-00.500.jpg", "10-00-01.000.jpg", "10-00-01.500.jpg" }));
         }
 
         [Test]
@@ -234,6 +248,86 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+        [Platform("Win", Reason = "Locking a part of a file is only advisory elsewhere.")]
+        public void AfterAWriteErrorTheMotionGoesOnInANewVideoAndTheInterruptedOneIsFinished()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesAfterMotion = 1, SaveVideo = true });
+            // Bigger than the buffer of the file: every image is written at once.
+            var image = new byte[20001];
+            image[0] = 0xFF;
+            image[1] = 0xD8;
+            FeedImages(image, 40, 40, 40, 40);
+
+            var part = Path.Combine(folder, "Kamera", "2026-12-13", SavedFiles("*.part").Single());
+            using (var blocker = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                blocker.Lock(0, Int64.MaxValue / 2);
+                FeedImages(image, 40, 40);
+            }
+            Assert.That(SavedFiles("*.avi"), Is.Empty);
+
+            // 15 s later both are tried again.
+            FeedImages(image, Enumerable.Repeat(40.0, 30).Concat(new[] { 0.0, 0.0 }).ToArray());
+
+            var videos = SavedFiles("*.avi");
+            Assert.That(videos, Has.Count.EqualTo(2));
+            Assert.That(SavedFiles("*.part"), Is.Empty);
+            Assert.That(ReadVideoFrameCount(videos[0]), Is.GreaterThanOrEqualTo(3), "what was written before the error");
+            Assert.That(ReadVideoFrameCount(videos[1]), Is.GreaterThanOrEqualTo(33), "the images of the error too");
+            Assert.That(recorder.SavedVideos, Is.EqualTo(2));
+            Assert.That(recorder.MotionCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheVideoStartsLaterWhenItsFolderIsNotAvailableAtTheStartOfTheMotion()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesAfterMotion = 1, SaveVideo = true });
+            Directory.CreateDirectory(folder);
+            var blocker = Path.Combine(folder, "Kamera");
+            File.WriteAllText(blocker, "a file in the place of the folder");
+
+            FeedFrames(40, 40, 40);
+            File.Delete(blocker);
+            FeedFrames(40, 40, 40, 40, 0, 0);
+
+            Assert.That(SavedFiles("*.avi"), Is.EqualTo(new[] { "10-00-00.000.avi" }), "the images since the start of the motion were kept");
+            Assert.That(recorder.MotionCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheVideoGoesOnInANewOneWhenTheClockIsSetForward()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesAfterMotion = 1, SaveVideo = true });
+
+            FeedFrames(40, 40, 40);
+            now = now.AddHours(1);
+            FeedFrames(40, 40, 0, 0);
+
+            var videos = SavedFiles("*.avi");
+            Assert.That(videos, Is.EqualTo(new[] { "10-00-00.000.avi", "11-00-01.500.avi" }));
+            Assert.That(videos.Select(ReadMicroSecondsPerFrame), Is.All.EqualTo(250000));
+            Assert.That(recorder.MotionCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheSameSaveErrorIsLoggedOnceNotForEveryImage()
+        {
+            var logger = new ListLogger();
+            recorder = new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera" },
+                new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, SaveImages = true, SaveVideo = false }, motionMeter, logger, () => now) { WarmUp = TimeSpan.Zero };
+            // A folder in the place of every image: the error message is different for each of them, it holds the path.
+            for (var i = 0; i < 10; i++)
+            {
+                Directory.CreateDirectory(Path.Combine(folder, "Kamera", "2026-12-13", Start.AddSeconds(i / 2.0).ToString("HH-mm-ss.fff", CultureInfo.InvariantCulture) + ".jpg"));
+            }
+
+            Feed(Enumerable.Repeat(40.0, 10).ToArray());
+
+            Assert.That(logger.Messages.Count(message => message.Contains("cannot save", StringComparison.Ordinal)), Is.EqualTo(1));
+        }
+
+        [Test]
         public void TheOwnThresholdsOfACameraReplaceTheCommonOnes()
         {
             var common = new MotionRecordingOptions { Folder = folder, MinimumChangedPercent = 1.5, NoiseThreshold = 25 };
@@ -334,6 +428,16 @@ namespace LiveView.Recorder.Tests
             }
         }
 
+        private void FeedImages(byte[] image, params double[] changedPercents)
+        {
+            foreach (var changedPercent in changedPercents)
+            {
+                motionMeter.Values.Enqueue(changedPercent);
+                recorder.ProcessFrame(image);
+                now = now.AddSeconds(0.5);
+            }
+        }
+
         /// <summary>Every value is a compared image (0.5 s apart), with an image between them that is not compared.</summary>
         private void FeedFrames(params double[] changedPercents)
         {
@@ -356,9 +460,19 @@ namespace LiveView.Recorder.Tests
         /// <summary>The total frames of the main AVI header.</summary>
         private int ReadVideoFrameCount(string fileName)
         {
+            return ReadAviHeader(fileName, 16);
+        }
+
+        private int ReadMicroSecondsPerFrame(string fileName)
+        {
+            return ReadAviHeader(fileName, 0);
+        }
+
+        private int ReadAviHeader(string fileName, int offset)
+        {
             var data = File.ReadAllBytes(Path.Combine(folder, "Kamera", "2026-12-13", fileName));
             var avih = System.Text.Encoding.ASCII.GetString(data).IndexOf("avih", StringComparison.Ordinal);
-            return (int)BitConverter.ToUInt32(data, avih + 8 + 16);
+            return (int)BitConverter.ToUInt32(data, avih + 8 + offset);
         }
 
         private IEnumerable<string> SavedImages()

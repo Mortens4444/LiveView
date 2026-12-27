@@ -21,6 +21,7 @@ namespace LiveView.Recorder.Tests
 
         private List<string> sent;
         private DateTime now;
+        private string error;
         private PresetTracker tracker;
 
         [SetUp]
@@ -28,6 +29,7 @@ namespace LiveView.Recorder.Tests
         {
             sent = new List<string>();
             now = Start;
+            error = null;
             tracker = new PresetTracker(new RecorderCamera { Id = 1, Name = "Kamera" }, new PresetTrackingOptions
             {
                 HomeUrl = Preset1,
@@ -38,7 +40,7 @@ namespace LiveView.Recorder.Tests
             }.Normalize(), url =>
             {
                 sent.Add(url);
-                return Task.FromResult<string>(null);
+                return Task.FromResult(error);
             }, NullLogger.Instance);
         }
 
@@ -70,6 +72,68 @@ namespace LiveView.Recorder.Tests
             Assert.That(sent, Is.EqualTo(new[] { Preset1, Preset3, Preset2 }));
             Feed(Enumerable.Repeat(false, 10).ToArray());
             Assert.That(sent, Is.EqualTo(new[] { Preset1, Preset3, Preset2, Preset1 }));
+        }
+
+        [Test]
+        public void TheCameraDoesNotWaitAnHourWhenTheClockIsSetBack()
+        {
+            Assert.That(Feed(false).Single(), Is.True, "moving to its home position");
+            now = now.AddHours(-1);
+            tracker.ClockSetBack(TimeSpan.FromHours(1));
+
+            Assert.That(Feed(Enumerable.Repeat(false, 10).ToArray()).Last(), Is.False, "arrived after 5 s");
+        }
+
+        [Test]
+        public void ThePositionTheCameraDidNotTakeIsSentAgain()
+        {
+            error = "The camera did not answer (timeout).";
+            Feed(false);
+            Assert.That(sent, Is.EqualTo(new[] { Preset1 }));
+
+            // After 10 s, then after twice as long.
+            Feed(Enumerable.Repeat(false, 21).ToArray());
+            Assert.That(sent, Is.EqualTo(new[] { Preset1, Preset1 }));
+            error = null;
+            Feed(Enumerable.Repeat(false, 38).ToArray());
+            Assert.That(sent, Has.Count.EqualTo(2), "not yet");
+            Feed(Enumerable.Repeat(false, 4).ToArray());
+            Assert.That(sent, Is.EqualTo(new[] { Preset1, Preset1, Preset1 }));
+
+            Feed(Enumerable.Repeat(false, 10000).ToArray());
+            Assert.That(sent, Has.Count.EqualTo(3), "the camera took it");
+        }
+
+        [Test]
+        public void AFailedPositionOnTheWayIsNotSentAgainTheNextOneFollowsIt()
+        {
+            ArriveHome();
+            Feed(InTheMiddle, InTheMiddle, AtTheBottom);
+            Feed(Enumerable.Repeat(false, 2 + 9 + 20).ToArray());
+            error = "The camera did not answer (timeout).";
+            Feed(false);
+            Assert.That(sent.Last(), Is.EqualTo(Preset2));
+            error = null;
+
+            Feed(Enumerable.Repeat(false, 200).ToArray());
+
+            Assert.That(sent, Is.EqualTo(new[] { Preset1, Preset3, Preset2, Preset1 }));
+        }
+
+        [TestCase(1.0)]
+        [TestCase(1.5)]
+        [TestCase(3.0)]
+        public void SomeoneLeavingAtTheBottomIsFollowedWhenTheImagesAreComparedRarely(double secondsBetweenImages)
+        {
+            ArriveHome();
+
+            foreach (var region in new[] { InTheMiddle, InTheMiddle, AtTheBottom, null })
+            {
+                _ = tracker.Process(now, region != null, region ?? MotionRegion.None);
+                now = now.AddSeconds(secondsBetweenImages);
+            }
+
+            Assert.That(sent, Is.EqualTo(new[] { Preset1, Preset3 }));
         }
 
         [Test]

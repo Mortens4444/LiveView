@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -49,10 +50,13 @@ namespace LiveView.Forms
             this.videoSource = videoSource;
             logger = serviceProvider.GetRequiredService<ILogger<ControlCenter>>();
 
-            DisplayManager.RemoteDisplays.Changed += (object sender, ListChangedEventArgs<DisplayDto> e) =>
-            {
-                CachedDisplays = null;
-            };
+            DisplayManager.RemoteDisplays.Changed += RemoteDisplays_Changed;
+            Disposed += (sender, e) => DisplayManager.RemoteDisplays.Changed -= RemoteDisplays_Changed;
+        }
+
+        private void RemoteDisplays_Changed(object sender, ListChangedEventArgs<DisplayDto> e)
+        {
+            CachedDisplays = null;
         }
 
         private ControlCenter(IServiceProvider serviceProvider) : base(serviceProvider, typeof(ControlCenterPresenter))
@@ -166,7 +170,7 @@ namespace LiveView.Forms
         private void BtnCloseSequenceApplications_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
-            CloseSequenceApplications();
+            ControlCenterPresenter.CloseSequenceApplications();
         }
 
         [RequirePermission(CameraManagementPermissions.CloseFullScreen)]
@@ -433,34 +437,9 @@ namespace LiveView.Forms
             presenter.StartTemplate(template);
         }
 
-        public void ShowGridInfo(int gridId, string secondsLeft)
+        public void ShowGridInfo(Socket sequenceSocket, int gridId, string secondsLeft)
         {
-            presenter?.ShowGridInfo(gridId, secondsLeft);
-        }
-
-        public Process StartCamera(List<string> protectedParameters)
-        {
-            return presenter.StartCamera(protectedParameters);
-        }
-
-        public Process StartSequence(long sequenceId, string selectedDisplayId, bool isMdi)
-        {
-            return presenter.StartSequence(sequenceId, selectedDisplayId, isMdi);
-        }
-
-        public void AddSequence(Process sequenceProcess)
-        {
-            ControlCenterPresenter.AddSequence(sequenceProcess);
-        }
-        
-        public int RemoveSequence(int sequenceId)
-        {
-            return presenter.RemoveSequence(sequenceId);
-        }
-
-        public void CloseSequenceApplications()
-        {
-            ControlCenterPresenter.CloseSequenceApplications();
+            presenter?.ShowGridInfo(sequenceSocket, gridId, secondsLeft);
         }
 
         protected override void ShowSequenceProcessData(SequenceProcessInfo sequenceProcess)

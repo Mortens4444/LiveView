@@ -1,4 +1,5 @@
-﻿using System;
+﻿using LiveView.Core.Dto;
+using System;
 using System.Net.Sockets;
 
 namespace LiveView.Dto;
@@ -20,6 +21,22 @@ public class SequenceProcessInfo
     public int ProcessId { get; set; }
 
     public bool IsLocalSequence => Agent == null;
+
+    /// <summary>
+    /// The display of an agent is found by the agent and not by its address (<see cref="GetDisplayId"/>): the agent has another port
+    /// after every reconnection, but its sequences go on.
+    /// </summary>
+    public bool IsShownOn(DisplayDto display)
+    {
+        if (display == null)
+        {
+            return false;
+        }
+
+        return Agent != null && display.AgentId != null
+            ? Agent.Id == display.AgentId && DisplayId == display.GetId()
+            : GetDisplayId() == display.Id;
+    }
 
     public string GetDisplayId()
     {

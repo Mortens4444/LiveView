@@ -42,6 +42,15 @@ public class User : IHaveId<int>, Mtf.Database.Interfaces.IHasIdentifier<int>
 
     public int LoginCredentialsId { get; set; }
 
+    /// <summary>False: deleted, but its log entries are kept. It cannot log in and it is not among the users.</summary>
+    public bool Active { get; set; } = true;
+
+    /// <summary>For changing some of the fields without touching this object (it may be shown, or belong to the logged in user).</summary>
+    public User Copy()
+    {
+        return (User)MemberwiseClone();
+    }
+
     public override string ToString()
     {
         if (String.IsNullOrWhiteSpace(Username))

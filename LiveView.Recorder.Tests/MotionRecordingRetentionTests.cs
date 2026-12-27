@@ -1,6 +1,7 @@
 ﻿using LiveView.Recording;
 using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace LiveView.Recorder.Tests
@@ -69,6 +70,27 @@ namespace LiveView.Recorder.Tests
             Assert.That(deleted, Is.EqualTo(2));
             Assert.That(Directory.Exists(Path.Combine(folder, "Kamera", "2026-12-01")), Is.False);
             Assert.That(File.Exists(Path.Combine(folder, "Kamera", "2026-12-13", "10-00-00.000.avi")), Is.True);
+        }
+
+        [Test]
+        public void AFileInUseDoesNotKeepTheOtherExpiredFiles()
+        {
+            CreateImage("Kamera", "2026-12-01", "10-00-00.000.avi");
+            CreateImage("Kamera", "2026-12-01", "11-00-00.000.avi");
+            CreateImage("Kamera", "2026-12-02", "10-00-00.000.jpg");
+            var errors = new List<Exception>();
+
+            int deleted;
+            var openFile = Path.Combine(folder, "Kamera", "2026-12-01", "10-00-00.000.avi");
+            using (new FileStream(openFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                deleted = MotionRecordingRetention.DeleteExpired(Path.Combine(folder, "Kamera"), 3, new DateTime(2026, 12, 13), errors.Add);
+            }
+
+            Assert.That(deleted, Is.EqualTo(2));
+            Assert.That(errors, Has.Count.EqualTo(1));
+            Assert.That(File.Exists(openFile), Is.True);
+            Assert.That(Directory.Exists(Path.Combine(folder, "Kamera", "2026-12-02")), Is.False);
         }
 
         [Test]

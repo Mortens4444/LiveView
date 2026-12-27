@@ -42,6 +42,45 @@ namespace Database.Tests.Repositories.InMemory
         }
 
         [Test]
+        public void DeletedUserWithLogEntriesBecomesInactive()
+        {
+            var repository = new InMemoryUserRepository();
+            var userId = repository.InsertAndReturnId<int>(new User { EncryptedUsername = "user", EncryptedPassword = "password" });
+            new InMemoryLogRepository().Insert(new LogEntry { UserId = userId, Date = DateTime.Now });
+
+            repository.Delete(userId);
+
+            Assert.That(repository.SelectAll().Any(user => user.Id == userId), Is.False);
+            Assert.That(repository.SelectAllWithInactive().Single(user => user.Id == userId).Active, Is.False);
+            Assert.That(repository.Login("user", "password"), Is.Null);
+        }
+
+        [Test]
+        public void DeletedUserWithoutLogEntriesIsRemoved()
+        {
+            var repository = new InMemoryUserRepository();
+            repository.Insert(new User { EncryptedUsername = "first" }); // User 1 is never removed.
+            var userId = repository.InsertAndReturnId<int>(new User { EncryptedUsername = "user" });
+
+            repository.Delete(userId);
+
+            Assert.That(repository.SelectAllWithInactive().Any(user => user.Id == userId), Is.False);
+        }
+
+        [Test]
+        public void CopyOfAUserKeepsEveryField()
+        {
+            var user = new User { Id = 3, FullName = "name", Address = "address", Phone = "phone", LicensePlate = "plate", Barcode = "barcode", OtherInformation = "other", Image = new byte[] { 1 } };
+
+            var copy = user.Copy();
+            copy.FullName = "new name";
+
+            Assert.That(user.FullName, Is.EqualTo("name"));
+            Assert.That((copy.Id, copy.Address, copy.Phone, copy.LicensePlate, copy.Barcode, copy.OtherInformation), Is.EqualTo((3, "address", "phone", "plate", "barcode", "other")));
+            Assert.That(copy.Image, Is.EqualTo(user.Image));
+        }
+
+        [Test]
         public void Seed_SetsAdminAsAutoLoginUser()
         {
             InMemoryDataSeeder.Seed();

@@ -17,6 +17,10 @@ namespace LiveView.WebApi.Services
             foreach (var converterType in converterTypes)
             {
                 services.AddScoped(converterType);
+                foreach (var contract in converterType.GetInterfaces().Where(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IConverter<,>)))
+                {
+                    services.AddScoped(contract, converterType);
+                }
             }
 
             services.AddScoped(typeof(IConverter<,>), typeof(BaseConverter<,>));

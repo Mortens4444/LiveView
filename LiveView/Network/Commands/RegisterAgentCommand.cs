@@ -34,7 +34,7 @@ namespace LiveView.Network.Commands
 
         public void Execute()
         {
-            Globals.Agents.Add(hostInfo, agentSocket);
+            Globals.Agents[hostInfo] = agentSocket; // It may be there with its previous connection.
             var serverIp = hostInfo.GetIpAddressFromEndPoint();
             var agent = dependencies.AgentRepository.SelectWhere(new { ServerIp = serverIp }).FirstOrDefault();
             var newAgent = new Database.Models.Agent

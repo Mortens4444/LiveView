@@ -62,11 +62,9 @@ namespace LiveView.Presenters
             }
         }
 
-        public async Task SearchForHostsAsync()
+        public Task SearchForHostsAsync()
         {
-            HostDiscoveryService.HostDiscovered += OnHostDiscovered;
-            await Task.Run(HostDiscoveryService.Discovery);
-            HostDiscoveryService.HostDiscovered -= OnHostDiscovered;
+            return Task.Run(() => HostDiscoveryService.Discovery(OnHostDiscovered));
         }
 
         public void LoadData(VideoServer server)

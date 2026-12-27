@@ -11,8 +11,6 @@ namespace LiveView.Forms
 {
     public partial class MotionPopup : BaseView, IMotionPopupView
     {
-        private MotionPopupPresenter presenter;
-
         public AxVideoPlayerWindow AxVideoPlayerWindow => axVideoPlayerWindow;
 
         public AxVideoPlayerWindow AxVideoPlayerWindow2 => axVideoPlayerWindow2;
@@ -27,17 +25,37 @@ namespace LiveView.Forms
 
         public Panel PRight => pRight;
 
-        public MotionPopup(Camera camera, Camera partnerCamera)
+        public MotionPopup(IServiceProvider serviceProvider, Camera camera, Camera partnerCamera = null) : base(serviceProvider, typeof(MotionPopupPresenter))
         {
             InitializeComponent();
             Camera = camera;
             PartnerCamera = partnerCamera;
         }
 
-        private void MotionPopup_Shown(object sender, EventArgs e)
+        /// <summary>The cameras are played only while the window is shown: at every motion the same window is shown again.</summary>
+        protected override void OnVisibleChanged(EventArgs e)
         {
-            presenter = Presenter as MotionPopupPresenter;
-            presenter.Load();
+            base.OnVisibleChanged(e);
+            if (Visible)
+            {
+                SetPresenter();
+                Presenter?.Load();
+            }
+            else if (!Disposing && !IsDisposed)
+            {
+                (Presenter as MotionPopupPresenter)?.Stop();
+            }
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                // The motion detection belongs to the window, it has to stay alive for the next motion.
+                e.Cancel = true;
+                Hide();
+            }
+            base.OnFormClosing(e);
         }
     }
 }

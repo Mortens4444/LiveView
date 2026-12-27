@@ -37,6 +37,7 @@ namespace LiveView.Presenters
 
         private IControlCenterView view;
         private SequenceProcessInfo selectedSequenceProcess;
+        private ShownGridInfo shownGridInfo;
 
         private readonly IGridRepository gridRepository;
         private readonly IGridCameraRepository gridCameraRepository;
@@ -48,6 +49,7 @@ namespace LiveView.Presenters
         private readonly IDisplayRepository displayRepository;
         private readonly PermissionManager<User> permissionManager;
         private readonly ILogger<ControlCenter> logger;
+        private readonly CameraProcessStarter cameraProcessStarter;
 
         private static readonly List<Process> SequenceProcesses = new List<Process>();
         private static readonly object sequenceProcessesLock = new object();
@@ -66,6 +68,19 @@ namespace LiveView.Presenters
             permissionManager = dependencies.PermissionManager;
             logger = dependencies.Logger;
             templateStarter = new TemplateStarter(permissionManager, dependencies.AgentRepository, dependencies.TemplateProcessRepository, logger);
+            cameraProcessStarter = new CameraProcessStarter(() => permissionManager.CurrentUser?.Tag.Id, ShowErrorOfCameraProcess, logger);
+        }
+
+        private void ShowErrorOfCameraProcess(string message)
+        {
+            try
+            {
+                view.InvokeAction(() => ShowError(message));
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is ObjectDisposedException)
+            {
+                Console.Error.WriteLine(ex); // The Control Center has been closed. The error is in the log.
+            }
         }
 
         public new void SetView(IView view)
@@ -87,7 +102,7 @@ namespace LiveView.Presenters
                 {
                     if (CameraProcess == null || cameraProcessInfo.Value.ProcessId == CameraProcess.Id)
                     {
-                        Globals.Server.SendMessageToClient(cameraProcessInfo.Key, NetworkCommand.Close.ToString());
+                        Globals.Server.SendMessageToClient(cameraProcessInfo.Key, NetworkCommand.Close.ToString(), true);
                         Globals.CameraProcessInfo.TryRemove(cameraProcessInfo.Key, out _);
                         break;
                     }
@@ -100,7 +115,7 @@ namespace LiveView.Presenters
                 foreach (var remoteCameraProcess in Globals.CameraProcesses)
                 {
                     MainPresenter.SentToClient(remoteCameraProcess.Key, NetworkCommand.Kill, Database.Constants.CameraAppExe, remoteCameraProcess.Value);
-                    Globals.CameraProcesses.Remove(remoteCameraProcess.Key);
+                    Globals.CameraProcesses.TryRemove(remoteCameraProcess.Key, out _);
                 }
             }
         }
@@ -109,7 +124,7 @@ namespace LiveView.Presenters
         public static void CloseFullScreenCamera(Socket cameraSocket, CameraProcessInfo cameraProcessInfo)
         {
             Globals.CameraProcessInfo.TryRemove(cameraSocket, out _);
-            Globals.Server?.SendMessageToClient(cameraSocket, NetworkCommand.Close.ToString());
+            Globals.Server?.SendMessageToClient(cameraSocket, NetworkCommand.Close.ToString(), true);
 
             var cameraProcess = CameraProcess;
             if (cameraProcess != null && cameraProcess.Id == cameraProcessInfo.ProcessId)
@@ -119,8 +134,25 @@ namespace LiveView.Presenters
             }
         }
 
+        /// <summary>
+        /// Closes a sequence on purpose. LiveView forgets it first: a registered sequence whose process stops is started again (see the
+        /// monitoring of <see cref="MainPresenter"/>).
+        /// </summary>
+        public static void CloseSequence(string sequenceKey)
+        {
+            if (Globals.SequenceProcesses.TryRemove(sequenceKey, out var sequenceProcess))
+            {
+                Globals.Server?.SendMessageToClient(sequenceProcess.SequenceSocket, NetworkCommand.Close.ToString(), true);
+            }
+        }
+
         public static void CloseSequenceApplications()
         {
+            foreach (var sequenceKey in Globals.SequenceProcesses.Keys)
+            {
+                CloseSequence(sequenceKey);
+            }
+
             lock (sequenceProcessesLock)
             {
                 ProcessUtils.Kill(SequenceProcesses.ToList());
@@ -132,19 +164,25 @@ namespace LiveView.Presenters
             }
         }
 
+        /// <param name="sequenceProcess">Null when it could not be started.</param>
         public static void AddSequence(Process sequenceProcess)
         {
+            if (sequenceProcess == null)
+            {
+                return;
+            }
+
             lock (sequenceProcessesLock)
             {
                 SequenceProcesses.Add(sequenceProcess);
             }
         }
 
-        public int RemoveSequence(int sequenceId)
+        public static int RemoveSequence(int processId)
         {
             lock (sequenceProcessesLock)
             {
-                return SequenceProcesses.RemoveAll(sp => sp.Id == sequenceId);
+                return SequenceProcesses.RemoveAll(sp => sp.Id == processId);
             }
         }
 
@@ -195,8 +233,15 @@ namespace LiveView.Presenters
 
         public void PlayOrPauseSequence()
         {
-            var selectedDisplay = view.CachedDisplays.FirstOrDefault(d => d.Selected);
-            MainPresenter.SendMessageToSequenceOnDisplay(selectedDisplay, $"{NetworkCommand.PlayOrPauseSequence}");
+            var selectedDisplay = view.CachedDisplays?.FirstOrDefault(d => d.Selected);
+            if (selectedDisplay != null)
+            {
+                MainPresenter.SendMessageToSequenceOnDisplay(selectedDisplay, $"{NetworkCommand.PlayOrPauseSequence}");
+            }
+            else
+            {
+                ShowError(SelectDisplayFirst);
+            }
         }
 
         public void RearrangeGrids()
@@ -271,10 +316,16 @@ namespace LiveView.Presenters
         public void RefreshAgents()
         {
             LoadItems();
-            Globals.Agents.Changed += (object sender, DictionaryChangedEventArgs<string, Socket> e) =>
-            {
-                LoadItems();
-            };
+
+            // Load runs twice for the first Control Center (see MainPresenter), and a new Control Center is opened at every login.
+            Globals.Agents.Changed -= Agents_Changed;
+            Globals.Agents.Changed += Agents_Changed;
+            view.GetSelf().Disposed += (sender, e) => Globals.Agents.Changed -= Agents_Changed;
+        }
+
+        private void Agents_Changed(object sender, DictionaryChangedEventArgs<string, Socket> e)
+        {
+            LoadItems();
         }
 
         private void LoadItems()
@@ -368,88 +419,12 @@ namespace LiveView.Presenters
             return StartCameraAppInternal(parameters, $"video source '{videoSource.Name}' ({videoSource.EndPoint})");
         }
 
-        public Process StartCamera(List<string> protectedParameters)
-        {
-            protectedParameters.Insert(0, "0"); // Add 0 as agent Id for local agent.
-            var arguments = String.Join(" ", protectedParameters);
-            logger.LogInformation($"Starting {Database.Constants.CameraAppExe} with arguments: {arguments}");
-            var process = AppStarter.Start(Database.Constants.CameraAppExe, arguments, logger);
-            if (process != null)
-            {
-                WatchCameraProcess(process, arguments);
-            }
-            return process;
-        }
-
-        /// <summary>
-        /// CameraApp shows its own errors, but they are not in this log: they are reported back (see <see cref="ChildProcessErrorReport"/>)
-        /// and logged here when the process stops with an error. A crash without a report is shown here, because nobody showed it.
-        /// </summary>
-        private void WatchCameraProcess(Process process, string arguments)
-        {
-            int processId;
-            try
-            {
-                processId = process.Id;
-                process.EnableRaisingEvents = true;
-            }
-            catch (InvalidOperationException ex)
-            {
-                logger.LogError(ex, $"{Database.Constants.CameraAppExe} cannot be watched (arguments: {arguments}).");
-                return;
-            }
-
-            logger.LogInformation($"{Database.Constants.CameraAppExe} started (process id: {processId}).");
-            process.Exited += (sender, e) => OnCameraProcessExited(process, processId, arguments);
-        }
-
-        private void OnCameraProcessExited(Process process, int processId, string arguments)
-        {
-            int exitCode;
-            try
-            {
-                exitCode = process.ExitCode;
-            }
-            catch (InvalidOperationException)
-            {
-                return;
-            }
-
-            // A window that crashed or was killed could not unregister itself: its close button must disappear from the Control Center.
-            foreach (var registeredCamera in Globals.CameraProcessInfo.Where(cameraProcessInfo => cameraProcessInfo.Value.ProcessId == processId).ToList())
-            {
-                Globals.CameraProcessInfo.TryRemove(registeredCamera.Key, out _);
-            }
-
-            var report = ChildProcessErrorReport.TryRead(processId);
-            if (report == null && (exitCode == 0 || exitCode == ChildProcessErrorReport.KilledExitCode))
-            {
-                logger.LogInformation($"{Database.Constants.CameraAppExe} (process id: {processId}) exited with code {exitCode}.");
-                return;
-            }
-
-            logger.LogError($"{Database.Constants.CameraAppExe} (process id: {processId}, arguments: {arguments}) stopped with exit code {exitCode}.{Environment.NewLine}" +
-                (report ?? "It stopped before it could report the reason."));
-
-            if (report == null)
-            {
-                try
-                {
-                    view.InvokeAction(() => ShowError($"The camera window stopped unexpectedly (exit code: {exitCode}). See the log for details."));
-                }
-                catch (Exception ex) when (ex is InvalidOperationException || ex is ObjectDisposedException)
-                {
-                    Console.Error.WriteLine(ex);
-                }
-            }
-        }
-
         private bool StartCameraAppInternal(string[] parameters, string description)
         {
             ProcessUtils.Kill(CameraProcess);
             foreach (var cameraProcess in Globals.CameraProcessInfo.Keys)
             {
-                Globals.Server.SendMessageToClient(cameraProcess, $"{NetworkCommand.KillAll}|{Database.Constants.CameraAppExe}");
+                Globals.Server.SendMessageToClient(cameraProcess, $"{NetworkCommand.KillAll}|{Database.Constants.CameraAppExe}", true);
             }
 
             CameraProcess = null;
@@ -512,14 +487,14 @@ namespace LiveView.Presenters
             }
 
             logger.LogInformation($"Opening {description}.");
-            CameraProcess = StartCamera(protectedParameters);
+            CameraProcess = cameraProcessStarter.Start($"0 {String.Join(" ", protectedParameters)}"); // 0 is the agent id of this machine.
             return CameraProcess != null;
         }
 
-        public Process StartSequence(long sequenceId, string selectedDisplayId, bool isMdi)
+        public static Process StartSequence(long sequenceId, string selectedDisplayId, bool isMdi, long userId, ILogger logger)
         {
             CloseSequenceOnDisplay(selectedDisplayId);
-            return AppStarter.Start(Database.Constants.SequenceExe, $"0 {permissionManager.CurrentUser?.Tag.Id ?? 0} {sequenceId} {selectedDisplayId} {isMdi}", logger); // Add 0 as agent Id for local agent.
+            return AppStarter.Start(Database.Constants.SequenceExe, $"0 {userId} {sequenceId} {selectedDisplayId} {isMdi}", logger); // Add 0 as agent Id for local agent.
         }
 
         public bool StartSequenceApp(Database.Models.Sequence sequence)
@@ -530,7 +505,7 @@ namespace LiveView.Presenters
                 var isMdi = generalOptionsRepository.Get(Setting.StartSequenceAsAnMdiParent, true);
                 if (selectedDisplay.AgentId == null)
                 {
-                    AddSequence(StartSequence(sequence.Id, selectedDisplay.Id, isMdi));
+                    AddSequence(StartSequence(sequence.Id, selectedDisplay.Id, isMdi, permissionManager.CurrentUser?.Tag.Id ?? 0, logger));
                 }
                 else
                 {
@@ -546,7 +521,7 @@ namespace LiveView.Presenters
             }
         }
 
-        public void CloseSequenceOnDisplay(string displayId)
+        public static void CloseSequenceOnDisplay(string displayId)
         {
             var keysToRemove = Globals.SequenceProcesses
                 .Where(sp => sp.Value.GetDisplayId() == displayId)
@@ -555,13 +530,9 @@ namespace LiveView.Presenters
 
             foreach (var key in keysToRemove)
             {
-                if (Globals.SequenceProcesses.TryRemove(key, out var sequenceProcess))
-                {
-                    Globals.Server.SendMessageToClient(sequenceProcess.SequenceSocket, NetworkCommand.Close.ToString(), true);
-                }
+                CloseSequence(key);
             }
         }
-
 
         public void StartTemplate(Template template)
         {
@@ -617,27 +588,41 @@ namespace LiveView.Presenters
             }
         }
 
-        public void ShowGridInfo(int gridId, string secondsLeft)
+        /// <summary>The place of the grid in the sequence, from 1.</summary>
+        public static int GetGridNumber(IEnumerable<SequenceGrid> gridsInSequence, int gridId)
         {
-            if (selectedSequenceProcess == null || !selectedSequenceProcess.SequenceId.HasValue)
+            return gridsInSequence.OrderBy(sequenceGrid => sequenceGrid.Number).ToList().FindIndex(sequenceGrid => sequenceGrid.GridId == gridId) + 1;
+        }
+
+        /// <param name="sequenceSocket">The connection of the sequence that shows the grid: the others (on the other displays) are not shown here.</param>
+        public void ShowGridInfo(Socket sequenceSocket, int gridId, string secondsLeft)
+        {
+            var sequenceProcess = selectedSequenceProcess;
+            if (sequenceProcess?.SequenceId == null || sequenceProcess.SequenceSocket != sequenceSocket)
             {
                 return;
             }
 
-            var grid = gridRepository.Select(gridId);
-            var sequence = sequenceRepository.Select(selectedSequenceProcess.SequenceId.Value);
-            var gridsInSequence = sequenceGridsRepository.SelectWhere(new { SequenceId = sequence.Id });
-            var gridCameras = gridCameraRepository.SelectWhere(new { GridId = grid.Id });
-            var allCameraCount = sequenceRepository.SelectCameraCount(selectedSequenceProcess.SequenceId.Value);
+            // A sequence sends the seconds ten times a second: the database is read only when it shows another grid.
+            var gridInfo = shownGridInfo;
+            if (gridInfo == null || gridInfo.SequenceProcess != sequenceProcess || gridInfo.GridId != gridId)
+            {
+                gridInfo = ReadGridInfo(sequenceProcess, gridId);
+                if (gridInfo == null)
+                {
+                    return; // Deleted while the sequence is running.
+                }
+                shownGridInfo = gridInfo;
+            }
 
             try
             {
                 view.InvokeAction(() =>
                 {
-                    view.LblGridName.Text = $"{Lng.Elem("Grid name")}: {grid.Name}";
-                    view.LblNumberOfCameras.Text = $"{Lng.Elem("Number of cameras")}: {gridCameras.Count}/{allCameraCount}";
-                    view.LblGridNumber.Text = $"1/{gridsInSequence.Count}";
-                    view.LblSecondsLeft.Text = secondsLeft == "Paused" ? Lng.Elem("Continuous playing.") : secondsLeft.ToString();
+                    view.LblGridName.Text = gridInfo.GridName;
+                    view.LblNumberOfCameras.Text = gridInfo.NumberOfCameras;
+                    view.LblGridNumber.Text = gridInfo.GridNumber;
+                    view.LblSecondsLeft.Text = secondsLeft == "Paused" ? Lng.Elem("Paused") : secondsLeft;
                 });
             }
             catch (InvalidOperationException ex)
@@ -645,5 +630,24 @@ namespace LiveView.Presenters
                 DebugErrorBox.Show(ex);
             }
         }
+
+        private ShownGridInfo ReadGridInfo(SequenceProcessInfo sequenceProcess, int gridId)
+        {
+            var grid = gridRepository.Select(gridId);
+            var sequence = sequenceRepository.Select(sequenceProcess.SequenceId.Value);
+            if (grid == null || sequence == null)
+            {
+                return null;
+            }
+
+            var gridsInSequence = sequenceGridsRepository.SelectWhere(new { SequenceId = sequence.Id });
+            var gridCameras = gridCameraRepository.SelectWhere(new { GridId = grid.Id });
+            var allCameraCount = sequenceRepository.SelectCameraCount(sequence.Id);
+            return new ShownGridInfo(sequenceProcess, gridId, $"{Lng.Elem("Grid name")}: {grid.Name}",
+                $"{Lng.Elem("Number of cameras")}: {gridCameras.Count}/{allCameraCount}",
+                $"{GetGridNumber(gridsInSequence, gridId)}/{gridsInSequence.Count}");
+        }
+
+        private sealed record ShownGridInfo(SequenceProcessInfo SequenceProcess, int GridId, string GridName, string NumberOfCameras, string GridNumber);
     }
 }

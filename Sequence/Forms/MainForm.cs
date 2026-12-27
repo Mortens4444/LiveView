@@ -46,6 +46,9 @@ namespace Sequence.Forms
         {
             logger = serviceProvider.GetRequiredService<ILogger<MainForm>>();
 
+            // Checked before the registration: LiveView starts a registered sequence again when it stops, and this one would fail every time.
+            display = GetDisplay(serviceProvider, displayId);
+
             var serverIp = AppConfig.GetString(Database.Constants.LiveViewServerIpAddress);
             var serverPort = AppConfig.GetUInt16WithThrowOnError(Database.Constants.LiveViewServerListenerPort);
             if (serverPort != default)
@@ -93,22 +96,6 @@ namespace Sequence.Forms
             permissionManager = PermissionManagerBuilder.Build(serviceProvider, this, userId);
             //closeToolStripMenuItem.Enabled = permissionManager.HasPermission(WindowManagementPermissions.Close);
 
-            var displayRepository = serviceProvider.GetRequiredService<IDisplayRepository>();
-            var sequenceDisplay = displayRepository.Select(displayId) ?? throw new InvalidOperationException($"Display not found in repository with Id '{displayId}'.");
-            var displayManager = serviceProvider.GetRequiredService<IDisplayManager>();
-            var displays = displayManager.GetAll();
-
-            display = displays.FirstOrDefault(d => d.GetId() == sequenceDisplay.Id);
-            if (display == null)
-            {
-                throw new InvalidOperationException($"Display not found with Id '{displayId}'.");
-            }
-
-            if (!display.CanShowSequence)
-            {
-                throw new InvalidOperationException(Lng.FormattedElem("This display '{0}' is forbidden to show sequence windows.", args: displayId));
-            }
-
             var sequenceRepository = serviceProvider.GetRequiredService<ISequenceRepository>();
             var gridRepository = serviceProvider.GetRequiredService<IGridRepository>();
             var sequenceGridsRepository = serviceProvider.GetRequiredService<ISequenceGridsRepository>();
@@ -132,6 +119,18 @@ namespace Sequence.Forms
                 videoSourceRepository, videoServerRepository, cameraRepository, cameraPermissionRepository, permissionRepository, operationRepository, groupMembersRepository,
                 cameraFunctionRepository, gridCameraRepository, personalOptionsRepository, generalOptionsRepository, gridSequenceManagerLogger, cameraRegister, client, this, display, isMdi);
             HandleCreated += MainForm_HandleCreated;
+        }
+
+        private static DisplayDto GetDisplay(IServiceProvider serviceProvider, int displayId)
+        {
+            var displayRepository = serviceProvider.GetRequiredService<IDisplayRepository>();
+            var sequenceDisplay = displayRepository.Select(displayId) ?? throw new InvalidOperationException($"Display not found in repository with Id '{displayId}'.");
+            var displayManager = serviceProvider.GetRequiredService<IDisplayManager>();
+            var result = displayManager.GetAll().FirstOrDefault(d => d.GetId() == sequenceDisplay.Id)
+                ?? throw new InvalidOperationException($"Display not found with Id '{displayId}'.");
+            return result.CanShowSequence
+                ? result
+                : throw new InvalidOperationException(Lng.FormattedElem("This display '{0}' is forbidden to show sequence windows.", args: displayId));
         }
 
         private async void MainForm_HandleCreated(object sender, EventArgs e)
@@ -187,14 +186,24 @@ namespace Sequence.Forms
                 server.Dispose();
             }
 #endif
-            gridSequenceManager.StopGridSequence();
-            await gridSequenceManager.DisposeCameraWindowsAsync().ConfigureAwait(false);
+            // First of all, and not in the background: the process may end while the camera windows are closed, and LiveView starts a sequence
+            // again that stopped without unregistering itself.
+            Unregister();
 
+            gridSequenceManager?.StopGridSequence();
+            if (gridSequenceManager != null)
+            {
+                await gridSequenceManager.DisposeCameraWindowsAsync().ConfigureAwait(false);
+            }
+        }
+
+        private void Unregister()
+        {
             try
             {
                 var processId = LiveView.Core.Services.ProcessUtils.GetProcessId();
                 var hostInfo = client?.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
-                client?.SendAsync($"{NetworkCommand.UnregisterSequence}|{hostInfo}|{sequenceId}|{processId}", true);
+                client?.Send($"{NetworkCommand.UnregisterSequence}|{hostInfo}|{sequenceId}|{processId}", true);
             }
             catch (Exception ex)
             {

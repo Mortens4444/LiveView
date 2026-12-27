@@ -17,6 +17,20 @@
 
         /// <summary>The camera stream password for an agent that cannot read it from the database of LiveView; empty: from the database.</summary>
         public const string LiveViewAgentCameraStreamPassword = "LiveView.Agent.CameraStreamPassword";
+
+        /// <summary>The password of the screens of the computer as IP cameras; empty: the screens are not shared.</summary>
+        public const string ScreenCamerasPassword = "ScreenCameras.Password";
+
+        /// <summary>127.0.0.1: only the programs of this computer can watch the screens; 0.0.0.0: every computer that reaches this one.</summary>
+        public const string ScreenCamerasIpAddress = "ScreenCameras.IpAddress";
+        public const string ScreenCamerasPort = "ScreenCameras.Port";
+        public const string ScreenCamerasFps = "ScreenCameras.FPS";
+
+        /// <summary>A wider picture is made smaller; 0: every picture keeps its size.</summary>
+        public const string ScreenCamerasMaxWidth = "ScreenCameras.MaxWidth";
+
+        /// <summary>The screens that are webcams of Windows too, e.g. "1;all"; empty: none.</summary>
+        public const string ScreenCamerasWebcams = "ScreenCameras.Webcams";
         public const string ShowDebugInfo = "ShowDebugInfo";
 
         /// <summary>The log is written to a file per day too (always in in-memory mode, where the log repository is lost at exit).</summary>

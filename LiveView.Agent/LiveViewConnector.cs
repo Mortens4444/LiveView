@@ -113,9 +113,13 @@ namespace LiveView.Agent
                 }
                 catch (Exception ex)
                 {
-                    client.Disconnect();
                     logger?.LogError(ex, "Agent connection failed.");
                     Console.Error.WriteLine($"Connection failed: {ex}");
+                }
+                finally
+                {
+                    // Also when LiveView closed the connection: the next one is a new client.
+                    client?.Disconnect();
                 }
 
                 await Task.Delay(5000, cancellationToken).ConfigureAwait(false);

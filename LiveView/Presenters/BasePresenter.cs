@@ -232,36 +232,24 @@ namespace LiveView.Presenters
         public void InsertFormLocationAndSize()
         {
             var viewName = view.GetType().Name;
-            var x = $"{viewName}_X";
-            var y = $"{viewName}_Y";
-            var width = $"{viewName}_Width";
-            var height = $"{viewName}_Height";
-
-            generalOptionsRepository.Insert(new GeneralOption
-            {
-                Name = x,
-                Value = view.Location.X.ToString(),
-                TypeId = OptionType.Int32
-            });
-            generalOptionsRepository.Insert(new GeneralOption
-            {
-                Name = y,
-                Value = view.Location.Y.ToString(),
-                TypeId = OptionType.Int32
-            });
-            generalOptionsRepository.Insert(new GeneralOption
-            {
-                Name = width,
-                Value = view.Size.Width.ToString(),
-                TypeId = OptionType.Int32
-            });
-            generalOptionsRepository.Insert(new GeneralOption
-            {
-                Name = height,
-                Value = view.Size.Height.ToString(),
-                TypeId = OptionType.Int32
-            });
+            InsertIfMissing($"{viewName}_X", view.Location.X);
+            InsertIfMissing($"{viewName}_Y", view.Location.Y);
+            InsertIfMissing($"{viewName}_Width", view.Size.Width);
+            InsertIfMissing($"{viewName}_Height", view.Size.Height);
             LoadOptions();
+        }
+
+        private void InsertIfMissing(string name, int value)
+        {
+            if (!generalOptions.Any(generalOption => generalOption.Name == name))
+            {
+                generalOptionsRepository.Insert(new GeneralOption
+                {
+                    Name = name,
+                    Value = value.ToString(),
+                    TypeId = OptionType.Int32
+                });
+            }
         }
 
         public void SetLocationAndSize()
@@ -278,15 +266,23 @@ namespace LiveView.Presenters
             var viewWidth = filtered.FirstOrDefault(generalOption => generalOption.Name == width);
             var viewHeight = filtered.FirstOrDefault(generalOption => generalOption.Name == height);
 
-            if (xLocation != null)
+            if (xLocation != null && yLocation != null && viewWidth != null && viewHeight != null)
             {
-                view.Location = new Point(xLocation.GetValue<int>(), yLocation.GetValue<int>());
-                view.Size = new Size(viewWidth.GetValue<int>(), viewHeight.GetValue<int>());
+                var size = new Size(viewWidth.GetValue<int>(), viewHeight.GetValue<int>());
+                var location = new Point(xLocation.GetValue<int>(), yLocation.GetValue<int>());
+                view.Location = GetVisibleLocation(new Rectangle(location, size), Screen.AllScreens.Select(screen => screen.WorkingArea).ToList(), Screen.PrimaryScreen.WorkingArea);
+                view.Size = size;
             }
             else
             {
                 InsertFormLocationAndSize();
             }
+        }
+
+        /// <summary>The saved place of a window, or the corner of the primary screen if the screen the window was on does not exist any more.</summary>
+        public static Point GetVisibleLocation(Rectangle window, IReadOnlyCollection<Rectangle> screens, Rectangle primaryScreen)
+        {
+            return screens.Any(screen => screen.IntersectsWith(window)) ? window.Location : primaryScreen.Location;
         }
 
         protected void AddSelectedItemsFromListViewToAnother(ListView sourceListView, ListView destinationListView, Func<ListViewItem, bool> isItemInDestinationListView)

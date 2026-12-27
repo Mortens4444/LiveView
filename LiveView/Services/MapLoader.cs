@@ -56,7 +56,10 @@ namespace LiveView.Services
             {
                 if (map.MapImage is Bitmap)
                 {
-                    var testBitmap = new Bitmap(map.MapImage);
+                    using (new Bitmap(map.MapImage))
+                    {
+                        // Only a usable image can be copied.
+                    }
                 }
             }
             catch (Exception ex)
@@ -159,7 +162,10 @@ namespace LiveView.Services
             {
                 case MapActionType.OpenCamera:
                     var camera = cameraRepository.Select(mapObject.ActionReferencedId);
-                    OnCameraObjectClicked(new CameraObjectClickedEventArgs(camera));
+                    if (camera != null)
+                    {
+                        OnCameraObjectClicked(new CameraObjectClickedEventArgs(camera));
+                    }
                     break;
                 case MapActionType.OpenVideoSource:
                     var videoSourceModel = videoSourceRepository.Select(mapObject.ActionReferencedId);
@@ -169,6 +175,10 @@ namespace LiveView.Services
                         break;
                     }
                     var agent = agentRepository.Select(videoSourceModel.AgentId);
+                    if (agent == null)
+                    {
+                        break;
+                    }
                     var videoSource = new VideoSourceDto
                     {
                         EndPoint = $"{agent.ServerIp}:0",
@@ -180,8 +190,11 @@ namespace LiveView.Services
                     OnPresetObjectClicked(new PresetObjectClickedEventArgs(cameraRepository.Select(mapObject.ActionReferencedId), mapObject.FunctionId));
                     break;
                 case MapActionType.OpenMap:
-                    var map = MapDto.FromModel(mapRepository.Select(mapObject.ActionReferencedId), actionObjectRepository);
-                    LoadMap(map);
+                    var map = mapRepository.Select(mapObject.ActionReferencedId);
+                    if (map != null)
+                    {
+                        LoadMap(MapDto.FromModel(map, actionObjectRepository));
+                    }
                     break;
             }
         }

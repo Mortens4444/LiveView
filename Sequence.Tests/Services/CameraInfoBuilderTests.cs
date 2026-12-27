@@ -56,6 +56,18 @@ namespace Sequence.Tests.Services
         }
 
         [Test]
+        public void GetCameraInfo_VideoSourceWithoutCamera_ReturnsVideoCaptureSourceCameraInfo()
+        {
+            var gridCamera = new GridCamera { CameraMode = CameraMode.VideoSource, VideoSourceId = 1 };
+
+            var info = CameraInfoBuilder.GetCameraInfo(videoServers, gridCamera, null, new Tuple<string, string>("127.0.0.1", "source")) as VideoCaptureSourceCameraInfo;
+
+            Assert.That(info, Is.Not.Null);
+            Assert.That((info.ServerIp, info.VideoSourceName), Is.EqualTo(("127.0.0.1", "source")));
+            Assert.That(info.GridCamera, Is.SameAs(gridCamera));
+        }
+
+        [Test]
         public void GetCameraInfo_NullCamera_ReturnsNull()
         {
             var result = CameraInfoBuilder.GetCameraInfo(videoServers, new GridCamera(), null, null);

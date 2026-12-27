@@ -10,7 +10,8 @@ namespace LiveView.WebApi.Dto
 
         public string EncryptedUsername { get; set; }
 
-        public string EncryptedPassword { get; set; }
+        /// <summary>Only received: a new password hash. It is never sent, and a missing one does not change the password.</summary>
+        public string? EncryptedPassword { get; set; }
 
         public string FullName { get; set; }
 
@@ -39,7 +40,6 @@ namespace LiveView.WebApi.Dto
         {
             return $"<strong>Id: {Id}</strong><br>" +
                 $"<small>Username: {WebUtility.HtmlEncode(EncryptedUsername)}</small><br>" +
-                $"<small>Password: {WebUtility.HtmlEncode(EncryptedPassword)}</small><br>" +
                 $"<small>FullName: {WebUtility.HtmlEncode(FullName)}</small><br>" +
                 $"<small>Address: {WebUtility.HtmlEncode(Address)}</small>";
         }

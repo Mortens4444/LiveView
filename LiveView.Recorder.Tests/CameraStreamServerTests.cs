@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -211,6 +212,35 @@ namespace LiveView.Recorder.Tests
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
             Assert.That(reloaded.Wait(Timeout), Is.True);
+        }
+
+        [Test]
+        public async Task AWatchedCameraIsRecordedAsSoonAsTheFolderIsSet()
+        {
+            using (var service = new MotionRecordingService(options => new SkiaMotionMeter(options), NullLogger.Instance, server))
+            {
+                service.Start(CreateSettings(null));
+                Assert.That(service.Streams, Is.Empty, "nobody watches it, and it has no folder for its recordings");
+
+                using (await client.GetAsync($"{endpoint.BaseUrl}camera/1", HttpCompletionOption.ResponseHeadersRead))
+                {
+                    Assert.That(WaitFor(() => service.Streams.Count == 1), Is.True);
+                    Assert.That(service.Streams.Single().Recorder, Is.Null, "only shown");
+
+                    Assert.That(service.Apply(CreateSettings(System.IO.Path.GetTempPath())), Is.EqualTo(2), "stopped and started");
+                    Assert.That(service.Streams.Single().Recorder, Is.Not.Null);
+                    Assert.That(service.Apply(CreateSettings(System.IO.Path.GetTempPath())), Is.Zero);
+                }
+            }
+        }
+
+        /// <summary>Nothing listens on port 9 of the loopback address: nothing is recorded.</summary>
+        private static RecorderSettings CreateSettings(string folder)
+        {
+            var settings = new RecorderSettings { MotionRecording = new MotionRecordingOptions { Folder = folder } };
+            settings.Cameras.Add(new RecorderCamera { Id = 1, Name = "LiveView.Recorder.Tests", Url = "http://127.0.0.1:9/camera", Record = true });
+            settings.Validate();
+            return settings;
         }
 
         [Test]

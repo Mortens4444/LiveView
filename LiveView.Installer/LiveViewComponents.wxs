@@ -4,6 +4,8 @@
       <ComponentGroupRef Id="LiveViewFiles"/>
       <ComponentGroupRef Id="LiveViewShortcutGroup"/>
       <ComponentGroupRef Id="RecorderServiceComponents"/>
+      <ComponentGroupRef Id="VlcPluginCacheComponents"/>
+      <ComponentGroupRef Id="WebcamComponents"/>
     </ComponentGroup>
   </Fragment>
 </Wix>

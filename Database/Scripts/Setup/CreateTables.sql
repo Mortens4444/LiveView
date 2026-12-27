@@ -75,23 +75,6 @@ BEGIN
     );
 END;
 
--- Databases created before the motion recording settings get the columns here (this script runs at every start).
-IF COL_LENGTH('Cameras', 'MotionRecording') IS NULL
-BEGIN
-    ALTER TABLE Cameras ADD MotionRecording BIT NOT NULL CONSTRAINT DF_Cameras_MotionRecording DEFAULT 0;
-END;
-
-IF COL_LENGTH('Cameras', 'MotionRecordingFolder') IS NULL
-BEGIN
-    ALTER TABLE Cameras ADD MotionRecordingFolder NVARCHAR(260) NULL;
-END;
-
--- On by default: the cameras of older databases open the popup as before this setting.
-IF COL_LENGTH('Cameras', 'MotionPopup') IS NULL
-BEGIN
-    ALTER TABLE Cameras ADD MotionPopup BIT NOT NULL CONSTRAINT DF_Cameras_MotionPopup DEFAULT 1;
-END;
-
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Grids]') AND type in (N'U'))
 BEGIN
     CREATE TABLE Grids (
@@ -164,6 +147,8 @@ BEGIN
         MotionNumberOfPhotos INT NOT NULL,
         MotionValue INT NOT NULL,
         CameraMode INT NOT NULL DEFAULT 0,
+        -- The video source of an agent in a grid (it has no camera).
+        VideoSourceId INT NULL CONSTRAINT FK_GridCameras_VideoSources REFERENCES VideoSources(Id) ON DELETE SET NULL,
         FOREIGN KEY (GridId) REFERENCES Grids(Id) ON DELETE CASCADE,
         FOREIGN KEY (CameraId) REFERENCES Cameras(Id) ON DELETE SET NULL
     );
@@ -207,6 +192,8 @@ BEGIN
         SecondaryLogonPriority INT NOT NULL,
         Phone NVARCHAR(50) NULL,
         LoginCredentialsId INT NULL,
+        -- A deleted user with log entries stays in the table as an inactive one (see DeleteUser.sql).
+        Active BIT NOT NULL CONSTRAINT DF_Users_Active DEFAULT 1,
         FOREIGN KEY (LoginCredentialsId) REFERENCES Credentials(Id) ON DELETE CASCADE ON UPDATE NO ACTION
     );
 END;
@@ -291,12 +278,6 @@ BEGIN
         Width INT NOT NULL,
         Height INT NOT NULL
     );
-END;
-
--- Databases created before the "Go to preset" map objects get the column here.
-IF COL_LENGTH('ActionObjects', 'FunctionId') IS NULL
-BEGIN
-    ALTER TABLE ActionObjects ADD FunctionId INT NULL;
 END;
 
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[MapActionObjects]') AND type in (N'U'))

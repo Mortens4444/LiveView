@@ -41,11 +41,9 @@ namespace LiveView.Presenters
             view.LoadData(server);
         }
 
-        public async Task SearchForHostsAsync()
+        public Task SearchForHostsAsync()
         {
-            HostDiscoveryService.HostDiscovered += OnHostDiscovered;
-            await Task.Run(HostDiscoveryService.Discovery);
-            HostDiscoveryService.HostDiscovered -= OnHostDiscovered;
+            return Task.Run(() => HostDiscoveryService.Discovery(OnHostDiscovered));
         }
 
         public void AddDatabaseOrModifyServer(DatabaseServer server = null)
@@ -57,7 +55,7 @@ namespace LiveView.Presenters
                 if (permissionManager.HasPermission(DatabaseServerManagementPermissions.Create) == AccessResult.Allowed)
                 {
                     databaseServerRepository.Insert(newServer);
-                    logger.LogInfo(DatabaseServerManagementPermissions.Update, "Database server '{0}' has been created.", serverDto);
+                    logger.LogInfo(DatabaseServerManagementPermissions.Create, "Database server '{0}' has been created.", serverDto);
                 }
                 else
                 {

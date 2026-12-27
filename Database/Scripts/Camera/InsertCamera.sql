@@ -4,9 +4,14 @@ VALUES (@EncryptedUsername, @EncryptedPassword, 2);
 DECLARE @CredentialsId INT = SCOPE_IDENTITY();
 
 INSERT INTO Cameras
-    (VideoServerId, CameraName, Guid, Priority, RecorderIndex, CameraCredentialsId, PermissionCamera)
+    (VideoServerId, CameraName, Guid, Priority, RecorderIndex, CameraCredentialsId,
+    IpAddress, StreamUrl, StreamId, VideoSourceId, PartnerCameraId, FullscreenMode,
+    MotionTrigger, MotionTriggerMinimumLength, MotionRecording, MotionRecordingFolder, MotionPopup,
+    PermissionCamera)
 SELECT
-    @VideoServerId, @CameraName, @Guid, 0, @RecorderIndex, @CredentialsId,
+    @VideoServerId, @CameraName, @Guid, @Priority, @RecorderIndex, @CredentialsId,
+    @IpAddress, @StreamUrl, @StreamId, @VideoSourceId, @PartnerCameraId, @FullscreenMode,
+    @MotionTrigger, @MotionTriggerMinimumLength, @MotionRecording, @MotionRecordingFolder, @MotionPopup,
     COALESCE((
         SELECT MIN(t1.PermissionCamera + 1)
         FROM Cameras t1

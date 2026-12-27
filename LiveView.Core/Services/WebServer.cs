@@ -97,6 +97,8 @@ namespace LiveView.Core.Services
             var jwtSigningKey = AppConfig.GetString(JwtSigningKey);
             startInfo.Environment[JwtSigningKey] = String.IsNullOrWhiteSpace(jwtSigningKey) ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)) : jwtSigningKey;
             startInfo.Environment[ConnectionStringVariable] = connectionString;
+            // It runs on when another user event is selected, so it does not keep the one selected at its start.
+            startInfo.Environment.Remove(PermissionSetter.UserEventIdVariable);
             startInfo.Environment["ASPNETCORE_URLS"] = $"https://0.0.0.0:{Port}";
             return startInfo;
         }

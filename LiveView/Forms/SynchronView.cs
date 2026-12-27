@@ -47,7 +47,7 @@ namespace LiveView.Forms
             Translator.Translate(this);
         }
 
-        [RequirePermission(CameraManagementPermissions.Select)]
+        [RequirePermission(CameraManagementPermissions.Previous)]
         private void BtnStepBack_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();

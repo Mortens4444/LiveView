@@ -59,7 +59,14 @@ namespace LiveView.Presenters
         public void CreateNewCameraForm()
         {
             var node = view.GetSelectedItem(view.ServersAndCameras);
-            ShowDialog<AddCameras>(node?.Tag as VideoServer);
+            if (node?.Tag is VideoServer server)
+            {
+                ShowDialog<AddCameras>(server);
+            }
+            else
+            {
+                ShowDialog<AddCameras>();
+            }
             Load();
         }
 
@@ -127,6 +134,12 @@ namespace LiveView.Presenters
             {
                 if (node.Tag is VideoServer server)
                 {
+                    // The cameras are deleted with their video server.
+                    if (!CanBeDeleted(cameraRepository.SelectWhere(new { VideoServerId = server.Id })))
+                    {
+                        return;
+                    }
+
                     if (!ShowConfirm("Are you sure you want to delete this server?", Decide.No))
                     {
                         return;
@@ -146,6 +159,11 @@ namespace LiveView.Presenters
                 }
                 else if (node.Tag is Camera camera)
                 {
+                    if (!CanBeDeleted(new[] { camera }))
+                    {
+                        return;
+                    }
+
                     if (!ShowConfirm("Are you sure you want to delete this camera?", Decide.No))
                     {
                         return;
@@ -188,6 +206,19 @@ namespace LiveView.Presenters
                 }
                 Load();
             }
+        }
+
+        private bool CanBeDeleted(IEnumerable<Camera> cameras)
+        {
+            var obstacle = CameraDeletion.GetObstacle(cameraRepository, cameras);
+            if (obstacle == null)
+            {
+                return true;
+            }
+
+            logger.LogWarning(obstacle);
+            ShowError(obstacle);
+            return false;
         }
 
         public async Task SynchronizeAsync()
@@ -283,15 +314,19 @@ namespace LiveView.Presenters
         private static List<TreeNode> CreateAgentTreeNodes()
         {
             var agentTreeNodes = new List<TreeNode>();
-            foreach (var agent in Globals.VideoCaptureSources.Keys)
+            foreach (var agent in Globals.VideoCaptureSources)
             {
-                var endPoint = agent.RemoteEndPoint.ToString();
-                var agentTreeNode = new TreeNode(endPoint.ToString(), AgentIconIndex, AgentIconIndex)
+                var endPoint = agent.Key.GetRemoteEndPointOrNull()?.ToString();
+                if (endPoint == null)
                 {
-                    Name = endPoint.ToString()
+                    continue; // The agent has disconnected, it is removed soon.
+                }
+
+                var agentTreeNode = new TreeNode(endPoint, AgentIconIndex, AgentIconIndex)
+                {
+                    Name = endPoint
                 };
-                var agentCameras = Globals.VideoCaptureSources[agent];
-                foreach (var agentCamera in agentCameras)
+                foreach (var agentCamera in agent.Value)
                 {
                     var cameraTreeNode = new TreeNode(agentCamera.Key, CameraIconIndex, CameraIconIndex)
                     {
@@ -458,6 +493,7 @@ namespace LiveView.Presenters
                     {
                         logger.LogInfo(CameraManagementPermissions.Update, "Camera '{0}' has been modified.", camera);
                     }
+                    Load();
                 }
                 else
                 {

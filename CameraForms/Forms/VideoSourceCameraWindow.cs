@@ -17,12 +17,13 @@ using Mtf.Controls.Interfaces;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes;
 using Mtf.Network.EventArg;
-using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
 using Mtf.Windows.Forms.Extensions;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -37,7 +38,6 @@ namespace CameraForms.Forms
         private readonly PermissionManager<User> permissionManager;
         private readonly ICameraFunctionRepository cameraFunctionRepository;
         private readonly IPersonalOptionsRepository personalOptionsRepository;
-        //private readonly IAgentRepository agentRepository;
         private readonly IVideoSourceRepository videoSourceRepository;
         private readonly PermissionSetter permissionSetter;
 
@@ -55,7 +55,9 @@ namespace CameraForms.Forms
         /// <summary>Taken once: it can be checked after the token source is disposed, too.</summary>
         private readonly CancellationToken cancellationToken;
         private readonly VideoCaptureSourceCameraInfo videoCaptureSourceCameraInfo;
-        private readonly Camera camera;
+
+        /// <summary>The camera of the grid cell, or in full screen the cameras that show this video source, see <see cref="VideoSourceCameras"/>.</summary>
+        private readonly List<Camera> cameras;
         private readonly GridCamera gridCamera;
         private readonly int reconnectTimeout;
         private readonly ICameraRegister cameraRegister;
@@ -75,31 +77,21 @@ namespace CameraForms.Forms
 
         private int signalLost;
         private int reconnecting;
-        //private PermissionMonitor permissionMonitor;
+        private int onExit;
+
+        /// <summary>1 after it was shown that the video source is not found: the next attempts do not show it again.</summary>
+        private int errorShown;
+
+        /// <summary>The user may not view the video now. Used on the UI thread.</summary>
+        private bool permissionDenied;
         private FullScreenCameraMessageHandler fullScreenCameraMessageHandler;
 
         private bool frameUnchanged;
-        //private int largeFontSize;
-        //private string fontFamily;
-        //private Color fontColor;
-        //private SolidBrush fontBrush;
-        private Point location = new Point(10, 10);
-        private readonly string cameraName;
 
         [Browsable(true)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         [Description("Text to be displayed on the control.")]
-        public string OverlayText
-        {
-            get
-            {
-                return Text;
-            }
-            set
-            {
-                Text = value;
-            }
-        }
+        public string OverlayText { get; set; } = String.Empty;
 
         [Browsable(true)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
@@ -134,19 +126,28 @@ namespace CameraForms.Forms
 
             this.rectangle = rectangle;
             this.permissionManager = permissionManager;
-            //this.agentRepository = agentRepository;
             this.videoSourceRepository = videoSourceRepository;
             this.videoCaptureSourceCameraInfo = videoCaptureSourceCameraInfo;
             this.cameraFunctionRepository = cameraFunctionRepository;
             this.personalOptionsRepository = personalOptionsRepository;
-            SetOsdParameters(permissionManager?.CurrentUser?.Tag?.Id ?? 0, videoCaptureSourceCameraInfo?.ServerIp, videoCaptureSourceCameraInfo?.VideoSourceName);
             this.gridCamera = gridCamera;
+            mtfCamera.Paint += MtfCamera_Paint;
+            SetOsdParameters(permissionManager?.CurrentUser?.Tag?.Id ?? 0, videoCaptureSourceCameraInfo?.ServerIp, videoCaptureSourceCameraInfo?.VideoSourceName);
 
             permissionSetter = new PermissionSetter(new PermissionSetterDependencies(cameraRepository,
                 cameraPermissionRepository, permissionRepository, operationRepository, groupMembersRepository));
             permissionSetter.SetGroups(permissionManager.CurrentUser);
 
-            camera = cameraRepository.Select(gridCamera);
+            if (gridCamera?.CameraId == null)
+            {
+                // The grid cell refers to the video source of an agent, not to a camera.
+                cameras = VideoSourceCameras.Select(cameraRepository, videoSourceRepository, videoCaptureSourceCameraInfo?.ServerIp, videoCaptureSourceCameraInfo?.VideoSourceName);
+            }
+            else
+            {
+                var camera = cameraRepository.Select(gridCamera);
+                cameras = camera == null ? new List<Camera>() : new List<Camera> { camera };
+            }
 
             reconnectTimeout = AppConfig.GetInt32(Database.Constants.VideoSourceCameraWindowReconnectTimeout, 5000);
 
@@ -171,15 +172,13 @@ namespace CameraForms.Forms
             cameraFunctionRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<ICameraFunctionRepository>();
             display = cameraLaunchContext.GetDisplay();
 
-            var cameraRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<ICameraRepository>();
-            camera = cameraRepository.Select(cameraLaunchContext.CameraId);
-
             var permission = cameraLaunchContext.CreatePermission(this);
             permissionManager = permission.Item1;
             permissionSetter = permission.Item2;
 
-            //agentRepository = serviceProvider.GetRequiredService<IAgentRepository>();
             videoSourceRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<IVideoSourceRepository>();
+            var cameraRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<ICameraRepository>();
+            cameras = VideoSourceCameras.Select(cameraRepository, videoSourceRepository, cameraLaunchContext.ServerIp, cameraLaunchContext.VideoCaptureSource);
             personalOptionsRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<IPersonalOptionsRepository>();
             kBD300ASimulatorServer = new KBD300ASimulatorServer();
             rectangle = display?.Bounds ?? cameraLaunchContext.Rectangle;
@@ -192,6 +191,7 @@ namespace CameraForms.Forms
                 VideoSourceName = cameraLaunchContext.VideoCaptureSource,
                 GridCamera = null
             };
+            mtfCamera.Paint += MtfCamera_Paint;
             SetOsdParameters(cameraLaunchContext.UserId, cameraLaunchContext.ServerIp, cameraLaunchContext.VideoCaptureSource);
 
             SetupFullscreenPtz(cameraLaunchContext.UserId, cameraLaunchContext.ServerIp, cameraLaunchContext.VideoCaptureSource);
@@ -261,8 +261,12 @@ namespace CameraForms.Forms
 
         private void SetupFullscreenPtz(int userId, string serverIp, string videoCaptureSource)
         {
-            kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName);
-            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, serverIp, videoCaptureSource, this, display, CameraMode.VideoSource, cameraFunctionRepository, cameraRegister);
+            // Without a display the camera is in a grid cell of a Sequence, see CameraLaunchContext.IsInRectangle.
+            if (display != null)
+            {
+                fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, serverIp, videoCaptureSource, this, display, CameraMode.VideoSource, cameraFunctionRepository, cameraRegister);
+                kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, fullScreenCameraMessageHandler.ExecuteKbd300AMessage);
+            }
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();
@@ -273,125 +277,129 @@ namespace CameraForms.Forms
         {
             var text = personalOptionsRepository.GetCameraName(userId, serverIp, videoCaptureSource);
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
-            OsdSetter.SetInfo(this, this, gridCamera, osdSettings, Text);
-            mtfCamera.Paint += MtfCamera_Paint;
+            OsdSetter.SetInfo(this, this, gridCamera, osdSettings, text);
         }
 
         private void MtfCamera_Paint(object sender, PaintEventArgs e)
         {
             base.OnPaint(e);
-            if (!String.IsNullOrEmpty(cameraName))
+            if (!String.IsNullOrEmpty(OverlayText))
             {
-                var graphics = e.Graphics;
+                e.Graphics.DrawString(OverlayText, OverlayFont, OverlayBrush, OverlayLocation);
+                if (frameUnchanged)
                 {
-                    //_ = graphics.MeasureString(OverlayText, OverlayFont);
-                    graphics.DrawString(cameraName, mtfCamera.Font, OverlayBrush, location);
-                    if (frameUnchanged)
-                    {
-                        graphics.DrawRectangle(red, Bounds);
-                    }
+                    e.Graphics.DrawRectangle(red, mtfCamera.ClientRectangle);
                 }
             }
         }
 
+        /// <summary>
+        /// Connects to the agent in the background, and tries it again until it succeeds. The token is cancelled only when the window closes:
+        /// a reconnect after a lost connection starts this again.
+        /// </summary>
         private void StartVideoCaptureImageReceiver()
         {
-            if (camera == null)
-            {
-                throw new ArgumentNullException(nameof(camera));
-            }
-            var accessResult = permissionManager.HasCameraPermission(camera.PermissionCamera);
-            if (accessResult != AccessResult.Allowed)
-            {
-                mtfCamera.SetImage(Properties.Resources.nosignal, false);
-                var message = $"No permission ({accessResult}): {camera} ({camera.PermissionCamera}) - {permissionManager.CurrentUser?.Username} ({permissionManager.CurrentUser?.Id ?? 0})";
-                DebugErrorBox.Show(camera.ToString(), "No permission to view this camera.");
-                return;
-            }
-
             Task.Run(() =>
             {
-                Agent agent = null;
-                VideoSource videoSource = null;
-                do
-                {
-                    try
-                    {
-                        var videoSourceInfo = videoSourceRepository.SelectVideoSourceAndAgentInfoByName(videoCaptureSourceCameraInfo.ServerIp, videoCaptureSourceCameraInfo.VideoSourceName);
-                        agent = videoSourceInfo?.Item1;
-                        if (agent == null)
-                        {
-                            ErrorBox.Show(Lng.Elem("General error"), String.Concat(Lng.Elem("Agent not found."), " ", videoCaptureSourceCameraInfo));
-                            break;
-                        }
-
-                        videoSource = videoSourceInfo?.Item2;
-                        if (videoSource == null)
-                        {
-                            var message = Lng.FormattedElem("VideoSource ({0}) is not registered.", args: videoCaptureSourceCameraInfo);
-                            ErrorBox.Show(Lng.Elem("General error"), message);
-                            break;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        DebugErrorBox.Show(ex);
-                        WaitBeforeRetry();
-                    }
-                }
-                while (agent == null && !cancellationToken.IsCancellationRequested);
-
-                if (agent == null)
-                {
-                    return;
-                }
-
-                // The token is cancelled only when the window closes: a reconnect after a lost connection runs this loop again.
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    string password;
                     try
                     {
-                        // Read again at every attempt: it may have been changed in the General options meanwhile.
-                        password = CameraStreamPassword.Get();
+                        if (TryStartVideoCapture())
+                        {
+                            return;
+                        }
                     }
                     catch (Exception ex)
                     {
                         DebugErrorBox.Show(ex);
-                        WaitBeforeRetry();
-                        continue;
                     }
 
-                    var client = new MyVideoCaptureClient(agent.ServerIp, videoSource.Port, password);
-                    client.FrameUnchanged += VideoCaptureClient_FrameUnchanged;
-                    client.FrameArrived += VideoCaptureClient_FrameArrived;
-                    try
-                    {
-                        client.Start();
-                    }
-                    catch (Exception ex)
-                    {
-                        UnsubscribeAndStop(client);
-                        DebugErrorBox.Show(ex);
-                        WaitBeforeRetry();
-                        continue;
-                    }
-
-                    if (cancellationToken.IsCancellationRequested)
-                    {
-                        UnsubscribeAndStop(client);
-                        return;
-                    }
-
-                    videoCaptureClient = client;
-                    var now = Environment.TickCount64;
-                    Interlocked.Exchange(ref lastNewFrameTicks, now);
-                    Interlocked.Exchange(ref lastAnyFrameTicks, now);
-                    Volatile.Write(ref reconnecting, 0);
-                    frameTimer.Start();
-                    return;
+                    WaitBeforeRetry();
                 }
             });
+        }
+
+        /// <summary>
+        /// One attempt. Everything is read again: the user may have got the permission, the agent has another port after its restart,
+        /// and the password may have been changed in the General options.
+        /// </summary>
+        private bool TryStartVideoCapture()
+        {
+            if (!CheckPermission())
+            {
+                return false;
+            }
+
+            var videoSourceInfo = videoSourceRepository.SelectVideoSourceAndAgentInfoByName(videoCaptureSourceCameraInfo.ServerIp, videoCaptureSourceCameraInfo.VideoSourceName);
+            var agent = videoSourceInfo?.Item1;
+            var videoSource = videoSourceInfo?.Item2;
+            if (agent == null || videoSource == null)
+            {
+                if (Interlocked.Exchange(ref errorShown, 1) == 0)
+                {
+                    ErrorBox.Show(Lng.Elem("General error"), agent == null
+                        ? String.Concat(Lng.Elem("Agent not found."), " ", videoCaptureSourceCameraInfo)
+                        : Lng.FormattedElem("VideoSource ({0}) is not registered.", args: videoCaptureSourceCameraInfo));
+                }
+                return false;
+            }
+
+            var client = new MyVideoCaptureClient(agent.ServerIp, videoSource.Port, CameraStreamPassword.Get());
+            client.FrameUnchanged += VideoCaptureClient_FrameUnchanged;
+            client.FrameArrived += VideoCaptureClient_FrameArrived;
+            try
+            {
+                client.Start();
+            }
+            catch
+            {
+                UnsubscribeAndStop(client);
+                throw;
+            }
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                UnsubscribeAndStop(client);
+                return true;
+            }
+
+            videoCaptureClient = client;
+            var now = Environment.TickCount64;
+            Interlocked.Exchange(ref lastNewFrameTicks, now);
+            Interlocked.Exchange(ref lastAnyFrameTicks, now);
+            Volatile.Write(ref reconnecting, 0);
+            frameTimer.Start();
+            return true;
+        }
+
+        /// <summary>Without permission "No signal" and the reason are shown; they disappear when the user gets the permission.</summary>
+        private bool CheckPermission()
+        {
+            var allowed = false;
+            this.InvokeIfRequired(() =>
+            {
+                allowed = VideoSourceCameras.MayView(permissionManager, cameras, gridCamera);
+                if (!allowed)
+                {
+                    permissionSetter.SetGroups(permissionManager.CurrentUser);
+                    allowed = VideoSourceCameras.MayView(permissionManager, cameras, gridCamera);
+                }
+
+                if (allowed && permissionDenied)
+                {
+                    permissionDenied = false;
+                    OverlayText = String.Empty;
+                    SetOsdParameters(permissionManager.CurrentUser.Tag.Id, videoCaptureSourceCameraInfo.ServerIp, videoCaptureSourceCameraInfo.VideoSourceName);
+                }
+                else if (!allowed && !permissionDenied)
+                {
+                    permissionDenied = true;
+                    OverlayText = $"No permission: {cameras.FirstOrDefault()?.ToString() ?? $"{videoCaptureSourceCameraInfo} (it has not been added as a camera)"} - {permissionManager.CurrentUser?.Username}";
+                    mtfCamera.SetImage(Properties.Resources.nosignal, false);
+                }
+            });
+            return allowed;
         }
 
         private void VideoCaptureClient_FrameUnchanged(object sender, EventArgs e)
@@ -462,12 +470,6 @@ namespace CameraForms.Forms
 
         private void Initialize()
         {
-            if (permissionManager.CurrentUser == null)
-            {
-                DebugErrorBox.Show(camera?.ToString() ?? videoCaptureSourceCameraInfo.ToString(), "No user is logged in.");
-                return;
-            }
-
             if (videoCaptureSourceCameraInfo.IsEmpty())
             {
                 try
@@ -545,6 +547,11 @@ namespace CameraForms.Forms
 
         private void OnExit()
         {
+            if (Interlocked.Exchange(ref onExit, 1) != 0)
+            {
+                return;
+            }
+
             fullScreenCameraMessageHandler?.ExitVideoSource();
             kBD300ASimulatorServer?.Stop();
             try

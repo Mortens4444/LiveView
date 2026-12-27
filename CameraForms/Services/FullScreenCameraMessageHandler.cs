@@ -23,6 +23,8 @@ namespace CameraForms.Services
 {
     public class FullScreenCameraMessageHandler : IDisposable
     {
+        private const int CameraCommandTimeoutInMs = 2000;
+
         private readonly Client client;
         private readonly IFullScreenCameraCommandFactory fullScreenCameraCommandFactory;
         private readonly Kbd300APtz kbd300APtz;
@@ -88,6 +90,7 @@ namespace CameraForms.Services
             client = cameraRegister.RegisterVideoSource(userId, serverIp, videoCaptureSource, display, ClientDataArrivedEventHandler);
 
             fullScreenCameraCommandFactory = new FullScreenCameraCommandFactory(form, this);
+            kbd300APtz = new Kbd300APtz(ExecuteCommands, GoToPreset, TogglePattern);
         }
 
         ~FullScreenCameraMessageHandler()
@@ -185,8 +188,10 @@ namespace CameraForms.Services
             }
         }
 
+        /// <summary>Waits a little for the last PTZ command: without its stop the camera would go on turning after the window is closed.</summary>
         public void Exit()
         {
+            _ = CameraCommandQueue.Default.Current.Wait(CameraCommandTimeoutInMs);
             SendOnExit($"{NetworkCommand.UnregisterCamera}");
         }
 

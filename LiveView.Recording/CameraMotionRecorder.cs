@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 
 namespace LiveView.Recording
 {
@@ -34,6 +35,23 @@ namespace LiveView.Recording
         /// <summary>A video is continued in a new file above this size (AVI 1.0 files must stay below 2 GB).</summary>
         public const long MaxVideoBytes = 1L << 30;
 
+        /// <summary>A clock set back by less than this (a small correction) does not matter, see <see cref="ClockSetBack"/>.</summary>
+        private static readonly TimeSpan MaxClockCorrection = TimeSpan.FromSeconds(1);
+
+        /// <summary>A stream without an image for so long is reopened (<see cref="CameraStreamReader.StallTimeout"/>): a longer time between two images means that the clock was set forward.</summary>
+        private static readonly TimeSpan MaxTimeBetweenImages = CameraStreamReader.StallTimeout + TimeSpan.FromSeconds(5);
+
+        /// <summary>When the video of a motion cannot be written (a full disk, a network folder that is away), a new one is started after this long.</summary>
+        private static readonly TimeSpan VideoRetryInterval = TimeSpan.FromSeconds(2);
+
+        /// <summary>The images of a motion are kept for this long while its video cannot be written.</summary>
+        private static readonly TimeSpan VideoRetryBuffer = TimeSpan.FromSeconds(5);
+
+        /// <summary>A video that could not be finished is tried again at this interval, at most <see cref="MaxFinishAttempts"/> times (an hour).</summary>
+        private static readonly TimeSpan FinishRetryInterval = TimeSpan.FromSeconds(10);
+
+        private const int MaxFinishAttempts = 360;
+
         /// <summary>At most this many images are kept for the start of a video (a camera with a very high frame rate).</summary>
         private const int MaxVideoFramesBeforeMotion = 1000;
 
@@ -46,6 +64,10 @@ namespace LiveView.Recording
         private readonly Queue<KeyValuePair<DateTime, byte[]>> imagesBeforeMotion = new Queue<KeyValuePair<DateTime, byte[]>>();
         private readonly Queue<KeyValuePair<DateTime, byte[]>> videoFramesBeforeMotion = new Queue<KeyValuePair<DateTime, byte[]>>();
 
+        /// <summary>The videos that could not be finished, with the number of the attempts.</summary>
+        private readonly Dictionary<MjpegAviWriter, int> unfinishedVideos = new Dictionary<MjpegAviWriter, int>();
+
+        private DateTime lastFrameTime = DateTime.MinValue;
         private DateTime lastSampleTime = DateTime.MinValue;
         private DateTime? warmUpEnd;
         private bool motion;
@@ -55,18 +77,24 @@ namespace LiveView.Recording
         private int totalSavedImages;
         private int totalSavedVideos;
         private MjpegAviWriter video;
-        private string lastSaveError;
+        private DateTime videoRetryTime = DateTime.MinValue;
+        private DateTime finishRetryTime = DateTime.MinValue;
+        private string lastImageError;
+        private string lastVideoError;
         private DateTime lastNearMissLog = DateTime.MinValue;
         private double nearMissPeak;
         private DateTime nearMissPeakTime;
 
+        /// <param name="clock">
+        /// The time of the images; by default UTC, so the change of the daylight saving time does not matter. The files get their names from the local time.
+        /// </param>
         public CameraMotionRecorder(RecorderCamera camera, MotionRecordingOptions options, IMotionMeter motionMeter, ILogger logger, Func<DateTime> clock = null)
         {
             this.camera = camera ?? throw new ArgumentNullException(nameof(camera));
             this.options = options ?? throw new ArgumentNullException(nameof(options));
             this.motionMeter = motionMeter ?? throw new ArgumentNullException(nameof(motionMeter));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
-            this.clock = clock ?? (() => DateTime.Now);
+            this.clock = clock ?? (() => DateTime.UtcNow);
             sampleInterval = TimeSpan.FromSeconds(1 / options.ImagesPerSecond);
             CameraFolder = options.GetCameraFolder(camera);
         }
@@ -101,15 +129,28 @@ namespace LiveView.Recording
         public void ProcessFrame(byte[] jpeg)
         {
             var now = clock();
+            if (lastFrameTime - now > MaxClockCorrection)
+            {
+                ClockSetBack(lastFrameTime - now);
+            }
+            else if (now - lastFrameTime > MaxTimeBetweenImages)
+            {
+                // An AVI has one frame rate: with the clock set forward in it, every image of the video would be shown for seconds. It goes on in a new one.
+                CloseVideo();
+            }
+            lastFrameTime = now;
+
+            FinishUnfinishedVideos(now);
             if (options.SaveVideo)
             {
-                if (video != null)
+                var frame = new KeyValuePair<DateTime, byte[]>(now, jpeg);
+                if (video == null || !WriteVideoFrame(frame))
                 {
-                    WriteVideoFrame(new KeyValuePair<DateTime, byte[]>(now, jpeg));
-                }
-                else
-                {
-                    RememberVideoFrameBeforeMotion(new KeyValuePair<DateTime, byte[]>(now, jpeg));
+                    RememberVideoFrame(frame);
+                    if (motion && now >= videoRetryTime)
+                    {
+                        WriteRememberedVideoFrames();
+                    }
                 }
             }
 
@@ -184,11 +225,32 @@ namespace LiveView.Recording
 
             if (nearMissPeak > 0 && now - lastNearMissLog >= NearMissLogInterval)
             {
-                logger.LogInformation($"Change of {nearMissPeak.ToString("0.00", CultureInfo.InvariantCulture)}% on camera {CameraDescription} at {nearMissPeakTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}, " +
+                logger.LogInformation($"Change of {nearMissPeak.ToString("0.00", CultureInfo.InvariantCulture)}% on camera {CameraDescription} at {ToLocalTime(nearMissPeakTime).ToString("HH:mm:ss", CultureInfo.InvariantCulture)}, " +
                     $"not motion: its threshold is {options.MinimumChangedPercent.ToString(CultureInfo.InvariantCulture)}% changed (MinimumChangedPercent).");
                 lastNearMissLog = now;
                 nearMissPeak = 0;
             }
+        }
+
+        /// <summary>
+        /// The clock was set back: without this nothing would be compared until it reaches
+        /// the time of the last image again. A motion in progress ends, and goes on as a new one with the new time.
+        /// </summary>
+        private void ClockSetBack(TimeSpan difference)
+        {
+            logger.LogInformation($"The clock was set back by {difference}, the recording of camera {CameraDescription} goes on with the new time.");
+            if (motion)
+            {
+                EndMotion();
+            }
+            imagesBeforeMotion.Clear();
+            videoFramesBeforeMotion.Clear();
+            lastSampleTime = DateTime.MinValue;
+            lastNearMissLog = DateTime.MinValue;
+            videoRetryTime = DateTime.MinValue;
+            finishRetryTime = DateTime.MinValue;
+            warmUpEnd -= difference;
+            Tracker?.ClockSetBack(difference);
         }
 
         /// <summary>The stream was lost: a motion in progress ends, and the next image is not compared to an image from before the outage.</summary>
@@ -203,12 +265,14 @@ namespace LiveView.Recording
             motionMeter.Reset();
             lastSampleTime = DateTime.MinValue;
             warmUpEnd = null;
+            FinishUnfinishedVideos(clock());
         }
 
         /// <summary>A video in progress is finished (the recording stops).</summary>
         public void Dispose()
         {
             CloseVideo();
+            FinishUnfinishedVideos(DateTime.MaxValue);
         }
 
         private void StartMotion(double changedPercent)
@@ -225,10 +289,7 @@ namespace LiveView.Recording
             if (options.SaveVideo)
             {
                 // The video starts with the images before the motion; the current image is the last of them.
-                while (videoFramesBeforeMotion.Count > 0)
-                {
-                    WriteVideoFrame(videoFramesBeforeMotion.Dequeue());
-                }
+                WriteRememberedVideoFrames();
             }
         }
 
@@ -236,6 +297,11 @@ namespace LiveView.Recording
         {
             motion = false;
             imagesAfterMotionLeft = 0;
+            if (options.SaveVideo && video == null)
+            {
+                // The video could not be written until now: the last chance to save the end of the motion.
+                WriteRememberedVideoFrames();
+            }
             var videoInfo = video != null ? $", video: {video.Path} ({video.Frames} images, {video.Duration.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s)" : String.Empty;
             CloseVideo();
             logger.LogInformation($"Motion on camera {CameraDescription} ended, {savedImages} images saved{videoInfo}.");
@@ -255,10 +321,10 @@ namespace LiveView.Recording
             }
         }
 
-        private void RememberVideoFrameBeforeMotion(KeyValuePair<DateTime, byte[]> frame)
+        private void RememberVideoFrame(KeyValuePair<DateTime, byte[]> frame)
         {
             videoFramesBeforeMotion.Enqueue(frame);
-            var first = frame.Key - options.VideoBeforeMotion;
+            var first = frame.Key - (motion && options.VideoBeforeMotion < VideoRetryBuffer ? VideoRetryBuffer : options.VideoBeforeMotion);
             while (videoFramesBeforeMotion.Count > MaxVideoFramesBeforeMotion || (videoFramesBeforeMotion.Count > 1 && videoFramesBeforeMotion.Peek().Key < first))
             {
                 videoFramesBeforeMotion.Dequeue();
@@ -272,23 +338,35 @@ namespace LiveView.Recording
                 return;
             }
 
-            var path = Path.Combine(GetDayFolder(image.Key), image.Key.ToString("HH-mm-ss.fff", CultureInfo.InvariantCulture) + ".jpg");
+            var path = GetPath(image.Key, ".jpg");
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 File.WriteAllBytes(path, image.Value);
                 savedImages++;
                 totalSavedImages++;
-                lastSaveError = null;
+                lastImageError = null;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                ReportSaveError(path, ex);
+                ReportSaveError(ref lastImageError, path, ex);
             }
         }
 
-        /// <summary>Opens the video at its first image, and continues it in a new file when it became too long.</summary>
-        private void WriteVideoFrame(KeyValuePair<DateTime, byte[]> frame)
+        /// <summary>Stops at the first image that cannot be written, the images from there are kept for the next attempt.</summary>
+        private void WriteRememberedVideoFrames()
+        {
+            while (videoFramesBeforeMotion.Count > 0 && WriteVideoFrame(videoFramesBeforeMotion.Peek()))
+            {
+                videoFramesBeforeMotion.Dequeue();
+            }
+        }
+
+        /// <summary>
+        /// Opens the video at its first image, and continues it in a new file when it became too long.
+        /// False when the image cannot be written: the video is closed, and a new one can be started from <see cref="videoRetryTime"/>.
+        /// </summary>
+        private bool WriteVideoFrame(KeyValuePair<DateTime, byte[]> frame)
         {
             if (video != null && (video.Duration >= TimeSpan.FromMinutes(options.MaxVideoMinutes) || video.Length >= MaxVideoBytes))
             {
@@ -300,19 +378,23 @@ namespace LiveView.Recording
             {
                 if (video == null)
                 {
-                    path = Path.Combine(GetDayFolder(frame.Key), frame.Key.ToString("HH-mm-ss.fff", CultureInfo.InvariantCulture) + ".avi");
+                    path = GetPath(frame.Key, ".avi");
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
                     video = new MjpegAviWriter(path);
                 }
 
                 path = video.Path;
                 video.WriteFrame(frame.Value, frame.Key);
-                lastSaveError = null;
+                lastVideoError = null;
+                return true;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                ReportSaveError(path, ex);
+                ReportSaveError(ref lastVideoError, path, ex);
                 CloseVideo();
+                // Counted from the end of the attempt: a network folder that is away can answer slowly.
+                videoRetryTime = clock() + VideoRetryInterval;
+                return false;
             }
         }
 
@@ -325,32 +407,79 @@ namespace LiveView.Recording
 
             var finished = video;
             video = null;
+            // Without an image there is nothing to save, and the next video may have the same name.
+            if (!TryFinish(finished) && finished.Frames > 0)
+            {
+                unfinishedVideos.Add(finished, 1);
+                finishRetryTime = clock() + FinishRetryInterval;
+            }
+        }
+
+        private bool TryFinish(MjpegAviWriter finished)
+        {
             try
             {
-                var frames = finished.Frames;
                 finished.Dispose();
-                if (frames > 0)
+                if (finished.Frames > 0)
                 {
                     totalSavedVideos++;
                 }
+                return true;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                ReportSaveError(finished.Path, ex);
+                ReportSaveError(ref lastVideoError, finished.Path, ex);
+                return false;
             }
         }
 
-        private string GetDayFolder(DateTime time)
+        /// <summary>Tries the videos again that could not be finished: what was written of them is not lost when the disk is available again.</summary>
+        private void FinishUnfinishedVideos(DateTime now)
         {
-            return Path.Combine(CameraFolder, time.ToString(MotionRecordingRetention.DayFolderFormat, CultureInfo.InvariantCulture));
+            if (unfinishedVideos.Count == 0 || now < finishRetryTime)
+            {
+                return;
+            }
+
+            foreach (var item in unfinishedVideos.ToList())
+            {
+                if (TryFinish(item.Key))
+                {
+                    _ = unfinishedVideos.Remove(item.Key);
+                    logger.LogInformation($"Motion recording of camera {CameraDescription}: the interrupted video is finished: {item.Key.Path} ({item.Key.Frames} images).");
+                }
+                else if (item.Value >= MaxFinishAttempts)
+                {
+                    _ = unfinishedVideos.Remove(item.Key);
+                    logger.LogError($"Motion recording of camera {CameraDescription}: the video {item.Key.Path} cannot be finished, it stays {MjpegAviWriter.PartialExtension}.");
+                }
+                else
+                {
+                    unfinishedVideos[item.Key] = item.Value + 1;
+                }
+            }
+            finishRetryTime = clock() + FinishRetryInterval;
         }
 
-        /// <summary>A full or missing disk is logged once, not for every image.</summary>
-        private void ReportSaveError(string path, Exception exception)
+        private static DateTime ToLocalTime(DateTime time)
         {
-            if (lastSaveError != exception.Message)
+            return time.Kind == DateTimeKind.Utc ? time.ToLocalTime() : time;
+        }
+
+        private string GetPath(DateTime time, string extension)
+        {
+            var localTime = ToLocalTime(time);
+            return Path.Combine(CameraFolder, localTime.ToString(MotionRecordingRetention.DayFolderFormat, CultureInfo.InvariantCulture),
+                localTime.ToString("HH-mm-ss.fff", CultureInfo.InvariantCulture) + extension);
+        }
+
+        /// <summary>A full or missing disk is logged once, not for every image (the message of the exception holds the path, it differs every time).</summary>
+        private void ReportSaveError(ref string lastError, string path, Exception exception)
+        {
+            var error = $"{exception.GetType().Name} {exception.HResult}";
+            if (lastError != error)
             {
-                lastSaveError = exception.Message;
+                lastError = error;
                 logger.LogError($"Motion recording of camera {CameraDescription} cannot save {path}: {exception.Message}");
             }
         }

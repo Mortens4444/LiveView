@@ -1,18 +1,21 @@
 using Database.Interfaces;
 using Database.Models;
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 
 namespace Database.Repositories.InMemory;
 
 public sealed class InMemoryUserRepository : InMemoryRepository<User, int>, IUserRepository
 {
+    private const int GeneralOptionsUserId = 1;
+
     public User Login(string encryptedUsername, string encryptedPassword)
     {
         lock (SyncRoot)
         {
-            var user = Items.FirstOrDefault(existing =>
-                String.Equals(existing.EncryptedUsername, encryptedUsername, StringComparison.OrdinalIgnoreCase)
+            var user = Items.FirstOrDefault(existing => existing.Active
+                && String.Equals(existing.EncryptedUsername, encryptedUsername, StringComparison.OrdinalIgnoreCase)
                 && String.Equals(existing.EncryptedPassword, encryptedPassword, StringComparison.OrdinalIgnoreCase));
             return user == null ? null : Copy(new[] { user }).First();
         }
@@ -21,6 +24,43 @@ public sealed class InMemoryUserRepository : InMemoryRepository<User, int>, IUse
     public User SecondaryLogin(string encryptedUsername, string encryptedPassword)
     {
         return Login(encryptedUsername, encryptedPassword);
+    }
+
+    public override ReadOnlyCollection<User> SelectAll()
+    {
+        lock (SyncRoot)
+        {
+            return Copy(Items.Where(user => user.Active));
+        }
+    }
+
+    public ReadOnlyCollection<User> SelectAllWithInactive()
+    {
+        return base.SelectAll();
+    }
+
+    /// <summary>Same as DeleteUser.sql: a user with log entries (and user 1, the owner of the general options) becomes inactive.</summary>
+    public override void Delete(int id)
+    {
+        lock (SyncRoot)
+        {
+            var user = Items.FirstOrDefault(existing => existing.Id == id);
+            if (user == null)
+            {
+                return;
+            }
+
+            if (id == GeneralOptionsUserId
+                || InMemoryStore<LogEntry>.Items.Any(entry => entry.UserId == id)
+                || InMemoryStore<InputOutputPortLogEntry>.Items.Any(entry => entry.UserId == id))
+            {
+                user.Active = false;
+                Persist();
+                return;
+            }
+
+            base.Delete(id);
+        }
     }
 
     protected override void OnDeleted(User user)

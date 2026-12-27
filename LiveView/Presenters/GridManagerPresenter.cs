@@ -153,7 +153,14 @@ namespace LiveView.Presenters
                     {
                         var gridCamera = item.Tag as GridCamera;
                         gridCamera.CameraId = camera.Id;
+                        if (gridCamera.VideoSourceId.HasValue)
+                        {
+                            gridCamera.VideoSourceId = null;
+                            gridCamera.CameraMode = camera.FullscreenMode;
+                        }
+
                         var lvItem = CreateListViewItem(gridCamera, camera, server);
+                        lvItem.Text = item.Text;
                         var index = view.LvGridCameras.Items.IndexOf(item);
                         if (index >= 0)
                         {

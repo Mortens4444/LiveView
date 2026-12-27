@@ -33,7 +33,7 @@ namespace LiveView.Forms
             presenter.Load();
         }
 
-        [RequirePermission(TemplateManagementPermissions.Update)]
+        [RequirePermission(TemplateManagementPermissions.Create)]
         private void BtnSave_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();

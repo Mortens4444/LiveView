@@ -29,7 +29,7 @@ namespace LiveView.WebApi.Authorization
             }
 
             var dbUser = userRepository.Select(userId);
-            if (dbUser == null)
+            if (dbUser == null || !dbUser.Active)
             {
                 return null;
             }

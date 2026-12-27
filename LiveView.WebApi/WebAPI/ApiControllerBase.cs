@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using LiveView.Web.Services;
+using LiveView.WebApi.Converters;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Mtf.Database.Interfaces;
@@ -34,7 +36,7 @@ namespace LiveView.WebApi.WebAPI
         public virtual ActionResult<IEnumerable<TDto>> GetAll()
         {
             Logger.LogInformation("Getting all {Entity}s", typeof(TModel).Name);
-            var value = Repository.SelectAll()?.Select(Converter.ToDto);
+            var value = Repository.SelectAll()?.Where(MaySee).Select(ToDto);
             return Ok(value);
         }
 
@@ -42,13 +44,12 @@ namespace LiveView.WebApi.WebAPI
         public virtual ActionResult<TDto> GetById(TIdType id)
         {
             Logger.LogInformation("Getting {Entity} with id: {Id}", typeof(TModel).Name, id);
-            var model = Select(id);
+            var model = SelectVisible(id);
             if (model == null)
             {
                 return NotFound();
             }
-            var dto = Converter.ToDto(model);
-            return Ok(dto);
+            return Ok(ToDto(model));
         }
 
         [HttpPost]
@@ -63,23 +64,29 @@ namespace LiveView.WebApi.WebAPI
             var id = Repository.InsertAndReturnId<TIdType>(model);
             dto.Id = id;
             Logger.LogInformation("{Entity} created with id: {Id}", typeof(TModel).Name, id);
-            return CreatedAtAction(nameof(GetById), new { id }, dto);
+            // As it was stored, without the credentials that were sent.
+            var created = Select(id);
+            return CreatedAtAction(nameof(GetById), new { id }, created == null ? dto : ToDto(created));
         }
 
         [HttpPut("{id}")]
         public virtual IActionResult Update(TIdType id, TDto dto)
         {
             Logger.LogInformation("Updating {Entity} with id: {Id}", typeof(TModel).Name, id);
-            var existing = Select(id);
-            if (existing == null)
+            // The DTO does not have every field of the model: the others must keep their values.
+            var model = SelectVisible(id);
+            if (model == null)
             {
                 return NotFound();
             }
             dto.Id = id;
-            var model = Converter.ToModel(dto);
-            if (model == null)
+            if (Converter is IModelUpdater<TModel, TDto> modelUpdater)
             {
-                return BadRequest("Invalid data");
+                modelUpdater.UpdateModel(dto, model);
+            }
+            else
+            {
+                PropertyCopier.CopyMatchingProperties(dto, model);
             }
             Repository.Update(model);
             Logger.LogInformation("{Entity} with id: {Id} updated successfully", typeof(TModel).Name, id);
@@ -88,11 +95,23 @@ namespace LiveView.WebApi.WebAPI
 
         protected abstract TModel Select(TIdType id);
 
+        /// <summary>Whether the caller may know of the item; an item that must not be seen is answered as a missing one.</summary>
+        protected virtual bool MaySee(TModel model) => true;
+
+        /// <summary>What the caller gets of the item.</summary>
+        protected virtual TDto ToDto(TModel model) => Converter.ToDto(model);
+
+        private TModel? SelectVisible(TIdType id)
+        {
+            var model = Select(id);
+            return model != null && MaySee(model) ? model : default;
+        }
+
         [HttpDelete("{id}")]
         public virtual IActionResult Delete(TIdType id)
         {
             Logger.LogInformation("Deleting {Entity} with id: {Id}", typeof(TModel).Name, id);
-            var model = Select(id);
+            var model = SelectVisible(id);
             if (model == null)
             {
                 return NotFound();

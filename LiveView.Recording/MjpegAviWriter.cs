@@ -9,6 +9,7 @@ namespace LiveView.Recording
     /// Writes the JPEG images of a camera into an AVI file as they are (Motion JPEG, no re-encoding, no extra library): any player plays it
     /// (Windows Media Player, VLC, browsers through VLC...). AVI 1.0: one video stream and an index (idx1).
     /// The file is written as name.avi.part and gets its name when it is finished (<see cref="Dispose"/>), so a finished file is always complete.
+    /// When finishing fails (e.g. the disk is full, or a network folder is away for a moment), <see cref="Dispose"/> can be called again later.
     /// An AVI has one frame rate: it is the average of the frames written, so the length of the video is the real length of the motion.
     /// </summary>
     public sealed class MjpegAviWriter : IDisposable
@@ -23,8 +24,8 @@ namespace LiveView.Recording
 
         private readonly string path;
         private readonly string partialPath;
-        private readonly FileStream stream;
-        private readonly BinaryWriter writer;
+        private FileStream stream;
+        private BinaryWriter writer;
         private readonly List<KeyValuePair<uint, uint>> index = new List<KeyValuePair<uint, uint>>();
         private readonly long mainHeaderPosition;
         private readonly long streamHeaderPosition;
@@ -36,7 +37,9 @@ namespace LiveView.Recording
         private int width;
         private int height;
         private uint maxFrameSize;
-        private bool disposed;
+        private long framesEnd;
+        private bool closed;
+        private bool finished;
 
         public MjpegAviWriter(string path)
         {
@@ -77,6 +80,7 @@ namespace LiveView.Recording
             writer.Write(0u);
             moviStart = stream.Position;
             WriteFourCC("movi");
+            framesEnd = stream.Position;
         }
 
         /// <summary>The finished file (while writing: with <see cref="PartialExtension"/>).</summary>
@@ -84,14 +88,14 @@ namespace LiveView.Recording
 
         public int Frames => index.Count;
 
-        public long Length => stream.Length;
+        public long Length => framesEnd;
 
         /// <summary>From the first frame to the last one.</summary>
         public TimeSpan Duration => firstFrameTime.HasValue ? lastFrameTime - firstFrameTime.Value : TimeSpan.Zero;
 
         public void WriteFrame(byte[] jpeg, DateTime time)
         {
-            if (disposed)
+            if (closed)
             {
                 throw new ObjectDisposedException(nameof(MjpegAviWriter));
             }
@@ -107,8 +111,13 @@ namespace LiveView.Recording
                 _ = TryGetJpegSize(jpeg, out width, out height);
             }
 
-            lastFrameTime = time < firstFrameTime.Value ? firstFrameTime.Value : time;
-            var offset = (uint)(stream.Position - moviStart);
+            // After a failed write the incomplete image is overwritten.
+            if (stream.Position != framesEnd)
+            {
+                stream.Position = framesEnd;
+            }
+
+            var offset = (uint)(framesEnd - moviStart);
             WriteFourCC("00dc");
             writer.Write((uint)jpeg.Length);
             writer.Write(jpeg);
@@ -117,21 +126,31 @@ namespace LiveView.Recording
                 writer.Write((byte)0);
             }
 
+            framesEnd = stream.Position;
+            lastFrameTime = time < firstFrameTime.Value ? firstFrameTime.Value : time;
             index.Add(new KeyValuePair<uint, uint>(offset, (uint)jpeg.Length));
             maxFrameSize = Math.Max(maxFrameSize, (uint)jpeg.Length);
         }
 
-        /// <summary>Writes the index and the headers, then gives the file its name. Without frames the file is deleted.</summary>
+        /// <summary>
+        /// Writes the index and the headers, then gives the file its name. Without frames the file is deleted.
+        /// When it throws, the file is closed and stays unfinished; the next call opens it and tries it again.
+        /// </summary>
         public void Dispose()
         {
-            if (disposed)
+            if (finished)
             {
                 return;
             }
 
-            disposed = true;
+            closed = true;
             try
             {
+                if (index.Count > 0 && stream == null)
+                {
+                    OpenAgain();
+                }
+
                 if (index.Count > 0)
                 {
                     Finish();
@@ -139,17 +158,19 @@ namespace LiveView.Recording
             }
             finally
             {
-                writer.Dispose();
-                stream.Dispose();
+                CloseFile();
             }
 
             if (index.Count == 0)
             {
                 File.Delete(partialPath);
-                return;
+            }
+            else
+            {
+                File.Move(partialPath, path, true);
             }
 
-            File.Move(partialPath, path, true);
+            finished = true;
         }
 
         /// <summary>Width and height from the frame header (SOF) of a JPEG. False when it has none.</summary>
@@ -203,9 +224,47 @@ namespace LiveView.Recording
             return false;
         }
 
+        /// <summary>Opens the unfinished file. The images that did not get into it completely are left out.</summary>
+        private void OpenAgain()
+        {
+            stream = new FileStream(partialPath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+            writer = new BinaryWriter(stream, Encoding.ASCII, true);
+            while (index.Count > 0 && GetEnd(index[index.Count - 1]) > stream.Length)
+            {
+                index.RemoveAt(index.Count - 1);
+            }
+
+            if (index.Count > 0)
+            {
+                framesEnd = GetEnd(index[index.Count - 1]);
+            }
+        }
+
+        /// <summary>The position after an image: its header is 8 bytes, its length is rounded up to an even number.</summary>
+        private long GetEnd(KeyValuePair<uint, uint> entry)
+        {
+            return moviStart + entry.Key + 8 + entry.Value + (entry.Value & 1);
+        }
+
+        private void CloseFile()
+        {
+            var file = stream;
+            stream = null;
+            writer = null;
+            try
+            {
+                file?.Dispose();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // The end of an unfinished file could not be written, see OpenAgain. The file is closed all the same.
+            }
+        }
+
         private void Finish()
         {
-            var moviEnd = stream.Position;
+            stream.Position = framesEnd;
+            var moviEnd = framesEnd;
             WriteFourCC("idx1");
             writer.Write((uint)(index.Count * 16));
             foreach (var entry in index)
@@ -272,6 +331,8 @@ namespace LiveView.Recording
 
             stream.Position = fileEnd;
             writer.Flush();
+            // Something longer may follow from a failed write.
+            stream.SetLength(fileEnd);
         }
 
         /// <summary>The average time of a frame: the frames came at the camera's own pace, the video lasts as long as the motion did.</summary>

@@ -12,6 +12,8 @@ namespace LiveView.WebApi.Dto
 
         public int? CameraId { get; set; }
 
+        public int? VideoSourceId { get; set; }
+
         public int InitRow { get; set; }
 
         public int InitCol { get; set; }

@@ -20,5 +20,6 @@ SET
     CsrNumberOfPhotos = @CsrNumberOfPhotos,
     CsrValue = @CsrValue,
     ShowDateTime = @ShowDateTime,
-    CameraMode = @CameraMode
+    CameraMode = @CameraMode,
+    VideoSourceId = @VideoSourceId
 WHERE Id = @Id;

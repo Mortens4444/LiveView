@@ -2,6 +2,7 @@ using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
 using Database.Services;
+using LiveView.Core.Services;
 using LiveView.Recording;
 using LiveView.WebApi.Authorization;
 using LiveView.WebApi.Dto;
@@ -51,7 +52,7 @@ namespace LiveView.WebApi.Controllers
 
             var functions = cameraFunctionRepository.SelectAll().ToLookup(function => function.CameraId);
             return Ok(cameraRepository.SelectAll()
-                .Where(camera => MayView(user, camera))
+                .Where(camera => CameraPermissionChecker.MayView(user, camera))
                 .Select(camera => new LiveCameraDto
                 {
                     Id = camera.Id,
@@ -77,7 +78,7 @@ namespace LiveView.WebApi.Controllers
             }
 
             var camera = cameraRepository.Select(id);
-            if (camera == null || !MayView(user, camera))
+            if (camera == null || !CameraPermissionChecker.MayView(user, camera))
             {
                 return NotFound();
             }
@@ -118,7 +119,7 @@ namespace LiveView.WebApi.Controllers
             }
 
             var camera = cameraRepository.Select(id);
-            if (camera == null || !MayView(user, camera))
+            if (camera == null || !CameraPermissionChecker.MayView(user, camera))
             {
                 return NotFound();
             }
@@ -142,11 +143,6 @@ namespace LiveView.WebApi.Controllers
 
             logger.LogWarning("Command {Function} of camera {CameraId} failed: {Reason}", function, id, error);
             return Problem("The camera did not accept the command.", statusCode: StatusCodes.Status502BadGateway);
-        }
-
-        private static bool MayView(Mtf.Permissions.Models.User<User> user, Camera camera)
-        {
-            return user.HasCameraPermission(camera.PermissionCamera) == AccessResult.Allowed;
         }
 
         /// <summary>The same permissions as on the control center. Only PTZ functions: the others (reboot, factory reset...) are never sent from here.</summary>

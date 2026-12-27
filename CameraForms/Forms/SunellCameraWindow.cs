@@ -100,11 +100,11 @@ namespace CameraForms.Forms
             permissionManager = permission.Item1;
             permissionSetter = permission.Item2;
 
+            sunellVideoWindowCommandFactory = new SunellVideoWindowCommandFactory(this, sunellVideoWindow1);
+
             var display = cameraLaunchContext.GetDisplay();
             rectangle = display?.Bounds ?? cameraLaunchContext.Rectangle;
             SetupFullscreenPtz(cameraLaunchContext.UserId, camera, display);
-
-            sunellVideoWindowCommandFactory = new SunellVideoWindowCommandFactory(this, sunellVideoWindow1);
         }
 
         private void SetupFullscreenPtz(long userId, Camera camera, DisplayDto display)
@@ -132,8 +132,12 @@ namespace CameraForms.Forms
                 StreamId = camera.StreamId ?? 1
             };
 
-            kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName);
-            client = cameraRegister.RegisterCamera(userId, camera.Id, display, ClientDataArrivedEventHandler, CameraMode.SunellCamera);
+            // Without a display the camera is in a grid cell of a Sequence, see CameraLaunchContext.IsInRectangle.
+            if (display != null)
+            {
+                kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, camera.Id, sunellVideoWindowCommandFactory.ExecuteKbd300AMessage);
+                client = cameraRegister.RegisterCamera(userId, camera.Id, display, ClientDataArrivedEventHandler, CameraMode.SunellCamera);
+            }
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();
@@ -203,7 +207,7 @@ namespace CameraForms.Forms
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
             var text = personalOptionsRepository.GetCameraName(userId, sunellCameraInfo.CameraIp);
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
-            OsdSetter.SetInfo(this, sunellVideoWindow1, gridCamera, osdSettings, text);
+            OsdSetter.SetInfo(this, sunellVideoWindow1, gridCamera, osdSettings, text, UpdateOsd);
         }
 
         private void ConnectToCamera()
@@ -243,6 +247,15 @@ namespace CameraForms.Forms
                 label.BringToFront();
                 Invalidate();
             });
+        }
+
+        /// <summary>The label shows the text over the picture, see <see cref="SetOsd"/>.</summary>
+        private void UpdateOsd(string text)
+        {
+            if (label != null)
+            {
+                label.Text = text;
+            }
         }
 
         private int Connect()
@@ -285,6 +298,7 @@ namespace CameraForms.Forms
         {
             if (Interlocked.Exchange(ref onExit, 1) == 0)
             {
+                cts?.Cancel();
                 kBD300ASimulatorServer?.Stop();
                 sunellVideoWindow1.Disconnect();
                 client?.Send($"{NetworkCommand.UnregisterCamera}", true);

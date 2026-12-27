@@ -27,7 +27,7 @@ namespace LiveView.Forms
 
             if (databaseServer != null)
             {
-                Text = Lng.Elem("Add Video Server");
+                Text = "Modify database server";
                 btnAddOrModify.Text = "Modify";
             }
             Translator.Translate(this);
@@ -63,6 +63,7 @@ namespace LiveView.Forms
                 MacAddress = tbMacAddress.Text,
                 DatabaseName = tbDatabaseName.Text,
                 DatabaseServerPort = (int)nudDatabaseServerPort.Value,
+                DatabaseServerCredentialsId = databaseServer?.DatabaseServerCredentialsId ?? 0,
                 DatabaseServerCredentials = new Credentials
                 {
                     Username = DatabaseServerPasswordCryptor.UsernameEncrypt(tbUsername.Text),
@@ -83,6 +84,7 @@ namespace LiveView.Forms
             tbMacAddress.Text = server.MacAddress;
             tbDatabaseName.Text = server.DbName;
             tbUsername.Text = server.Username;
+            nudDatabaseServerPort.Value = Math.Max(nudDatabaseServerPort.Minimum, Math.Min(nudDatabaseServerPort.Maximum, server.DbPort));
         }
 
         public void AddToServerSelector(HostDiscoveryResult result)

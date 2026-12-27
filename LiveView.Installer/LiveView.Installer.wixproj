@@ -12,6 +12,7 @@
       ShortVersion=$(ShortVersion);
       ProgramVersion=$(InstallerVersion);
       LvFilesSource=$(SolutionDir)LiveView\bin\Release\net11.0-windows;
+      WebcamSource=$(SolutionDir)LiveView.Webcam\bin\Release;
     </DefineConstants>
   </PropertyGroup>
   <ItemGroup>
@@ -31,6 +32,11 @@
     <ProjectReference Include="..\LiveView\LiveView.csproj">
       <TargetFrameworks>net11.0-windows</TargetFrameworks>
       <SetPlatform>Platform=AnyCPU</SetPlatform>
+    </ProjectReference>
+    <!-- C++: needs the "Desktop development with C++" workload of Visual Studio. -->
+    <ProjectReference Include="..\LiveView.Webcam\LiveView.Webcam.vcxproj">
+      <SetConfiguration>Configuration=Release</SetConfiguration>
+      <SetPlatform>Platform=x64</SetPlatform>
     </ProjectReference>
   </ItemGroup>
 </Project>

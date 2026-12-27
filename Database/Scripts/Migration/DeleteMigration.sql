@@ -1,1 +1,1 @@
-﻿UPDATE Migrations SET Name = @Name WHERE Id = @Id;
+﻿DELETE FROM Migrations WHERE Id = @Id;

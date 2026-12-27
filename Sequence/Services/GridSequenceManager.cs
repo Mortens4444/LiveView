@@ -195,7 +195,7 @@ namespace Sequence.Services
                 var rectangle = GridCameraLayoutService.Get(display, gridInSequence.grid, camera.GridCamera, LocationType.Screen);
                 var cameraId = camera is VideoCaptureSourceCameraInfo videoCaptureSourceCameraInfo ? $"{videoCaptureSourceCameraInfo.ServerIp} {videoCaptureSourceCameraInfo.VideoSourceName}" : camera.GridCamera.CameraId?.ToString(CultureInfo.InvariantCulture) ?? "0";
                 // The first argument is the agent (0: this computer); without it CameraApp did not recognize the arguments.
-                return AppStarter.Start(Database.Constants.CameraAppExe, $"0 {permissionManager.CurrentUser.Tag.Id} {cameraId} {rectangle.Left} {rectangle.Top} {rectangle.Width} {rectangle.Height} {(int)camera.GridCamera.CameraMode}", logger);
+                return AppStarter.Start(Database.Constants.CameraAppExe, $"0 {permissionManager.CurrentUser?.Tag.Id ?? 0} {cameraId} {rectangle.Left} {rectangle.Top} {rectangle.Width} {rectangle.Height} {(int)camera.GridCamera.CameraMode}", logger);
             })).ToList();
 
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
@@ -205,20 +205,30 @@ namespace Sequence.Services
         private async Task WaitWithCancellationAsync((Grid grid, SequenceGrid gridInSequence) gridInfo, int checkInterval = 100)
         {
             long millisecondsDelay = gridInfo.gridInSequence.TimeToShow * 1000;
-            var start = Environment.TickCount64;
-            var elapsedMilliseconds = Environment.TickCount64 - start;
+            var elapsedMilliseconds = 0L;
+            var lastCheck = Environment.TickCount64;
 
             while ((elapsedMilliseconds < millisecondsDelay || IsPaused) && !(showPreviousGrid || showNextGrid))
             {
                 var secondsLeft = Math.Max(0, (millisecondsDelay - elapsedMilliseconds) / 1000);
                 var secondsLeftStr = IsPaused ? "Paused" : secondsLeft.ToString(CultureInfo.InvariantCulture);
-                await (client?.SendAsync($"{NetworkCommand.SecondsLeftFromGrid}|{gridInfo.grid.Id}|{secondsLeftStr}", true)).ConfigureAwait(false);
+                if (client != null)
+                {
+                    await client.SendAsync($"{NetworkCommand.SecondsLeftFromGrid}|{gridInfo.grid.Id}|{secondsLeftStr}", true).ConfigureAwait(false);
+                }
                 if (cancellationTokenSource.Token.IsCancellationRequested)
                 {
                     break;
                 }
                 await Task.Delay(checkInterval, CancellationToken.None).ConfigureAwait(false);
-                elapsedMilliseconds = Environment.TickCount64 - start;
+
+                // The time does not pass while the sequence is paused: the grid stays for the rest of its time afterwards.
+                var now = Environment.TickCount64;
+                if (!IsPaused)
+                {
+                    elapsedMilliseconds += now - lastCheck;
+                }
+                lastCheck = now;
             }
         }
 
@@ -258,10 +268,11 @@ namespace Sequence.Services
                 .Where(gc => gc.GridId == grid.grid.Id)
                 .Select(gridCamera =>
                 {
-                    var camera = allCameras.First(c => c.Id == gridCamera.CameraId);
-                    var videoSourceInfo = videoSourceRepository.SelectVideoSourceInfo(camera.VideoSourceId);
+                    var camera = allCameras.FirstOrDefault(c => c.Id == gridCamera.CameraId);
+                    var videoSourceInfo = videoSourceRepository.SelectVideoSourceInfo(camera == null ? gridCamera.VideoSourceId : camera.VideoSourceId);
                     return CameraInfoBuilder.GetCameraInfo(videoServers, gridCamera, camera, videoSourceInfo);
                 })
+                .Where(cameraInfo => cameraInfo != null) // An empty cell, e.g. its camera has been deleted.
                 .ToList();
         }
 

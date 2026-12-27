@@ -93,7 +93,7 @@ namespace LiveView.Presenters
                 var recorderReturnCode = (int)connectionResult[RecorderStatusInfo.ReturnCode];
                 var recorderStatusMessage =  Lng.Elem(VideoServerErrorHandler.GetMessage(recorderReturnCode));
                 view.TbRecorderStatus.Text = $"{recorderReturnCode}: {recorderStatusMessage}";
-                view.TbRecorderStatus.BackColor = view.TbRecorderStatus.Text == "0" ? Color.YellowGreen : Color.IndianRed;
+                view.TbRecorderStatus.BackColor = recorderReturnCode == VideoServerErrorHandler.Success ? Color.YellowGreen : Color.IndianRed;
 
                 if (recorderReturnCode == VideoServerErrorHandler.Success)
                 {

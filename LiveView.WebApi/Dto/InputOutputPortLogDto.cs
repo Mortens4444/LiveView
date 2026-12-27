@@ -16,7 +16,7 @@ namespace LiveView.WebApi.Dto
 
         public string Note { get; set; }
 
-        public int PortNum { get; set; }
+        public int PortNumber { get; set; }
 
         public int State { get; set; }
 
@@ -28,7 +28,7 @@ namespace LiveView.WebApi.Dto
             return $"<strong>{Id}</strong><br>" +
                 $"<small>DeviceId: {DeviceId}</small><br>" +
                 $"<small>UserId: {UserId}</small><br>" +
-                $"<small>PortNum: {PortNum}</small><br>" +
+                $"<small>PortNumber: {PortNumber}</small><br>" +
                 $"<small>Date: {Date}</small><br>" +
                 $"<small>State: {State}</small><br>" +
                 $"<small>Note: {WebUtility.HtmlEncode(Note)}</small>";

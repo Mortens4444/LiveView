@@ -1,5 +1,6 @@
 ﻿using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
+using System.Net.Sockets;
 
 namespace LiveView.Network.Commands
 {
@@ -7,16 +8,18 @@ namespace LiveView.Network.Commands
     {
         private readonly int gridId;
         private readonly string secondsLeftToShow;
+        private readonly Socket sequenceSocket;
 
-        public SecondsLeftFromGridCommand(string gridId, string secondsLeftToShow)
+        public SecondsLeftFromGridCommand(string gridId, string secondsLeftToShow, Socket sequenceSocket)
         {
+            this.sequenceSocket = sequenceSocket;
             this.gridId = Parser.ToInt32(gridId);
             this.secondsLeftToShow = secondsLeftToShow;
         }
 
         public void Execute()
         {
-            Globals.ControlCenter.ShowGridInfo(gridId, secondsLeftToShow);
+            Globals.ControlCenter?.ShowGridInfo(sequenceSocket, gridId, secondsLeftToShow);
         }
     }
 }

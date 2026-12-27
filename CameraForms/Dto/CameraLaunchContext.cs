@@ -42,9 +42,15 @@ namespace CameraForms.Dto
 
         public StartType StartType { get; set; }
 
+        /// <summary>
+        /// True for a camera in a grid cell of a Sequence. It is not a full screen camera: it has no display and it must not register itself on the
+        /// LiveView server (which would reopen it in full screen, or close it when a full screen camera is opened) nor take the pipe of the KBD300A.
+        /// </summary>
+        public bool IsInRectangle => Rectangle != Rectangle.Empty;
+
         public DisplayDto GetDisplay()
         {
-            if (Rectangle != Rectangle.Empty)
+            if (IsInRectangle)
             {
                 return null;
             }

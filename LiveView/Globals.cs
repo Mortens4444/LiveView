@@ -3,6 +3,7 @@ using LiveView.Core.Dto;
 using LiveView.Core.Services;
 using LiveView.Dto;
 using LiveView.Forms;
+using Mtf.Extensions;
 using Mtf.HardwareKey.Interfaces;
 using System;
 using System.Collections.Concurrent;
@@ -16,7 +17,7 @@ namespace LiveView
     {
         public readonly static ObservableDictionary<Socket, Dictionary<string, string>> VideoCaptureSources = new ObservableDictionary<Socket, Dictionary<string, string>>();
 
-        public readonly static Dictionary<string, int> CameraProcesses = new Dictionary<string, int>(); // Agent IP address:port, Camera process Id
+        public readonly static ConcurrentDictionary<string, int> CameraProcesses = new ConcurrentDictionary<string, int>(); // Agent IP address:port, Camera process Id
 
         public readonly static ConcurrentDictionary<string, SequenceProcessInfo> SequenceProcesses = new ConcurrentDictionary<string, SequenceProcessInfo>();
 
@@ -55,20 +56,48 @@ namespace LiveView
        
         public static NetworkServer Server { get; set; }
 
-        public static void RemoveAgent(string hostInfo)
+        /// <summary>A camera window has closed itself. When an agent started it, there is nothing to stop on the computer of that agent any more.</summary>
+        public static void RemoveCamera(Socket cameraSocket)
         {
-            var agentSocket = Agents[hostInfo];
-            Agents.Remove(hostInfo);
-            AgentPingTimes.TryRemove(hostInfo, out _);
-            VideoCaptureSources.Remove(agentSocket);
-
-            for (int i = DisplayManager.RemoteDisplays.Count - 1; i >= 0; i--)
+            if (!CameraProcessInfo.TryRemove(cameraSocket, out var camera))
             {
-                if (DisplayManager.RemoteDisplays[i].AgentSocket == agentSocket) //if (DisplayManager.RemoteDisplays[i].Host == hostInfo)
+                return;
+            }
+
+            var cameraIpAddress = camera.LocalEndPoint.GetIpAddressFromEndPoint();
+            foreach (var cameraProcess in CameraProcesses)
+            {
+                if (cameraProcess.Value == camera.ProcessId && cameraProcess.Key.GetIpAddressFromEndPoint() == cameraIpAddress)
                 {
-                    DisplayManager.RemoteDisplays.RemoveAt(i);
+                    CameraProcesses.TryRemove(cameraProcess);
                 }
             }
+        }
+
+        public static void RemoveAgent(string hostInfo)
+        {
+            if (hostInfo == null)
+            {
+                return;
+            }
+
+            if (Agents.TryGetValue(hostInfo, out var agentSocket))
+            {
+                // The video sources first: the lists of the forms are refreshed when the agents change.
+                VideoCaptureSources.Remove(agentSocket);
+                Agents.Remove(hostInfo);
+
+                for (int i = DisplayManager.RemoteDisplays.Count - 1; i >= 0; i--)
+                {
+                    if (DisplayManager.RemoteDisplays[i].AgentSocket == agentSocket) //if (DisplayManager.RemoteDisplays[i].Host == hostInfo)
+                    {
+                        DisplayManager.RemoteDisplays.RemoveAt(i);
+                    }
+                }
+            }
+
+            // At the end: if something failed above, the agent is removed again at the next check (see MainPresenter).
+            AgentPingTimes.TryRemove(hostInfo, out _);
         }
     }
 }
