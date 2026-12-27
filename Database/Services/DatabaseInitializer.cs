@@ -83,6 +83,14 @@ namespace Database.Services
             }
         }
 
+        /// <summary>For a program that gets the connection string from LiveView: the one in its own configuration file is not used.</summary>
+        public static void InitializeWithConnectionString(string connectionString)
+        {
+            BaseRepository.CommandTimeout = 600;
+            ConfigureScripts();
+            ConnectionString = connectionString;
+        }
+
         /// <summary>
         /// Tells Mtf.Database where the SQL scripts are: embedded in this assembly, in a subfolder per entity
         /// (Scripts\LogEntry\InsertLogEntry.sql is the script LogEntry.InsertLogEntry), as the generic repositories expect.

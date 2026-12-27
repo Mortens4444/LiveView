@@ -66,11 +66,13 @@ The stream URL and the custom commands of a camera (camera properties) can hold 
 
 `LiveView.WebApi` has a page for phones (Android and iPhone, in the browser): the cameras of the user, their live picture, PTZ and presets.
 
-1. LiveView must use the SQL Server database (not the in-memory mode), and the connection string must be in `LiveView.WebApi\App.config` too.
-2. Start it on the LiveView computer: `powershell -ExecutionPolicy Bypass -File "LiveView.WebApi\Start phone access.ps1"`. It prints the address to open on the phone (`https://...:7125/mobile/`) and the command that opens the port in the Windows firewall.
-3. The phone warns about the certificate once: it is the development certificate of .NET, accept it. Log in with a LiveView user.
-4. "Add to Home screen" in the menu of the browser makes an icon for it.
+1. LiveView must use the SQL Server database (not the in-memory mode).
+2. Turn on "Start web server when program starts" in the general options (General tab, off by default) and restart LiveView: it starts the web server too, and the web server stops with LiveView. The address to open on the phone (`https://...:7125/mobile/`) is in the Log Viewer, and so is the reason when the web server cannot run (e.g. the port is in use). The ASP.NET Core Runtime 11 (x86) must be installed.
+3. If the phone cannot reach it, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView phone access' -Direction Inbound -Protocol TCP -LocalPort 7125 -Profile Private -Action Allow`
+4. The phone warns about the certificate once: LiveView makes it itself, accept it. Log in with a LiveView user (again after every restart of LiveView).
+5. "Add to Home screen" in the menu of the browser makes an icon for it.
 
+- For development it can be started without LiveView: `powershell -ExecutionPolicy Bypass -File "LiveView.WebApi\Start phone access.ps1"`. It uses the connection string in `LiveView.WebApi\App.config` and the development certificate of .NET.
 - The permissions are the same as in LiveView: only the cameras of the user's groups are listed, and PTZ needs the pan, tilt, zoom and preset permissions.
 - Only cameras with an HTTP(S) MJPEG stream can be watched on a phone, through the recorder when it serves the camera. RTSP, video server and agent cameras cannot.
 - PTZ and presets use the custom commands of the camera (camera properties).

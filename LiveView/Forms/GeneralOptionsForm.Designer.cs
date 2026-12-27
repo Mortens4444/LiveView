@@ -40,6 +40,7 @@ namespace LiveView.Forms
             lblAutoLoadedTemplate = new System.Windows.Forms.Label();
             chkOpenControlCenterWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkOpenMotionPopupWhenProgramStarts = new System.Windows.Forms.CheckBox();
+            chkStartWebServerWhenProgramStarts = new System.Windows.Forms.CheckBox();
             lblMinutes2 = new System.Windows.Forms.Label();
             nudRestartTemplate = new System.Windows.Forms.NumericUpDown();
             lblRestartTemplateAfterEvery = new System.Windows.Forms.Label();
@@ -163,6 +164,7 @@ namespace LiveView.Forms
             pMain.Controls.Add(lblCameraOpenedAfterLogin);
             pMain.Controls.Add(chkOpenControlCenterWhenProgramStarts);
             pMain.Controls.Add(chkOpenMotionPopupWhenProgramStarts);
+            pMain.Controls.Add(chkStartWebServerWhenProgramStarts);
             pMain.Controls.Add(lblMinutes2);
             pMain.Controls.Add(nudRestartTemplate);
             pMain.Controls.Add(lblRestartTemplateAfterEvery);
@@ -179,7 +181,7 @@ namespace LiveView.Forms
             // 
             cbAutoLoadedTemplate.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             cbAutoLoadedTemplate.FormattingEnabled = true;
-            cbAutoLoadedTemplate.Location = new System.Drawing.Point(444, 134);
+            cbAutoLoadedTemplate.Location = new System.Drawing.Point(444, 159);
             cbAutoLoadedTemplate.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             cbAutoLoadedTemplate.Name = "cbAutoLoadedTemplate";
             cbAutoLoadedTemplate.Size = new System.Drawing.Size(193, 23);
@@ -188,7 +190,7 @@ namespace LiveView.Forms
             // lblAutoLoadedTemplate
             // 
             lblAutoLoadedTemplate.AutoSize = true;
-            lblAutoLoadedTemplate.Location = new System.Drawing.Point(6, 137);
+            lblAutoLoadedTemplate.Location = new System.Drawing.Point(6, 162);
             lblAutoLoadedTemplate.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblAutoLoadedTemplate.Name = "lblAutoLoadedTemplate";
             lblAutoLoadedTemplate.Size = new System.Drawing.Size(122, 15);
@@ -199,7 +201,7 @@ namespace LiveView.Forms
             // 
             cbCameraOpenedAfterLogin.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             cbCameraOpenedAfterLogin.FormattingEnabled = true;
-            cbCameraOpenedAfterLogin.Location = new System.Drawing.Point(444, 163);
+            cbCameraOpenedAfterLogin.Location = new System.Drawing.Point(444, 188);
             cbCameraOpenedAfterLogin.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             cbCameraOpenedAfterLogin.Name = "cbCameraOpenedAfterLogin";
             cbCameraOpenedAfterLogin.Size = new System.Drawing.Size(193, 23);
@@ -208,7 +210,7 @@ namespace LiveView.Forms
             // lblCameraOpenedAfterLogin
             // 
             lblCameraOpenedAfterLogin.AutoSize = true;
-            lblCameraOpenedAfterLogin.Location = new System.Drawing.Point(6, 166);
+            lblCameraOpenedAfterLogin.Location = new System.Drawing.Point(6, 191);
             lblCameraOpenedAfterLogin.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblCameraOpenedAfterLogin.Name = "lblCameraOpenedAfterLogin";
             lblCameraOpenedAfterLogin.Size = new System.Drawing.Size(150, 15);
@@ -237,10 +239,21 @@ namespace LiveView.Forms
             chkOpenMotionPopupWhenProgramStarts.Text = "Open Motion Popup when program starts";
             chkOpenMotionPopupWhenProgramStarts.UseVisualStyleBackColor = true;
             // 
+            // chkStartWebServerWhenProgramStarts
+            // 
+            chkStartWebServerWhenProgramStarts.AutoSize = true;
+            chkStartWebServerWhenProgramStarts.Location = new System.Drawing.Point(6, 67);
+            chkStartWebServerWhenProgramStarts.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            chkStartWebServerWhenProgramStarts.Name = "chkStartWebServerWhenProgramStarts";
+            chkStartWebServerWhenProgramStarts.Size = new System.Drawing.Size(224, 19);
+            chkStartWebServerWhenProgramStarts.TabIndex = 29;
+            chkStartWebServerWhenProgramStarts.Text = "Start web server when program starts";
+            chkStartWebServerWhenProgramStarts.UseVisualStyleBackColor = true;
+            // 
             // lblMinutes2
             // 
             lblMinutes2.AutoSize = true;
-            lblMinutes2.Location = new System.Drawing.Point(575, 75);
+            lblMinutes2.Location = new System.Drawing.Point(575, 100);
             lblMinutes2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblMinutes2.Name = "lblMinutes2";
             lblMinutes2.Size = new System.Drawing.Size(58, 15);
@@ -249,7 +262,7 @@ namespace LiveView.Forms
             // 
             // nudRestartTemplate
             // 
-            nudRestartTemplate.Location = new System.Drawing.Point(492, 72);
+            nudRestartTemplate.Location = new System.Drawing.Point(492, 97);
             nudRestartTemplate.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             nudRestartTemplate.Maximum = new decimal(new int[] { 35791, 0, 0, 0 });
             nudRestartTemplate.Name = "nudRestartTemplate";
@@ -259,7 +272,7 @@ namespace LiveView.Forms
             // lblRestartTemplateAfterEvery
             // 
             lblRestartTemplateAfterEvery.AutoSize = true;
-            lblRestartTemplateAfterEvery.Location = new System.Drawing.Point(6, 75);
+            lblRestartTemplateAfterEvery.Location = new System.Drawing.Point(6, 100);
             lblRestartTemplateAfterEvery.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblRestartTemplateAfterEvery.Name = "lblRestartTemplateAfterEvery";
             lblRestartTemplateAfterEvery.Size = new System.Drawing.Size(325, 15);
@@ -270,7 +283,7 @@ namespace LiveView.Forms
             // 
             cbUsers.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             cbUsers.FormattingEnabled = true;
-            cbUsers.Location = new System.Drawing.Point(444, 105);
+            cbUsers.Location = new System.Drawing.Point(444, 130);
             cbUsers.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             cbUsers.Name = "cbUsers";
             cbUsers.Size = new System.Drawing.Size(193, 23);
@@ -279,7 +292,7 @@ namespace LiveView.Forms
             // lblAutoLogin
             // 
             lblAutoLogin.AutoSize = true;
-            lblAutoLogin.Location = new System.Drawing.Point(6, 108);
+            lblAutoLogin.Location = new System.Drawing.Point(6, 133);
             lblAutoLogin.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblAutoLogin.Name = "lblAutoLogin";
             lblAutoLogin.Size = new System.Drawing.Size(63, 15);
@@ -1090,6 +1103,7 @@ namespace LiveView.Forms
         private System.Windows.Forms.Button btnStandard;
         private System.Windows.Forms.Button btnDefault;
         private System.Windows.Forms.CheckBox chkOpenMotionPopupWhenProgramStarts;
+        private System.Windows.Forms.CheckBox chkStartWebServerWhenProgramStarts;
         private System.Windows.Forms.Label lblMinutes2;
         private System.Windows.Forms.NumericUpDown nudRestartTemplate;
         private System.Windows.Forms.Label lblRestartTemplateAfterEvery;

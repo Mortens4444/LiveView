@@ -7205,6 +7205,8 @@
     <ProjectReference Include="..\Camera.VideoControl\Camera.VideoControl.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Camera.Sunell\Camera.Sunell.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Sequence\Sequence.csproj" />
+    <!-- Built before LiveView only: the web server is copied into the WebApi folder next to LiveView (CopyWebServer), LiveView can start it (see WebServer). -->
+    <ProjectReference Include="..\LiveView.WebApi\LiveView.WebApi.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -7245,6 +7247,20 @@
       <RecorderServiceFile Include="$(RecorderOutput)**\*" Exclude="$(RecorderOutput)linux-*\**;$(RecorderOutput)linux-musl-*\**;$(RecorderOutput)osx-*\**;$(RecorderOutput)win-*\**;$(RecorderOutput)runtimes\linux*\**;$(RecorderOutput)runtimes\osx*\**;$(RecorderOutput)runtimes\maccatalyst*\**;$(RecorderOutput)runtimes\tizen*\**" />
     </ItemGroup>
     <Copy SourceFiles="@(RecorderServiceFile)" DestinationFiles="@(RecorderServiceFile->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- The web server is a 32-bit program: the native libraries of the other platforms and their debug symbols (libSkiaSharp.pdb is 100 MB) are not copied. -->
+  <Target Name="CopyWebServer" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+    <PropertyGroup>
+      <WebServerProject>$(MSBuildThisFileDirectory)..\LiveView.WebApi\</WebServerProject>
+      <WebServerOutput>$(WebServerProject)bin\$(Configuration)\$(TargetFramework)\</WebServerOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <WebServerFile Include="$(WebServerOutput)**\*" Exclude="$(WebServerOutput)runtimes\linux*\**;$(WebServerOutput)runtimes\osx*\**;$(WebServerOutput)runtimes\win-x64\**;$(WebServerOutput)runtimes\win-arm64\**;$(WebServerOutput)runtimes\**\*.pdb" />
+      <WebServerPage Include="$(WebServerProject)wwwroot\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WebServerFile)" DestinationFiles="@(WebServerFile->'$(TargetDir)WebApi\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(WebServerPage)" DestinationFiles="@(WebServerPage->'$(TargetDir)WebApi\wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">

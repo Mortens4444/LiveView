@@ -68,5 +68,7 @@
         RecorderUrl,
         /// <summary>The password of the camera image streams of the agents (see LiveView.Core CameraStreamPassword); made at random when first needed.</summary>
         CameraStreamPassword,
+        /// <summary>LiveView starts the web server (LiveView.WebApi, the page for phones) too; off by default.</summary>
+        StartWebServerWhenProgramStarts,
     }
 }

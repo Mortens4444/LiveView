@@ -94,7 +94,7 @@ namespace LiveView.Core.Services
         }
 
         /// <summary>One job per process, closed (and so its processes killed) when the process ends, however it ends.</summary>
-        private static void AddToJob(Process process)
+        internal static void AddToJob(Process process)
         {
             lock (Sync)
             {

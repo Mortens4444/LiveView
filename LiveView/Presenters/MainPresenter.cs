@@ -218,6 +218,7 @@ namespace LiveView.Presenters
             //MousePointer.ShowOnCtrlKey();
             RegisterHotkey();
             StartServer();
+            StartWebServer();
             LoadFirstMap();
             LoadEvents();
             CheckLanguageFile();
@@ -302,6 +303,32 @@ namespace LiveView.Presenters
                 }
 
                 view.TsslServerData.Text = $"{Globals.Server.Socket.LocalEndPoint} ({Lng.Elem("Listening on")}: {String.Join(", ", NetUtils.GetLocalIPAddresses(AddressFamily.InterNetwork))})";
+            }
+        }
+
+        /// <summary>The web server (LiveView.WebApi, the page for phones), when it is turned on in the general options. It stops with LiveView.</summary>
+        private void StartWebServer()
+        {
+            if (!generalOptionsRepository.Get(Setting.StartWebServerWhenProgramStarts, false))
+            {
+                return;
+            }
+
+            if (Database.Services.DatabaseInitializer.IsInMemoryStorage)
+            {
+                Logger.LogWarning(ApplicationManagementPermissions.Start, "The web server is not started: it needs the database, but LiveView runs in in-memory mode.");
+                return;
+            }
+
+            try
+            {
+                WebServer.Start(Database.Services.DatabaseInitializer.ConnectionString, Logger);
+                var addresses = NetUtils.GetLocalIPAddresses(AddressFamily.InterNetwork).Select(address => $"https://{address}:{WebServer.Port}/mobile/");
+                Logger.LogInfo(ApplicationManagementPermissions.Start, "Web server started: {0}", String.Join(", ", addresses));
+            }
+            catch (Exception ex)
+            {
+                Logger.LogException(ex, "The web server could not be started.");
             }
         }
 

@@ -33,6 +33,8 @@ namespace LiveView.Interfaces
         
         CheckBox ChkOpenControlCenterWhenProgramStarts { get; }
 
+        CheckBox ChkStartWebServerWhenProgramStarts { get; }
+
         CheckBox ChkUseCustomNoSignalImage { get; }
 
         CheckBox ChkVerboseDebugLogging { get; }
