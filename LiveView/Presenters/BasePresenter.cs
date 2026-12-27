@@ -1,6 +1,7 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services;
 using LiveView.Core.Services;
 using LiveView.Dto;
 using LiveView.Extensions;
@@ -171,7 +172,7 @@ namespace LiveView.Presenters
         /// <summary>Sends the URL of a custom command to the camera (GET) in the background; shows the error when the camera does not accept it.</summary>
         protected async Task SendCameraFunctionAsync<TLoggerType>(CameraFunction cameraFunction, Camera camera, ILogger<TLoggerType> logger)
         {
-            var url = cameraFunction.FunctionCallback;
+            var url = CameraUrl.Resolve(cameraFunction.FunctionCallback, camera);
             var error = await Task.Run(() => UriCaller.SendCommand(url)).ConfigureAwait(true);
             var description = Lng.Elem(cameraFunction.FunctionId.GetDescription());
             if (error == null)

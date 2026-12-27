@@ -143,7 +143,7 @@ namespace CameraForms.Forms
         private void SetupFullscreenPtz(long userId, long cameraId, DisplayDto display)
         {
             kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName);
-            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, cameraId, this, display, CameraMode.MortoGraphy, cameraFunctionRepository, cameraRegister);
+            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, cameraId, camera, this, display, CameraMode.MortoGraphy, cameraFunctionRepository, cameraRegister);
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();
@@ -207,7 +207,7 @@ namespace CameraForms.Forms
             }
             else
             {
-                mortoGraphyWindow.Start(url);
+                mortoGraphyWindow.Start(CameraUrl.Resolve(url, camera));
             }
         }
 
@@ -237,7 +237,7 @@ namespace CameraForms.Forms
                 mortoGraphyWindow.ServerCertificateHash = null;
                 mortoGraphyWindow.Username = null;
                 mortoGraphyWindow.Password = null;
-                mortoGraphyWindow.Start(url);
+                mortoGraphyWindow.Start(CameraUrl.Resolve(url, camera));
             });
         }
 
@@ -246,7 +246,7 @@ namespace CameraForms.Forms
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
             mortoGraphyWindow.BufferSize = bufferSize;
             SetTimeouts();
-            var text = personalOptionsRepository.GetCameraName(userId, url);
+            var text = personalOptionsRepository.GetCameraName(userId, CameraUrl.GetDisplayText(url, camera));
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             OsdSetter.SetInfo(this, mortoGraphyWindow, gridCamera, osdSettings, text);
 

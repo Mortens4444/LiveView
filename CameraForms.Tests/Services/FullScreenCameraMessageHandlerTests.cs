@@ -41,7 +41,7 @@ namespace CameraForms.Tests.Services
 
             cameraRegister = new CameraRegister();
             form = new Form();
-            handler = new FullScreenCameraMessageHandler(userId, cameraId, form, display, cameraMode, cameraFunctionRepository, cameraRegister);
+            handler = new FullScreenCameraMessageHandler(userId, cameraId, null, form, display, cameraMode, cameraFunctionRepository, cameraRegister);
         }
 
         [OneTimeTearDown]

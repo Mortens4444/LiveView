@@ -53,6 +53,15 @@ The `LiveView.Agent.exe` uses an `App.config` file for its settings. Below is an
 
 ---
 
+## Placeholders in camera URLs
+
+The stream URL and the custom commands of a camera (camera properties) can hold `{username}`, `{password}` and `{ip_address}` instead of the real ones, e.g. `rtsp://{username}:{password}@{ip_address}/stream` or `http://{ip_address}/ptz.cgi?command=left&user={username}&pwd={password}`.
+
+- The URL is stored, shown and exported with the placeholders. LiveView puts in the username and the password (URL encoded) and the IP address of the camera only when it connects to the camera.
+- The recorder service does not know them: `recorder.json` has its own `UserName` and `Password`.
+
+---
+
 ## LiveView on a phone
 
 `LiveView.WebApi` has a page for phones (Android and iPhone, in the browser): the cameras of the user, their live picture, PTZ and presets.

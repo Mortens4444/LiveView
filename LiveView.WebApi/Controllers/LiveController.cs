@@ -1,6 +1,7 @@
 using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services;
 using LiveView.Recording;
 using LiveView.WebApi.Authorization;
 using LiveView.WebApi.Dto;
@@ -133,7 +134,7 @@ namespace LiveView.WebApi.Controllers
                 return NotFound();
             }
 
-            var error = await CameraCommandSender.SendAsync(cameraFunction.FunctionCallback).ConfigureAwait(false);
+            var error = await CameraCommandSender.SendAsync(CameraUrl.Resolve(cameraFunction.FunctionCallback, camera)).ConfigureAwait(false);
             if (error == null)
             {
                 return NoContent();

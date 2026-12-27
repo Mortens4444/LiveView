@@ -5,6 +5,7 @@ using CameraForms.Services;
 using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services;
 using LiveView.Core.Dependencies;
 using LiveView.Core.Dto;
 using LiveView.Core.Extensions;
@@ -99,7 +100,7 @@ namespace CameraForms.Forms
         private void SetupFullscreenPtz(long userId, Camera camera, DisplayDto display)
         {
             kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName);
-            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, camera.Id, this, display, CameraMode.Vlc, cameraFunctionRepository, cameraRegister);
+            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, camera.Id, camera, this, display, CameraMode.Vlc, cameraFunctionRepository, cameraRegister);
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();
@@ -122,7 +123,7 @@ namespace CameraForms.Forms
 
             if (permissionManager.HasCameraPermission(camera, vlcWindow))
             {
-                vlcWindow.Start(url, true, true, true, 3000, 3000, Demux.none);
+                vlcWindow.Start(CameraUrl.Resolve(url, camera), true, true, true, 3000, 3000, Demux.none);
             }
             else
             {
@@ -135,7 +136,7 @@ namespace CameraForms.Forms
                     () =>
                     {
                         Initialize();
-                        vlcWindow.Start(url, true, true, true, 3000, 3000, Demux.none);
+                        vlcWindow.Start(CameraUrl.Resolve(url, camera), true, true, true, 3000, 3000, Demux.none);
                     }
                 );
                 permissionMonitor.Start();
@@ -145,7 +146,7 @@ namespace CameraForms.Forms
         private void Initialize()
         {
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
-            var text = personalOptionsRepository.GetCameraName(userId, url);
+            var text = personalOptionsRepository.GetCameraName(userId, CameraUrl.GetDisplayText(url, camera));
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             OsdSetter.SetInfo(this, vlcWindow, gridCamera, osdSettings, text);
         }

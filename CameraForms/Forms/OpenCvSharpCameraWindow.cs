@@ -5,6 +5,7 @@ using CameraForms.Services;
 using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services;
 using LiveView.Core.Dependencies;
 using LiveView.Core.Dto;
 using LiveView.Core.Extensions;
@@ -91,15 +92,15 @@ namespace CameraForms.Forms
 
             var display = cameraLaunchContext.GetDisplay();
             rectangle = display?.Bounds ?? cameraLaunchContext.Rectangle;
-            SetupFullscreenPtz(cameraLaunchContext.UserId, cameraLaunchContext.CameraId, display);
             camera = cameraRepository.Select(cameraLaunchContext.CameraId);
             url = camera.StreamUrl;
+            SetupFullscreenPtz(cameraLaunchContext.UserId, cameraLaunchContext.CameraId, display);
         }
 
         private void SetupFullscreenPtz(long userId, long cameraId, DisplayDto display)
         {
             kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName);
-            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, cameraId, this, display, CameraMode.OpenCvSharp, cameraFunctionRepository, cameraRegister);
+            fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, cameraId, camera, this, display, CameraMode.OpenCvSharp, cameraFunctionRepository, cameraRegister);
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();
@@ -122,7 +123,7 @@ namespace CameraForms.Forms
 
             if (permissionManager.HasCameraPermission(camera, openCvSharpVideoWindow))
             {
-                openCvSharpVideoWindow.Start(url);
+                openCvSharpVideoWindow.Start(CameraUrl.Resolve(url, camera));
             }
             else
             {
@@ -135,7 +136,7 @@ namespace CameraForms.Forms
                     () =>
                     {
                         Initialize();
-                        openCvSharpVideoWindow.Start(url);
+                        openCvSharpVideoWindow.Start(CameraUrl.Resolve(url, camera));
                     }
                 );
                 permissionMonitor.Start();
@@ -145,7 +146,7 @@ namespace CameraForms.Forms
         private void Initialize()
         {
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
-            var text = personalOptionsRepository.GetCameraName(userId, url);
+            var text = personalOptionsRepository.GetCameraName(userId, CameraUrl.GetDisplayText(url, camera));
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             OsdSetter.SetInfo(this, openCvSharpVideoWindow, gridCamera, osdSettings, text);
         }

@@ -2,6 +2,7 @@
 using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services;
 using LiveView.Core.Dto;
 using LiveView.Core.Enums.Network;
 using Mtf.MessageBoxes;
@@ -46,11 +47,18 @@ namespace CameraForms.Services
 
         public CameraFunction PtzZoomOut { get; }
 
-        public FullScreenCameraMessageHandler(long userId, long cameraId, Form form, DisplayDto display, CameraMode cameraMode, ICameraFunctionRepository cameraFunctionRepository, ICameraRegister cameraRegister)
+        /// <param name="camera">Its username and password replace the placeholders of the commands (see <see cref="CameraUrl"/>).</param>
+        public FullScreenCameraMessageHandler(long userId, long cameraId, Camera camera, Form form, DisplayDto display, CameraMode cameraMode, ICameraFunctionRepository cameraFunctionRepository, ICameraRegister cameraRegister)
         {
             client = cameraRegister.RegisterCamera(userId, cameraId, display, ClientDataArrivedEventHandler, cameraMode);
 
             var cameraFunctions = (cameraFunctionRepository?.SelectWhere(new { CameraId = cameraId }) ?? new ReadOnlyCollection<CameraFunction>(new List<CameraFunction>())).ToList();
+            foreach (var cameraFunction in cameraFunctions)
+            {
+                // These are copies of the stored rows, they are never saved.
+                cameraFunction.FunctionCallback = CameraUrl.Resolve(cameraFunction.FunctionCallback, camera);
+            }
+
             PtzStop = cameraFunctions.FirstOrDefault(cameraFunction => cameraFunction.FunctionId == CameraFunctionType.PTZ_Stop);
             PtzUp = cameraFunctions.FirstOrDefault(cameraFunction => cameraFunction.FunctionId == CameraFunctionType.PTZ_Up);
             PtzDown = cameraFunctions.FirstOrDefault(cameraFunction => cameraFunction.FunctionId == CameraFunctionType.PTZ_Down);

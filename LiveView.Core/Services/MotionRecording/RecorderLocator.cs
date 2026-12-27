@@ -73,7 +73,7 @@ namespace LiveView.Core.Services.MotionRecording
         /// </summary>
         public RecorderStreamSource GetStreamSource(Camera camera)
         {
-            if (camera == null || !CameraStreamReader.IsMjpegStream(camera.StreamUrl))
+            if (camera == null || !CameraStreamReader.IsMjpegStream(CameraUrl.Resolve(camera.StreamUrl, camera)))
             {
                 return null;
             }

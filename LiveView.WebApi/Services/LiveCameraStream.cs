@@ -1,4 +1,5 @@
 using Database.Models;
+using Database.Services;
 using LiveView.Core.Services.MotionRecording;
 using LiveView.Recording;
 using System.Globalization;
@@ -27,14 +28,14 @@ namespace LiveView.WebApi.Services
         }
 
         /// <summary>Only HTTP(S) MJPEG streams can be shown on a phone: there is no transcoding (RTSP, the SDK of a camera or a video server).</summary>
-        public static bool CanView(Camera camera) => CameraStreamReader.IsMjpegStream(camera.StreamUrl);
+        public static bool CanView(Camera camera) => CameraStreamReader.IsMjpegStream(CameraUrl.Resolve(camera.StreamUrl, camera));
 
         /// <summary>Opens the stream of the camera. Throws HttpRequestException, IOException or InvalidDataException when it cannot be opened.</summary>
         public async Task<Connection> OpenAsync(Camera camera, CancellationToken cancellationToken)
         {
             // It may wait for the camera list of the recorder.
             var source = await Task.Run(() => getRecorderSource(camera), cancellationToken).ConfigureAwait(false);
-            var uri = new Uri(source?.Url ?? camera.StreamUrl);
+            var uri = new Uri(source?.Url ?? CameraUrl.Resolve(camera.StreamUrl, camera));
             var client = source == null ? CameraStreamReader.CreateHttpClient(uri) : RecorderHttpClient.Create(source.Recorder);
             HttpResponseMessage? response = null;
             try

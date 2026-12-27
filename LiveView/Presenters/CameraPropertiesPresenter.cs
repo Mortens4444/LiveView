@@ -217,7 +217,15 @@ namespace LiveView.Presenters
 
         private Task RunCameraFunctionAsync(CameraFunction cameraFunction)
         {
-            return SendCameraFunctionAsync(cameraFunction, view.Camera, logger);
+            // The IP address, the username and the password of the form: a command can be tried before the camera is saved.
+            var camera = new Camera
+            {
+                CameraName = view.Camera.CameraName,
+                IpAddress = view.TbCameraIpAddress.Text,
+                EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt(view.TbCameraUsername.Text),
+                EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt(view.TbCameraPassword.Password)
+            };
+            return SendCameraFunctionAsync(cameraFunction, camera, logger);
         }
 
         /// <summary>The commands of the list (also the ones added now), or of the database when the list has none.</summary>

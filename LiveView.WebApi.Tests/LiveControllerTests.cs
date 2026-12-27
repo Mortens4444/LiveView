@@ -1,6 +1,7 @@
 using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services.PasswordHashers;
 using LiveView.WebApi.Authorization;
 using LiveView.WebApi.Dto;
 using LiveView.WebApi.Services;
@@ -202,7 +203,11 @@ namespace LiveView.WebApi.Tests
         {
             var cameras = new[]
             {
-                new Camera { Id = PtzCameraId, CameraName = "Yard", PermissionCamera = 1, StreamUrl = $"http://user:secret@127.0.0.1:{fakeCamera.Port}/video" },
+                new Camera
+                {
+                    Id = PtzCameraId, CameraName = "Yard", PermissionCamera = 1, StreamUrl = $"http://{{username}}:{{password}}@{{ip_address}}:{fakeCamera.Port}/video",
+                    IpAddress = "127.0.0.1", EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt("user"), EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("secret")
+                },
                 new Camera { Id = ForbiddenCameraId, CameraName = "Office", PermissionCamera = 2, StreamUrl = $"http://127.0.0.1:{fakeCamera.Port}/video" },
                 new Camera { Id = RtspCameraId, CameraName = "Gate", PermissionCamera = 3, StreamUrl = "rtsp://127.0.0.1/live" }
             };
@@ -211,7 +216,7 @@ namespace LiveView.WebApi.Tests
                 {
                     CameraId = PtzCameraId,
                     FunctionId = function,
-                    FunctionCallback = $"http://user:secret@127.0.0.1:{fakeCamera.Port}/{function.ToString().Split('_').Last().ToLowerInvariant()}"
+                    FunctionCallback = $"http://{{username}}:{{password}}@{{ip_address}}:{fakeCamera.Port}/{function.ToString().Split('_').Last().ToLowerInvariant()}"
                 }).ToArray();
 
             var users = Substitute.For<IUserRepository>();

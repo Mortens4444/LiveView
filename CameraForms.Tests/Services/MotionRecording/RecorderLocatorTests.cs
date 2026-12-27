@@ -99,6 +99,7 @@ namespace CameraForms.Tests.Services.MotionRecording
                 Assert.That(source.Username, Is.EqualTo(CameraStreamServer.UserName));
                 Assert.That(source.Password, Is.EqualTo("secret"));
                 Assert.That(source.CertificateHash, Is.EqualTo(server.CertificateHash));
+                Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, IpAddress = "192.0.2.1", StreamUrl = "http://{username}:{password}@{ip_address}/video.cgi" }), Is.Not.Null, "with placeholders");
                 Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 8, StreamUrl = "http://192.0.2.1/video.cgi" }), Is.Null, "not in recorder.json");
                 Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = "rtsp://192.0.2.1/stream" }), Is.Null, "not an MJPEG stream");
             }

@@ -73,6 +73,14 @@ namespace LiveView.Forms
 
             Translator.Translate(this);
 
+            // The URLs are shown with these placeholders, the credentials are only put in when LiveView connects to the camera.
+            tbStreamUrl.PlaceholderText = $"rtsp://{CameraUrl.UsernamePlaceholder}:{CameraUrl.PasswordPlaceholder}@{CameraUrl.IpAddressPlaceholder}/stream";
+            tbCameraFunctionCallback.PlaceholderText = $"http://{CameraUrl.IpAddressPlaceholder}/ptz.cgi?command=left&user={CameraUrl.UsernamePlaceholder}&pwd={CameraUrl.PasswordPlaceholder}";
+            var ttHint = new ToolTip(components);
+            var placeholderHint = $"{CameraUrl.UsernamePlaceholder}, {CameraUrl.PasswordPlaceholder}, {CameraUrl.IpAddressPlaceholder}: {Lng.Elem("LiveView replaces them with the username, the password and the IP address of the camera when it uses the URL.")}";
+            ttHint.SetToolTip(tbStreamUrl, placeholderHint);
+            ttHint.SetToolTip(tbCameraFunctionCallback, placeholderHint);
+
             lblRecorderStatus = new Label
             {
                 Name = "lblRecorderStatus",
