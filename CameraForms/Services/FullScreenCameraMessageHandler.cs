@@ -5,6 +5,10 @@ using Database.Models;
 using Database.Services;
 using LiveView.Core.Dto;
 using LiveView.Core.Enums.Network;
+using LiveView.Core.Services;
+using LiveView.Core.Services.Pipe;
+using Mtf.Extensions;
+using Mtf.LanguageService;
 using Mtf.MessageBoxes;
 using Mtf.Network;
 using Mtf.Network.EventArg;
@@ -21,6 +25,9 @@ namespace CameraForms.Services
     {
         private readonly Client client;
         private readonly IFullScreenCameraCommandFactory fullScreenCameraCommandFactory;
+        private readonly Kbd300APtz kbd300APtz;
+        private readonly List<CameraFunction> cameraFunctions = new List<CameraFunction>();
+        private volatile int runningPattern;
         private volatile int disposed;
 
         public CameraFunction PtzStop { get; }
@@ -52,7 +59,7 @@ namespace CameraForms.Services
         {
             client = cameraRegister.RegisterCamera(userId, cameraId, display, ClientDataArrivedEventHandler, cameraMode);
 
-            var cameraFunctions = (cameraFunctionRepository?.SelectWhere(new { CameraId = cameraId }) ?? new ReadOnlyCollection<CameraFunction>(new List<CameraFunction>())).ToList();
+            cameraFunctions = (cameraFunctionRepository?.SelectWhere(new { CameraId = cameraId }) ?? new ReadOnlyCollection<CameraFunction>(new List<CameraFunction>())).ToList();
             foreach (var cameraFunction in cameraFunctions)
             {
                 // These are copies of the stored rows, they are never saved.
@@ -73,6 +80,7 @@ namespace CameraForms.Services
             PtzZoomOut = cameraFunctions.FirstOrDefault(cameraFunction => cameraFunction.FunctionId == CameraFunctionType.PTZ_Zoom_Out);
 
             fullScreenCameraCommandFactory = new FullScreenCameraCommandFactory(form, this);
+            kbd300APtz = new Kbd300APtz(ExecuteCommands, GoToPreset, TogglePattern);
         }
 
         public FullScreenCameraMessageHandler(long userId, string serverIp, string videoCaptureSource, Form form, DisplayDto display, CameraMode cameraMode, ICameraFunctionRepository cameraFunctionRepository, ICameraRegister cameraRegister)
@@ -103,6 +111,77 @@ namespace CameraForms.Services
             if (disposing)
             {
                 client?.Dispose();
+            }
+        }
+
+        /// <summary>Executes a message of the KBD300A simulator; returns false when it is not a PTZ command.</summary>
+        public bool ExecuteKbd300AMessage(string message)
+        {
+            try
+            {
+                return kbd300APtz?.Execute(message) ?? false;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Execution of a KBD300A message failed in full screen camera: {ex}.");
+                DebugErrorBox.Show(ex);
+                return true;
+            }
+        }
+
+        private void GoToPreset(int presetNumber)
+        {
+            if (!Enum.TryParse($"PTZ_Load_Preset_{presetNumber}", out CameraFunctionType functionType))
+            {
+                ErrorBox.Show(Lng.Elem("General error"), $"{Lng.Elem("There is no custom command for this preset number")}: {presetNumber}.");
+                return;
+            }
+
+            runningPattern = 0;
+            _ = SendCameraFunction(functionType);
+        }
+
+        /// <summary>Pattern 1 is the vertical, pattern 2 is the horizontal patrol; the number of the running one stops it.</summary>
+        private void TogglePattern(int patternNumber)
+        {
+            if (patternNumber != 1 && patternNumber != 2)
+            {
+                ErrorBox.Show(Lng.Elem("General error"), $"{Lng.Elem("There is no pattern with this number")}: {patternNumber}. 1: {Lng.Elem(CameraFunctionType.PTZ_Start_Vertical_Patrol.GetDescription())}, 2: {Lng.Elem(CameraFunctionType.PTZ_Start_Horizontal_Patrol.GetDescription())}.");
+                return;
+            }
+
+            var stop = runningPattern == patternNumber;
+            var functionType = patternNumber == 1
+                ? (stop ? CameraFunctionType.PTZ_Stop_Vertical_Patrol : CameraFunctionType.PTZ_Start_Vertical_Patrol)
+                : (stop ? CameraFunctionType.PTZ_Stop_Horizontal_Patrol : CameraFunctionType.PTZ_Start_Horizontal_Patrol);
+            if (SendCameraFunction(functionType))
+            {
+                runningPattern = stop ? 0 : patternNumber;
+            }
+        }
+
+        /// <summary>Returns false (and shows it) when the camera has no such custom command.</summary>
+        private bool SendCameraFunction(CameraFunctionType functionType)
+        {
+            var cameraFunction = cameraFunctions.FirstOrDefault(item => item.FunctionId == functionType);
+            if (cameraFunction == null)
+            {
+                ErrorBox.Show(Lng.Elem("General error"), $"{Lng.Elem("The camera has no custom command")} '{Lng.Elem(functionType.GetDescription())}'.");
+                return false;
+            }
+
+            CameraCommandQueue.Default.Send(cameraFunction.FunctionCallback);
+            return true;
+        }
+
+        private void ExecuteCommands(string messages)
+        {
+            // Any other move ends the patrol: the next press of the Pattern button starts it again.
+            runningPattern = 0;
+            foreach (var command in fullScreenCameraCommandFactory.CreateCommands(messages))
+            {
+                command.Execute();
+                Console.WriteLine($"{command.GetType().Name} executed in full screen camera.");
             }
         }
 
@@ -141,13 +220,7 @@ namespace CameraForms.Services
         {
             try
             {
-                var messages = $"{client.Encoding.GetString(e.Data)}";
-                var commands = fullScreenCameraCommandFactory.CreateCommands(messages);
-                foreach (var command in commands)
-                {
-                    command.Execute();
-                    Console.WriteLine($"{command.GetType().Name} executed in full screen camera.");
-                }
+                ExecuteCommands($"{client.Encoding.GetString(e.Data)}");
             }
             catch (Exception ex)
             {

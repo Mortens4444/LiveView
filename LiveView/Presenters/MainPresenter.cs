@@ -573,6 +573,7 @@ namespace LiveView.Presenters
                 Core.Services.WinAPI.UnregisterHotKey(handle, 1);
                 Globals.Server.Stop();
                 watchdog?.StopPetting();
+                kBD300A?.Dispose();
                 Logger.LogInfo(ApplicationManagementPermissions.Exit, "Application stopped.");
                 Environment.Exit(0);
                 return true;
@@ -849,7 +850,18 @@ namespace LiveView.Presenters
             var kbd300ACOMPort = generalOptionsRepository.Get(Setting.KBD300ACOMPort, String.Empty);
             if (!String.IsNullOrEmpty(kbd300ACOMPort))
             {
-                kBD300A = new KBD300A(kbd300ACOMPort);
+                try
+                {
+                    kBD300A = new KBD300A(kbd300ACOMPort, Logger);
+                    kBD300A.Connect();
+                }
+                catch (Exception ex)
+                {
+                    kBD300A?.Dispose();
+                    kBD300A = null;
+                    Logger.LogException(ex, "The KBD300A keyboard could not be connected.");
+                    ShowError($"{Lng.Elem(ex.Message)} ({kbd300ACOMPort})");
+                }
             }
         }
 

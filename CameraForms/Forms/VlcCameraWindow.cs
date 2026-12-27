@@ -99,8 +99,8 @@ namespace CameraForms.Forms
 
         private void SetupFullscreenPtz(long userId, Camera camera, DisplayDto display)
         {
-            kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName);
             fullScreenCameraMessageHandler = new FullScreenCameraMessageHandler(userId, camera.Id, camera, this, display, CameraMode.Vlc, cameraFunctionRepository, cameraRegister);
+            kBD300ASimulatorServer.StartPipeServerAsync(Database.Constants.PipeServerName, camera.Id, fullScreenCameraMessageHandler.ExecuteKbd300AMessage);
 
             Console.CancelKeyPress += (sender, e) => OnExit();
             Application.ApplicationExit += (sender, e) => OnExit();

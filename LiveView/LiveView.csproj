@@ -7180,7 +7180,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Mtf.Controls" Version="1.1.55" />
+    <PackageReference Include="Mtf.Controls" Version="1.1.58" />
     <PackageReference Include="Mtf.Database" Version="6.1.2" />
     <PackageReference Include="Mtf.Extensions" Version="1.0.34" />
     <!-- Brings the SuperPro client library (sx32w.dll) of both architectures (runtimes\win-x86, runtimes\win-x64). -->
@@ -7189,7 +7189,7 @@
     <PackageReference Include="Mtf.MessageBoxes" Version="6.0.14" />
     <PackageReference Include="Mtf.Network" Version="3.0.0" />
     <PackageReference Include="Mtf.Permissions" Version="6.0.13" />
-    <PackageReference Include="Mtf.Serial" Version="1.0.22" />
+    <PackageReference Include="Mtf.Serial" Version="1.0.23" />
     <PackageReference Include="Mtf.Windows.Forms.LanguageService" Version="3.1.24" />
     <PackageReference Include="Mtf.Wmi" Version="1.0.25" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
