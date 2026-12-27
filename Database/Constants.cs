@@ -29,7 +29,10 @@
         /// <summary>A wider picture is made smaller; 0: every picture keeps its size.</summary>
         public const string ScreenCamerasMaxWidth = "ScreenCameras.MaxWidth";
 
-        /// <summary>The screens that are webcams of Windows too, e.g. "1;all"; empty: none.</summary>
+        /// <summary>The programs whose windows are IP cameras too, e.g. "notepad;chrome"; "*": every program; empty: none.</summary>
+        public const string ScreenCamerasPrograms = "ScreenCameras.Programs";
+
+        /// <summary>The screens and programs that are webcams of Windows too, e.g. "1;all;program/notepad"; empty: none.</summary>
         public const string ScreenCamerasWebcams = "ScreenCameras.Webcams";
         public const string ShowDebugInfo = "ShowDebugInfo";
 

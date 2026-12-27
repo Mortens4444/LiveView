@@ -3,9 +3,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Mtf.Network.Interfaces;
 using NUnit.Framework;
 using System;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -28,27 +29,65 @@ namespace LiveView.Tests.Services
         [Test]
         public async Task EveryScreenIsACameraAndAllOfThemTogetherToo()
         {
-            using (var cameras = new ScreenCameras(new[] { 1, 5 }, "secret", IPAddress.Loopback, 0, 4, 0, NullLogger.Instance))
+            using (var cameras = new ScreenCameras(new[] { 1, 5 }, "secret", IPAddress.Loopback, 0, 4, 0, new SharedPrograms("no such program"), NullLogger.Instance))
             {
                 cameras.Listen();
 
                 Assert.That(cameras.Names, Is.EqualTo(new[] { "screen/1", "screen/5", "screens" }));
                 Assert.That(await GetAsync(cameras, "screen/1", null).ConfigureAwait(false), Is.EqualTo(HttpStatusCode.Unauthorized));
                 Assert.That(await GetAsync(cameras, "screen/2", "secret").ConfigureAwait(false), Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That(await GetAsync(cameras, "program/no%20such%20program.exe", "secret").ConfigureAwait(false), Is.EqualTo(HttpStatusCode.OK), "it may be started later");
+                Assert.That(await GetAsync(cameras, "program/other", "secret").ConfigureAwait(false), Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That(await GetAsync(cameras, "program/no%20such%20program", null).ConfigureAwait(false), Is.EqualTo(HttpStatusCode.Unauthorized));
             }
         }
 
-        [TestCase("1", new[] { 1 })]
-        [TestCase(" 5; ALL,1;5;", new[] { 5, 0, 1 })]
-        public void TheWebcamsAreTheNumbersOfTheScreensAndAll(string setting, int[] expected)
+        [TestCase("notepad;Chrome.exe", "program/notepad", true)]
+        [TestCase("notepad;Chrome.exe", "Program/CHROME", true)]
+        [TestCase("notepad;Chrome.exe", "program/notepad.exe", true)]
+        [TestCase("notepad;Chrome.exe", "program/calc", false)]
+        [TestCase("notepad", "notepad", false)]
+        [TestCase("notepad", "program/", false)]
+        [TestCase("*", "program/", false)]
+        [TestCase("*", "program/calc", true)]
+        [TestCase("*", "program/2147483647", false)]
+        [TestCase("", "program/notepad", false)]
+        [TestCase(null, "program/notepad", false)]
+        public void OnlyTheProgramsOfTheSettingAreCameras(string setting, string name, bool expected)
         {
-            Assert.That(ScreenWebcams.TryParse(setting, out var screens), Is.True);
-            Assert.That(screens.Select(screen => screen ?? 0), Is.EqualTo(expected));
+            Assert.That(new SharedPrograms(setting).GetSource(name, 0) != null, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void AProcessIdIsAcceptedWhenItsProgramIsInTheSetting()
+        {
+            using (var process = Process.GetCurrentProcess())
+            {
+                var name = $"program/{process.Id}";
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(new SharedPrograms(process.ProcessName).GetSource(name, 0), Is.Not.Null);
+                    Assert.That(new SharedPrograms("*").GetSource(name, 0), Is.Not.Null);
+                    Assert.That(new SharedPrograms("notepad").GetSource(name, 0), Is.Null);
+                    Assert.That(new SharedPrograms(process.Id.ToString(CultureInfo.InvariantCulture)).GetSource(name, 0), Is.Null, "the setting holds names");
+                }
+            }
+        }
+
+        [TestCase("1", new[] { "1" })]
+        [TestCase(" 5; ALL,1;05;", new[] { "5", "all", "1" })]
+        [TestCase("Program/notepad.exe;1;program/NOTEPAD", new[] { "program/notepad", "1" })]
+        public void TheWebcamsAreTheNumbersOfTheScreensAllAndPrograms(string setting, string[] expected)
+        {
+            Assert.That(ScreenWebcams.TryParse(setting, out var names), Is.True);
+            Assert.That(names, Is.EqualTo(expected));
         }
 
         [TestCase(";")]
         [TestCase("1;second")]
         [TestCase("-1")]
+        [TestCase("program/")]
+        [TestCase("program/1234")]
         public void AWrongListOfWebcamsIsNotUsed(string setting)
         {
             Assert.That(ScreenWebcams.TryParse(setting, out _), Is.False);

@@ -236,6 +236,25 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        public void AVideoIsContinuedInANewFileWhenTheSizeOfThePictureChanges()
+        {
+            recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesBeforeMotion = 0, ImagesAfterMotion = 1, SaveVideo = true, SaveImages = false });
+
+            foreach (var width in new byte[] { 100, 100, 200, 200, 200 })
+            {
+                motionMeter.Values.Enqueue(40);
+                // Only the start of a JPEG: its header with the size.
+                recorder.ProcessFrame(new byte[] { 0xFF, 0xD8, 0xFF, 0xC0, 0, 11, 8, 0, 50, 0, width, 1, 1, 0x11, 0, 0xFF, 0xD9 });
+                now = now.AddSeconds(0.5);
+            }
+            recorder.StreamLost();
+
+            var videos = SavedFiles("*.avi");
+            Assert.That(videos.Select(ReadVideoFrameCount), Is.EqualTo(new[] { 2, 3 }));
+            Assert.That(videos.Select(video => ReadAviHeader(video, 32)), Is.EqualTo(new[] { 100, 200 }), "the width");
+        }
+
+        [Test]
         public void AVideoInProgressIsFinishedWhenTheStreamIsLost()
         {
             recorder = CreateRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesBeforeMotion = 0, ImagesAfterMotion = 10, SaveVideo = true });

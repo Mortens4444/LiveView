@@ -93,6 +93,12 @@ namespace LiveView.Recording
         /// <summary>From the first frame to the last one.</summary>
         public TimeSpan Duration => firstFrameTime.HasValue ? lastFrameTime - firstFrameTime.Value : TimeSpan.Zero;
 
+        /// <summary>False for an image of another size than the first one: an AVI has one picture size, the image needs a new file.</summary>
+        public bool Accepts(byte[] jpeg)
+        {
+            return !firstFrameTime.HasValue || width == 0 || !TryGetJpegSize(jpeg, out var imageWidth, out var imageHeight) || (imageWidth == width && imageHeight == height);
+        }
+
         public void WriteFrame(byte[] jpeg, DateTime time)
         {
             if (closed)

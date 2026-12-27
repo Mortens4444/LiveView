@@ -363,12 +363,13 @@ namespace LiveView.Recording
         }
 
         /// <summary>
-        /// Opens the video at its first image, and continues it in a new file when it became too long.
+        /// Opens the video at its first image, and continues it in a new file when it became too long, or the size of the picture changed
+        /// (e.g. the window of a program that is recorded, or the settings of the camera).
         /// False when the image cannot be written: the video is closed, and a new one can be started from <see cref="videoRetryTime"/>.
         /// </summary>
         private bool WriteVideoFrame(KeyValuePair<DateTime, byte[]> frame)
         {
-            if (video != null && (video.Duration >= TimeSpan.FromMinutes(options.MaxVideoMinutes) || video.Length >= MaxVideoBytes))
+            if (video != null && (video.Duration >= TimeSpan.FromMinutes(options.MaxVideoMinutes) || video.Length >= MaxVideoBytes || !video.Accepts(frame.Value)))
             {
                 CloseVideo();
             }

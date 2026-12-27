@@ -11,7 +11,8 @@ namespace LiveView.Core.Services.Net
 {
     /// <summary>
     /// The screens of this computer as IP cameras (MJPEG streams), so they can be added to LiveView and to the recorder like any other camera:
-    /// http://address:port/screen/1 is one screen, http://address:port/screens is every screen in one picture. Off until its password is set.
+    /// http://address:port/screen/1 is one screen, http://address:port/screens is every screen in one picture, http://address:port/program/notepad is the window
+    /// of a program that may be watched (<see cref="SharedPrograms"/>). Off until its password is set.
     /// It has to run on the desktop of a user: a Windows service has no screens.
     /// </summary>
     public sealed class ScreenCameras : IDisposable
@@ -24,7 +25,7 @@ namespace LiveView.Core.Services.Net
 
         private readonly MjpegServer server;
 
-        internal ScreenCameras(IEnumerable<int> screenNumbers, string password, IPAddress ipAddress, ushort port, int fps, int maxWidth, ILogger logger)
+        internal ScreenCameras(IEnumerable<int> screenNumbers, string password, IPAddress ipAddress, ushort port, int fps, int maxWidth, SharedPrograms programs, ILogger logger)
         {
             server = new MjpegServer(UserName, password, ipAddress, port) { FPS = fps };
             server.ErrorOccurred += (sender, e) => logger.LogError($"Screen cameras: {e.Exception.GetBaseException().Message}");
@@ -33,6 +34,7 @@ namespace LiveView.Core.Services.Net
                 server.AddSource($"screen/{number}", new ScreenCameraImageSource(number) { MaxWidth = maxWidth });
             }
             server.AddSource(AllScreens, new ScreenCameraImageSource { MaxWidth = maxWidth });
+            server.SourceResolver = name => programs.GetSource(name, maxWidth);
         }
 
         internal IEnumerable<string> Names => server.SourceNames;
@@ -58,15 +60,16 @@ namespace LiveView.Core.Services.Net
             {
                 var address = AppConfig.GetString(Database.Constants.ScreenCamerasIpAddress).Trim();
                 var ipAddress = address.Length == 0 ? IPAddress.Loopback : IPAddress.Parse(address);
+                var programs = new SharedPrograms(AppConfig.GetString(Database.Constants.ScreenCamerasPrograms));
                 result = new ScreenCameras(Screens.GetAll().Select(screen => screen.Number), password, ipAddress,
                     AppConfig.GetUInt16(Database.Constants.ScreenCamerasPort, DefaultPort),
                     AppConfig.GeByte(Database.Constants.ScreenCamerasFps, DefaultFps),
-                    AppConfig.GetInt32(Database.Constants.ScreenCamerasMaxWidth), logger);
+                    AppConfig.GetInt32(Database.Constants.ScreenCamerasMaxWidth), programs, logger);
                 result.Listen();
 
                 var host = ipAddress.Equals(IPAddress.Any) ? Dns.GetHostName() : ipAddress.ToString();
                 logger.LogInformation($"The screens of this computer are cameras (user name: {UserName}, password: {Database.Constants.ScreenCamerasPassword}): " +
-                    String.Join(", ", result.Names.Select(name => $"http://{host}:{result.Port}/{name}")));
+                    String.Join(", ", result.Names.Concat(programs.CameraNames).Select(name => $"http://{host}:{result.Port}/{name}")));
                 return result;
             }
             catch (Exception ex)

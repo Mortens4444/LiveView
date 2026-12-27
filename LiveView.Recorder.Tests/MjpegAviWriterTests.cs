@@ -98,6 +98,23 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        public void AnImageOfAnotherSizeNeedsANewFile()
+        {
+            using (var writer = new MjpegAviWriter(Path.Combine(folder, "size.avi")))
+            {
+                Assert.That(writer.Accepts(CreateJpeg(10, 32)), Is.True, "the first image decides the size");
+                writer.WriteFrame(CreateJpeg(10), Start);
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(writer.Accepts(CreateJpeg(20)), Is.True);
+                    Assert.That(writer.Accepts(CreateJpeg(10, 32)), Is.False);
+                    Assert.That(writer.Accepts(new byte[] { 1, 2, 3, 4, 5 }), Is.True, "its size is not known");
+                }
+            }
+        }
+
+        [Test]
         public void AFileWithoutFramesIsNotKept()
         {
             var path = Path.Combine(folder, "empty.avi");
@@ -116,9 +133,9 @@ namespace LiveView.Recorder.Tests
             Assert.That(MjpegAviWriter.TryGetJpegSize(new byte[] { 1, 2, 3, 4, 5 }, out _, out _), Is.False);
         }
 
-        private static byte[] CreateJpeg(byte gray)
+        private static byte[] CreateJpeg(byte gray, int width = 64)
         {
-            using (var bitmap = new SKBitmap(64, 48))
+            using (var bitmap = new SKBitmap(width, 48))
             using (var canvas = new SKCanvas(bitmap))
             {
                 canvas.Clear(new SKColor(gray, gray, gray));

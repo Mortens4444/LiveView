@@ -1,17 +1,19 @@
 using Database.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
+using Mtf.Network.Interfaces;
 using Mtf.Network.Services;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace LiveView.Core.Services.Net
 {
     /// <summary>
-    /// The screens of this computer as webcams of Windows 11 ("LiveView screen 1"), which Teams, the browsers and the other applications of this user can
+    /// The screens and programs of this computer as webcams of Windows 11 ("LiveView screen 1", "LiveView notepad"), which Teams, the browsers and the other applications of this user can
     /// choose. They exist while the agent runs. The webcam itself is LiveView.Webcam.dll, which the installer registers. Off by default.
     /// </summary>
     public sealed class ScreenWebcams : IDisposable
@@ -48,9 +50,9 @@ namespace LiveView.Core.Services.Net
             {
                 return null;
             }
-            if (!TryParse(setting, out var screens))
+            if (!TryParse(setting, out var names))
             {
-                logger.LogError($"{Database.Constants.ScreenCamerasWebcams} is wrong: '{setting}'. The numbers of the screens and \"{All}\" are needed, separated by semicolons.");
+                logger.LogError($"{Database.Constants.ScreenCamerasWebcams} is wrong: '{setting}'. The numbers of the screens, \"{All}\" and programs (e.g. {SharedPrograms.Prefix}notepad) are needed, separated by semicolons.");
                 return null;
             }
             if (Environment.OSVersion.Version.Build < WindowsElevenBuild)
@@ -69,35 +71,64 @@ namespace LiveView.Core.Services.Net
             // In the background: Windows may need seconds to add a webcam.
             _ = Task.Run(() =>
             {
-                foreach (var screen in screens)
+                foreach (var name in names)
                 {
-                    result.Add(screen, logger);
+                    result.Add(name, logger);
                 }
             });
             return result;
         }
 
-        /// <param name="screens">The numbers of the screens; null is every screen in one picture.</param>
-        internal static bool TryParse(string setting, out List<int?> screens)
+        /// <param name="names">The number of a screen, "all", or program/ and the name of a program. A process id is not accepted: it is another one at every start.</param>
+        internal static bool TryParse(string setting, out List<string> names)
         {
-            screens = new List<int?>();
+            names = new List<string>();
             foreach (var item in setting.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                int? screen = null;
-                if (!item.Equals(All, StringComparison.OrdinalIgnoreCase))
+                string name;
+                if (item.Equals(All, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (!Int32.TryParse(item, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
-                    {
-                        return false;
-                    }
-                    screen = number;
+                    name = All;
                 }
-                if (!screens.Contains(screen))
+                else if (Int32.TryParse(item, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
                 {
-                    screens.Add(screen);
+                    name = number.ToString(CultureInfo.InvariantCulture);
+                }
+                else if (TryGetProgram(item, out var program) && !SharedPrograms.TryGetProcessId(program, out _))
+                {
+                    name = SharedPrograms.Prefix + program;
+                }
+                else
+                {
+                    return false;
+                }
+
+                if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
+                {
+                    names.Add(name);
                 }
             }
-            return screens.Count > 0;
+            return names.Count > 0;
+        }
+
+        private static bool TryGetProgram(string name, out string program)
+        {
+            program = name.StartsWith(SharedPrograms.Prefix, StringComparison.OrdinalIgnoreCase) ? ProgramWindows.RemoveExtension(name.Substring(SharedPrograms.Prefix.Length).Trim()) : String.Empty;
+            return program.Length > 0;
+        }
+
+        /// <param name="title">The name of the webcam in Windows.</param>
+        private static IImageSource CreateSource(string name, out string title)
+        {
+            if (TryGetProgram(name, out var program))
+            {
+                title = $"LiveView {program}";
+                return new ProgramWindowImageSource(program) { MaxWidth = WebcamWidth };
+            }
+
+            int? screen = name == All ? null : Int32.Parse(name, CultureInfo.InvariantCulture);
+            title = screen.HasValue ? $"LiveView screen {screen}" : "LiveView screens";
+            return new ScreenCameraImageSource(screen) { MaxWidth = WebcamWidth };
         }
 
         public void Dispose()
@@ -130,9 +161,9 @@ namespace LiveView.Core.Services.Net
             }
         }
 
-        private void Add(int? screen, ILogger logger)
+        private void Add(string name, ILogger logger)
         {
-            var name = screen.HasValue ? $"LiveView screen {screen}" : "LiveView screens";
+            var source = CreateSource(name, out var title);
             WebcamPipe pipe = null;
             try
             {
@@ -143,18 +174,18 @@ namespace LiveView.Core.Services.Net
                         return;
                     }
 
-                    pipe = new WebcamPipe(new ScreenCameraImageSource(screen) { MaxWidth = WebcamWidth }, Fps, logger);
+                    pipe = new WebcamPipe(source, Fps, logger);
                     pipe.Start();
-                    Marshal.ThrowExceptionForHR(LiveViewWebcamStart(name, pipe.FullName, out var webcam));
+                    Marshal.ThrowExceptionForHR(LiveViewWebcamStart(title, pipe.FullName, out var webcam));
                     webcams.Add(webcam);
                     pipes.Add(pipe);
                 }
-                logger.LogInformation($"Webcam '{name}' is added to Windows.");
+                logger.LogInformation($"Webcam '{title}' is added to Windows.");
             }
             catch (Exception ex)
             {
                 pipe?.Dispose();
-                logger.LogError(ex, $"Webcam '{name}' cannot be added to Windows: {ex.Message}");
+                logger.LogError(ex, $"Webcam '{title}' cannot be added to Windows: {ex.Message}");
             }
         }
 
