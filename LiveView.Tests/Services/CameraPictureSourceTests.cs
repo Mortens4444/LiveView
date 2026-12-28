@@ -90,7 +90,7 @@ namespace LiveView.Tests.Services
             }
         }
 
-        private sealed class FakeMjpegCamera : IDisposable
+        internal sealed class FakeMjpegCamera : IDisposable
         {
             private readonly TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
             private readonly List<TcpClient> clients = new List<TcpClient>();

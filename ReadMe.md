@@ -212,6 +212,18 @@ The wanted list is read by the `Mtf.Police` package, which Kalmar uses too. The 
 
 ---
 
+## Wanted persons
+
+**Tools > Wanted persons** shows the public picture of a wanted person beside another picture, so the operator can compare them. The program does not recognize faces, and it does not tell how similar the two pictures are.
+
+- **The list** is the one of [police.hu](https://www.police.hu/hu/koral/elfogatoparancs-alapjan-korozott-szemelyek), as Kalmar keeps it (`Kalmar` database on the SQL Server of LiveView, `WantedPersons` table, it is only read). Refresh it in Kalmar. It can be filtered by the name and the crime. A gray person was not on the list of police.hu at the last refresh.
+- **Left side:** a camera that the logged in user may watch (**Freeze** keeps the picture that is seen), a picture file, or the clipboard (Ctrl+V).
+- **Right side:** the picture of the selected person, downloaded from police.hu when the person is selected, or a picture file.
+- **Comparing:** the left mouse button moves, the right one rotates, the wheel zooms, a double click puts back the picture. The sliders change the brightness and the contrast too. **Change both together** does the same with both pictures, **On each other** puts the right picture on the left one, the slider beside it sets how much of it is seen.
+- Neither the pictures nor what was looked at is stored. **Open on police.hu** (or a double click in the list) opens the page of the person: check there whether the warrant is still valid, and tell the police, do not act yourself.
+
+---
+
 ## LiveView on a phone
 
 `LiveView.WebApi` has a page for phones (Android and iPhone, in the browser): the cameras of the user, their live picture, PTZ and presets.

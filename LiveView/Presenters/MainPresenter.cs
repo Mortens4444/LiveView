@@ -99,6 +99,7 @@ namespace LiveView.Presenters
         private RecorderMotionMonitor recorderMotionMonitor;
         private LicensePlateMonitor licensePlateMonitor;
         private LicensePlatesForm licensePlatesForm;
+        private WantedPersonsForm wantedPersonsForm;
         private volatile int databaseUsage = UnknownDatabaseUsage;
         private readonly RepeatedErrorFilter repeatedErrorFilter = new RepeatedErrorFilter(TimeSpan.FromMinutes(10));
         private readonly ConditionalWeakTable<Socket, MessageLineBuffer> messageLineBuffers = new ConditionalWeakTable<Socket, MessageLineBuffer>();
@@ -484,6 +485,22 @@ namespace LiveView.Presenters
             }
 
             licensePlatesForm.Activate();
+        }
+
+        public void ShowWantedPersons()
+        {
+            if (wantedPersonsForm == null || wantedPersonsForm.IsDisposed)
+            {
+                wantedPersonsForm = new WantedPersonsForm(serviceProvider.GetRequiredService<MapObjectPictures>(), cameraRepository, permissionManager);
+                wantedPersonsForm.Show();
+            }
+
+            if (wantedPersonsForm.WindowState == FormWindowState.Minimized)
+            {
+                wantedPersonsForm.WindowState = FormWindowState.Normal;
+            }
+
+            wantedPersonsForm.Activate();
         }
 
         /// <summary>
@@ -974,6 +991,7 @@ namespace LiveView.Presenters
             Globals.Server?.SendMessageToAllClients(NetworkCommand.UserLoggedOut.ToString(), true);
             permissionManager.LogoutWithForm(view.GetSelf());
             licensePlatesForm?.Close();
+            wantedPersonsForm?.Close();
             ChangeControlsOnLogout();
             mapLoader?.RefreshCameraPictures();
             licensePlateMonitor?.RefreshCameras();

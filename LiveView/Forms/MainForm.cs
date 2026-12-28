@@ -364,5 +364,12 @@ namespace LiveView.Forms
             permissionManager.EnsurePermissions();
             presenter.ShowLicensePlates();
         }
+
+        [RequirePermission(CameraManagementPermissions.Select)]
+        private void TsmiWantedPersons_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.ShowWantedPersons();
+        }
     }
 }

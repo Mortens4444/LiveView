@@ -81,6 +81,7 @@ namespace LiveView.Forms
             tsmiKBD300ASimulator = new ToolStripMenuItem();
             tsmiVncClient = new ToolStripMenuItem();
             tsmiLicensePlates = new ToolStripMenuItem();
+            tsmiWantedPersons = new ToolStripMenuItem();
             lblUsername = new Label();
             gbUserEvents = new GroupBox();
             lvUserEvents = new Mtf.Controls.MtfListView();
@@ -501,7 +502,7 @@ namespace LiveView.Forms
             // 
             // tsmiTools
             // 
-            tsmiTools.DropDownItems.AddRange(new ToolStripItem[] { tsmiLanguageEditor, tsmiLogViewer, tsmiPositioningMousePointer, tsmiBarCodeReadings, tsmiSynchronView, tsmiInputOutputPortSettings, tsmiMotionPopup, tsmiMapCreator, tsmiKBD300ASimulator, tsmiVncClient, tsmiLicensePlates });
+            tsmiTools.DropDownItems.AddRange(new ToolStripItem[] { tsmiLanguageEditor, tsmiLogViewer, tsmiPositioningMousePointer, tsmiBarCodeReadings, tsmiSynchronView, tsmiInputOutputPortSettings, tsmiMotionPopup, tsmiMapCreator, tsmiKBD300ASimulator, tsmiVncClient, tsmiLicensePlates, tsmiWantedPersons });
             tsmiTools.Image = (System.Drawing.Image)resources.GetObject("tsmiTools.Image");
             tsmiTools.Name = "tsmiTools";
             tsmiTools.Size = new System.Drawing.Size(63, 20);
@@ -531,6 +532,14 @@ namespace LiveView.Forms
             tsmiLicensePlates.Size = new System.Drawing.Size(215, 22);
             tsmiLicensePlates.Text = "License plate recognition";
             tsmiLicensePlates.Click += TsmiLicensePlates_Click;
+            // 
+            // tsmiWantedPersons
+            // 
+            tsmiWantedPersons.Image = Properties.Resources.magnifier;
+            tsmiWantedPersons.Name = "tsmiWantedPersons";
+            tsmiWantedPersons.Size = new System.Drawing.Size(215, 22);
+            tsmiWantedPersons.Text = "Wanted persons";
+            tsmiWantedPersons.Click += TsmiWantedPersons_Click;
             // 
             // lblUsername
             // 
@@ -1019,5 +1028,6 @@ namespace LiveView.Forms
         private ToolStripStatusLabel tsslJoystick;
         private ToolStripMenuItem tsmiVncClient;
         private ToolStripMenuItem tsmiLicensePlates;
+        private ToolStripMenuItem tsmiWantedPersons;
     }
 }
