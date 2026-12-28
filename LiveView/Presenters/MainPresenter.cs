@@ -798,6 +798,7 @@ namespace LiveView.Presenters
                     mapLoader.CameraObjectClicked += MapLoader_CameraObjectClicked;
                     mapLoader.VideoSourceObjectClicked += MapLoader_VideoSourceObjectClicked;
                     mapLoader.PresetObjectClicked += MapLoader_PresetObjectClicked;
+                    mapLoader.Changed += (sender, e) => ShowCameraPicturesButton();
                 }
                 mapLoader.LoadMap(map);
             }
@@ -807,6 +808,19 @@ namespace LiveView.Presenters
                 view.PbMap.Image = Properties.Resources.IPVS47;
                 view.PbMap.Controls.Clear();
             }
+        }
+
+        public void ToggleCameraPictures()
+        {
+            mapLoader?.ToggleCameraPictures();
+        }
+
+        private void ShowCameraPicturesButton()
+        {
+            view.BtnCameraPictures.Visible = mapLoader.HasCameras;
+            view.BtnCameraPictures.Text = Lng.Elem(mapLoader.ShowsPictures ? "Hide camera pictures" : "Show camera pictures");
+            // The 3D view is made later, over the picture of the map.
+            view.BtnCameraPictures.BringToFront();
         }
 
         private void MapLoader_VideoSourceObjectClicked(CustomEventArgs.VideoSourceObjectClickedEventArgs e)

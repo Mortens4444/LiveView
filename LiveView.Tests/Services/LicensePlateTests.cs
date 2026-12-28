@@ -8,6 +8,9 @@ using LiveView.Forms;
 using LiveView.Services;
 using LiveView.Services.LicensePlates;
 using Microsoft.Extensions.Logging.Abstractions;
+using Mtf.Network;
+using Mtf.Network.Interfaces;
+using Mtf.Network.Services;
 using Mtf.Permissions.Services;
 using Mtf.Police.Interfaces;
 using Mtf.Police.Models;
@@ -168,6 +171,84 @@ namespace LiveView.Tests.Services
         }
 
         /// <summary>The plate is on two pictures: it is stored once, without a picture, and only when it is turned on.</summary>
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void ThePlatesOfAVideoSourceOfAnAgentAreRead()
+        {
+            var cameras = Substitute.For<ICameraRepository>();
+            cameras.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<Camera>(new List<Camera> { new Camera { Id = 5, CameraName = "Gate", RecognizePlates = true } }));
+            var sections = Substitute.For<IRoadSectionRepository>();
+            sections.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<RoadSection>(new List<RoadSection>()));
+            LicensePlateSighting seen = null;
+            using (var stop = new CancellationTokenSource())
+            using (var agent = new ImageCaptureServer(new CarPicture(), "0") { Password = "made up password" })
+            {
+                var port = agent.StartVideoCaptureServer(stop).ListenerPortOfServer;
+                using (var monitor = new LicensePlateMonitor(cameras, new InMemoryReadLicensePlateRepository(), sections, Substitute.For<ISpeedViolationRepository>(), CreateLog(new InMemorySeenLicensePlateRepository(), false),
+                    CreateWantedPlates("AAA111"), _ => true, _ => CameraPictureSource.Open("127.0.0.1", "plates", () => port, () => "made up password", NullLogger.Instance), NullLogger.Instance))
+                {
+                    monitor.Seen += (sender, sighting) => seen = sighting;
+                    monitor.Start();
+                    var end = DateTime.UtcNow.AddSeconds(20);
+                    while (seen == null && DateTime.UtcNow < end)
+                    {
+                        Application.DoEvents();
+                        Thread.Sleep(10);
+                    }
+                }
+
+                stop.Cancel();
+            }
+
+            Assert.That(seen?.LicensePlate, Is.EqualTo("KFG608"));
+            Assert.That(FrameDecoder.IsWebP(seen.Picture), Is.True);
+            using (var picture = new LicensePlatePicture())
+            {
+                Assert.That(() => picture.ShowPicture(seen.Picture), Throws.Nothing);
+            }
+        }
+
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void TheCamerasCanBeChosenInTheWindowOfThePlates()
+        {
+            var gate = new Camera { Id = 5, CameraName = "Gate", PermissionCamera = 1 };
+            var yard = new Camera { Id = 6, CameraName = "Yard", PermissionCamera = 2 };
+            var cameras = Substitute.For<ICameraRepository>();
+            cameras.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<Camera>(new List<Camera> { yard, gate }));
+            cameras.Select(5).Returns(gate);
+            var user = new Mtf.Permissions.Models.User<User> { Tag = new User { Id = 1 }, Groups = new List<Mtf.Permissions.Models.Group>() };
+            var group = new Mtf.Permissions.Models.Group { Id = 1 };
+            group.Permissions.Add(new Mtf.Permissions.Models.Permission { PermissionGroup = typeof(Mtf.Permissions.Enums.CameraManagementPermissions), PermissionValue = Convert.ToInt64(Mtf.Permissions.Enums.CameraManagementPermissions.Update) });
+            group.Permissions.Add(new Mtf.Permissions.Models.Permission
+            {
+                PermissionGroup = typeof(Mtf.Permissions.Enums.CameraManagementPermissions).Assembly.GetType($"Mtf.Permissions.Enums.{PermissionManager.GetCameraGroupPermissionName(1)}"),
+                PermissionValue = Convert.ToInt64(PermissionManager.GetCameraPermissionValue(1))
+            });
+            user.Groups.Add(group);
+            var permissionManager = new PermissionManager<User>();
+            permissionManager.Login(user);
+            var stored = new InMemoryReadLicensePlateRepository();
+            var sections = Substitute.For<IRoadSectionRepository>();
+            sections.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<RoadSection>(new List<RoadSection>()));
+            var violations = new InMemorySpeedViolationRepository();
+            using (var monitor = new LicensePlateMonitor(cameras, stored, sections, violations, CreateLog(new InMemorySeenLicensePlateRepository(), false), CreateWantedPlates("AAA111"), _ => true, _ => null, NullLogger.Instance))
+            using (var form = new LicensePlatesForm(monitor, stored, sections, violations, cameras, permissionManager, NullLogger<MainForm>.Instance))
+            using (var menu = form.CreateCameraMenu())
+            {
+                var items = menu.Items.Cast<ToolStripMenuItem>().ToList();
+                Assert.That(items.Select(item => (item.Text.Split(' ')[0], item.Enabled, item.Checked)), Is.EqualTo(new[] { ("Gate", true, false), ("Yard", false, false) }));
+
+                items[0].PerformClick();
+
+                cameras.Received(1).Update(gate);
+                using (var changed = form.CreateCameraMenu())
+                {
+                    Assert.That((gate.RecognizePlates, ((ToolStripMenuItem)changed.Items[0]).Checked), Is.EqualTo((true, true)));
+                }
+            }
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         [Apartment(ApartmentState.STA)]
@@ -399,6 +480,19 @@ namespace LiveView.Tests.Services
             var result = new WantedPlateCache(police, Path.Combine(folder, "plates.txt"), NullLogger.Instance);
             result.UpdateAsync().Wait();
             return result;
+        }
+
+        private sealed class CarPicture : IImageSource
+        {
+            public Task<byte[]> CaptureAsync(CancellationToken token)
+            {
+                using (var car = CreateCar("KFG-608"))
+                using (var stream = new MemoryStream())
+                {
+                    car.Save(stream, ImageFormat.Png);
+                    return Task.FromResult(stream.ToArray());
+                }
+            }
         }
 
         /// <summary>Sends the same picture again and again.</summary>

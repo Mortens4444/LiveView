@@ -187,6 +187,49 @@ namespace LiveView.Tests.Presenters
                 map3DView.ObjectClicked += Raise.Event<EventHandler<string>>(map3DView, shownObjects.Single(mapObject => mapObject.Comment == comment).Id);
         }
 
+        [Test]
+        public void ThePicturesOfEveryCameraCanBeTurnedOnAndOff()
+        {
+            var pictures = Substitute.For<MapObjectPictures>(new MapObjectPicturesDependencies(null, null, null, null, null));
+            pictures.Open(Arg.Any<MapActionType>(), Arg.Any<int>()).Returns(call =>
+                CameraPictureSource.Open(new Camera { Id = 90000 + call.Arg<int>(), CameraName = "none", StreamUrl = "" }, _ => null, NullLogger.Instance));
+            var modelId = SaveMap("Model", true, new ActionObject { Comment = "", ActionType = MapActionType.OpenCamera, ActionReferencedId = 8, PositionX = 1, PositionY = 2, PositionZ = 3 });
+            var pictureId = SaveMap("Picture", false,
+                new ActionObject { Comment = "", Width = 10, Height = 10, ActionType = MapActionType.OpenCamera, ActionReferencedId = 8, ShowPicture = true },
+                new ActionObject { Comment = "", Width = 10, Height = 10, ActionType = MapActionType.OpenCamera, ActionReferencedId = 9 },
+                new ActionObject { Comment = "", Width = 10, Height = 10, ActionType = MapActionType.GoToPreset, ActionReferencedId = 8 });
+            var emptyId = SaveMap("Empty", false, new ActionObject { Comment = "", Width = 10, Height = 10, ActionType = MapActionType.OpenMap, ActionReferencedId = modelId });
+            var loader = new TestMapLoader(Track(new Panel()), Track(new ToolTip()), new MapLoaderDependencies(mapRepository, Substitute.For<ICameraRepository>(), Substitute.For<IVideoSourceRepository>(),
+                Substitute.For<IAgentRepository>(), actionObjectRepository, pictures), map3DView);
+            var states = new List<(bool, bool)>();
+            loader.Changed += (sender, e) => states.Add((loader.HasCameras, loader.ShowsPictures));
+
+            Assert.That(Opened(() => Load(pictureId)), Is.EqualTo(1), "as it was set in the map creator");
+            Assert.That(states.Last(), Is.EqualTo((true, true)));
+            Assert.That(Opened(loader.ToggleCameraPictures), Is.Zero);
+            Assert.That(states.Last(), Is.EqualTo((true, false)));
+            Assert.That(Opened(loader.ToggleCameraPictures), Is.EqualTo(2), "without the button of the preset");
+
+            Assert.That(Opened(() => Load(modelId)), Is.EqualTo(1));
+            Assert.That(shownObjects.Single().Picture, Is.Not.Null);
+            Assert.That(Opened(loader.ToggleCameraPictures), Is.Zero);
+            Assert.That(shownObjects.Single().Picture, Is.Null);
+            Assert.That(Opened(() => Load(pictureId)), Is.Zero, "they stay off on the other map too");
+
+            Load(emptyId);
+            Assert.That(states.Last(), Is.EqualTo((false, false)));
+            loader.Clear();
+
+            void Load(int id) => loader.LoadMap(MapDto.FromModel(mapRepository.Select(id), actionObjectRepository));
+
+            int Opened(Action action)
+            {
+                pictures.ClearReceivedCalls();
+                action();
+                return pictures.ReceivedCalls().Count();
+            }
+        }
+
         private int SaveMap(string name, bool hasModel, params ActionObject[] mapObjects)
         {
             using (var picture = new Bitmap(40, 30))

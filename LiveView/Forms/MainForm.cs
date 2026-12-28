@@ -25,6 +25,8 @@ namespace LiveView.Forms
 
         public MtfPictureBox PbMap => pbMap;
 
+        public Button BtnCameraPictures => btnCameraPictures;
+
         public ToolTip TtHint => ttHint;
 
         public TextBox TbUsername => tbUsername;
@@ -218,6 +220,11 @@ namespace LiveView.Forms
         {
             permissionManager.EnsurePermissions();
             _ = presenter.ShowFormWithCloseAction<MapCreator>(() => presenter.LoadFirstMap());
+        }
+
+        private void BtnCameraPictures_Click(object sender, EventArgs e)
+        {
+            presenter.ToggleCameraPictures();
         }
 
         private void TsmiAbout_Click(object sender, EventArgs e)

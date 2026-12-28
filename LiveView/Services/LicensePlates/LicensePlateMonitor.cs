@@ -4,11 +4,11 @@ using Database.Models;
 using LiveView.Dto;
 using LiveView.Recording;
 using Microsoft.Extensions.Logging;
+using Mtf.Network.Services;
 using Mtf.Police.Services;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -332,8 +332,9 @@ namespace LiveView.Services.LicensePlates
 
             public IReadOnlyList<LicensePlateSighting> Read(CameraPicture cameraPicture, LicensePlateReader reader)
             {
-                using (var stream = new MemoryStream(cameraPicture.Content, false))
-                using (var picture = new Bitmap(stream))
+                // The agents send WebP, which Bitmap cannot read.
+                using (var image = FrameDecoder.Decode(cameraPicture.Content))
+                using (var picture = image as Bitmap ?? new Bitmap(image))
                 {
                     if (motionDetector.Measure(GetLuma(picture)) >= MinimumChange)
                     {

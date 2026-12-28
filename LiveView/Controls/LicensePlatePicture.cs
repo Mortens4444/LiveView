@@ -1,5 +1,5 @@
-﻿using System.Drawing;
-using System.IO;
+﻿using Mtf.Network.Services;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace LiveView.Controls
@@ -18,11 +18,11 @@ namespace LiveView.Controls
             title.Visible = false;
         }
 
-        /// <param name="jpeg">Null: no picture.</param>
-        public void ShowPicture(byte[] jpeg, string text = "")
+        /// <param name="encoded">JPEG, PNG or WebP. Null: no picture.</param>
+        public void ShowPicture(byte[] encoded, string text = "")
         {
             var previous = picture.Image;
-            picture.Image = jpeg == null ? null : new Bitmap(new MemoryStream(jpeg, false));
+            picture.Image = encoded == null ? null : FrameDecoder.Decode(encoded);
             previous?.Dispose();
             title.Text = text;
             title.Visible = text.Length > 0;

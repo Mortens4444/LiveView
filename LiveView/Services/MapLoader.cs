@@ -41,6 +41,9 @@ namespace LiveView.Services
         private IMap3DView map3DView;
         private MapDto shownMap;
 
+        /// <summary>Null: as it was set in the map creator.</summary>
+        private bool? showEveryPicture;
+
         public MapLoader(Control mapContainer, ToolTip toolTip, MapLoaderDependencies mapLoaderDependencies)
         {
             this.mapContainer = mapContainer;
@@ -51,6 +54,24 @@ namespace LiveView.Services
             cameraRepository = mapLoaderDependencies.CameraRepository;
             videoSourceRepository = mapLoaderDependencies.VideoSourceRepository;
             mapObjectPictures = mapLoaderDependencies.MapObjectPictures;
+        }
+
+        /// <summary>Another map is shown, or the pictures of the cameras were turned on or off.</summary>
+        public event EventHandler Changed;
+
+        /// <summary>Whether the map has an object whose camera picture can be turned on.</summary>
+        public bool HasCameras => shownMap?.MapObjects.Any(mapObject => (mapObject.Position != null) == shownMap.HasModel && (mapObject.ShowPicture || OpensCamera(mapObject))) == true;
+
+        /// <summary>Whether the picture of a camera is shown on the map now.</summary>
+        public bool ShowsPictures => painters.Count + modelPictures.Count > 0;
+
+        /// <summary>
+        /// The pictures of every camera on or off, on every map until LiveView is closed; before the first call they are shown as they were set in the map creator.
+        /// </summary>
+        public void ToggleCameraPictures()
+        {
+            showEveryPicture = !ShowsPictures;
+            RefreshCameraPictures();
         }
 
         /// <summary>Shows the picture or the 3D model of the map with the objects that are on it.</summary>
@@ -146,6 +167,8 @@ namespace LiveView.Services
                 map3DView.ShowObjects(Array.Empty<Map3DObject>());
                 map3DView.ShowModel(null, false);
             }
+
+            OnChanged();
         }
 
         /// <summary>The live pictures of the cameras again: another user may view other cameras.</summary>
@@ -190,6 +213,7 @@ namespace LiveView.Services
             if (shownMap.HasModel)
             {
                 map3DView.ShowObjects(shownMap.MapObjects.Where(mapObject => mapObject.Position != null).Select(ToMap3DObject).ToList());
+                OnChanged();
                 return;
             }
 
@@ -200,6 +224,19 @@ namespace LiveView.Services
                     painters.Add(control, new CameraPicturePainter(control, source));
                 }
             }
+
+            OnChanged();
+        }
+
+        private void OnChanged()
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>The small buttons of the presets are not among them: with a picture they could not be recognized.</summary>
+        private static bool OpensCamera(MapObjectDto mapObject)
+        {
+            return mapObject.ActionType == MapActionType.OpenCamera || mapObject.ActionType == MapActionType.OpenVideoSource;
         }
 
         private void HideCameraPictures()
@@ -239,7 +276,8 @@ namespace LiveView.Services
 
         private CameraPictureSource OpenCameraPicture(MapObjectDto mapObject)
         {
-            return mapObject.ShowPicture ? mapObjectPictures.Open(mapObject.ActionType, mapObject.ActionReferencedId) : null;
+            var show = showEveryPicture == null ? mapObject.ShowPicture : showEveryPicture.Value && (mapObject.ShowPicture || OpensCamera(mapObject));
+            return show ? mapObjectPictures.Open(mapObject.ActionType, mapObject.ActionReferencedId) : null;
         }
 
         private void Map3DView_ObjectClicked(object sender, string id)

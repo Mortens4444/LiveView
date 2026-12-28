@@ -34,6 +34,7 @@ namespace LiveView.Forms
 
         private readonly LicensePlateMonitor monitor;
         private readonly IReadLicensePlateRepository repository;
+        private readonly ICameraRepository cameraRepository;
         private readonly PermissionManager<User> permissionManager;
         private readonly ILogger<MainForm> logger;
         private readonly Dictionary<int, Camera> cameras;
@@ -50,6 +51,7 @@ namespace LiveView.Forms
         {
             this.monitor = monitor;
             this.repository = repository;
+            this.cameraRepository = cameraRepository;
             this.permissionManager = permissionManager;
             this.logger = logger;
             cameras = cameraRepository.SelectAll().Where(camera => CameraPermissionChecker.MayView(permissionManager.CurrentUser, camera)).ToDictionary(camera => camera.Id);
@@ -70,6 +72,8 @@ namespace LiveView.Forms
             plates.DoubleClick += (sender, e) => OpenPage();
 
             status = new Label { AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(6) };
+            var camerasButton = new Button { Text = $"{Lng.Elem("Cameras")}…", AutoSize = true };
+            camerasButton.Click += (sender, e) => CreateCameraMenu().Show(camerasButton, new Point(0, camerasButton.Height));
             updateButton = new Button { Text = Lng.Elem("Update the list"), AutoSize = true };
             updateButton.Click += (sender, e) =>
             {
@@ -80,7 +84,7 @@ namespace LiveView.Forms
             deleteButton.Click += (sender, e) => DeleteSelected();
 
             var tools = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(3) };
-            tools.Controls.AddRange(new Control[] { updateButton, deleteButton, status });
+            tools.Controls.AddRange(new Control[] { camerasButton, updateButton, deleteButton, status });
             var split = new SplitContainer { Dock = DockStyle.Fill, Size = ClientSize, SplitterDistance = 560, FixedPanel = FixedPanel.Panel1 };
             split.Panel1.Controls.Add(plates);
             split.Panel2.Controls.Add(picture);
@@ -135,6 +139,43 @@ namespace LiveView.Forms
             }
 
             base.Dispose(disposing);
+        }
+
+        /// <summary>Every camera, the ones whose plates are read are checked. A camera that the user may not view cannot be chosen, but it tells why.</summary>
+        public ContextMenuStrip CreateCameraMenu()
+        {
+            var mayUpdate = permissionManager.HasPermission(CameraManagementPermissions.Update) == AccessResult.Allowed;
+            var result = new ContextMenuStrip();
+            foreach (var camera in cameraRepository.SelectAll().OrderBy(camera => camera.CameraName, StringComparer.CurrentCultureIgnoreCase))
+            {
+                var mayView = CameraPermissionChecker.MayView(permissionManager.CurrentUser, camera);
+                var name = (camera.CameraName ?? String.Empty).Replace("&", "&&");
+                var item = new ToolStripMenuItem(mayView ? name : $"{name} ({Lng.Elem("no permission to view it, see User and group management")})")
+                {
+                    Checked = camera.RecognizePlates,
+                    Enabled = mayView && mayUpdate
+                };
+                item.Click += (sender, e) => ReadPlates(camera.Id, !item.Checked);
+                result.Items.Add(item);
+            }
+
+            return result;
+        }
+
+        private void ReadPlates(int cameraId, bool read)
+        {
+            // It may have been changed since the menu was opened.
+            var camera = cameraRepository.Select(cameraId);
+            if (camera == null)
+            {
+                return;
+            }
+
+            camera.RecognizePlates = read;
+            cameraRepository.Update(camera);
+            cameras[camera.Id] = camera;
+            logger.LogInfo(CameraManagementPermissions.Update, "Camera '{0}' properties has been changed.", camera.CameraName);
+            monitor.RefreshCameras();
         }
 
         private LicensePlateSighting Selected => plates.SelectedItems.Count == 0 ? null : (LicensePlateSighting)plates.SelectedItems[0].Tag;
@@ -221,7 +262,8 @@ namespace LiveView.Forms
             var list = wanted.IsUpdating
                 ? Lng.Elem("The list of the wanted plates is being updated…")
                 : $"{Lng.Elem("Wanted plates")}: {wanted.Count}{(wanted.UpdatedAt.HasValue ? $" ({wanted.UpdatedAt.Value.ToLocalTime():g})" : String.Empty)}{(wanted.Error == null ? String.Empty : $", {wanted.Error}")}";
-            status.Text = $"{Lng.Elem("Cameras")}: {monitor.CameraCount}. {list}";
+            var hint = monitor.CameraCount == 0 ? $" ({Lng.Elem("choose the ones whose license plates are read")})" : String.Empty;
+            status.Text = $"{Lng.Elem("Cameras")}: {monitor.CameraCount}{hint}. {list}";
             updateButton.Enabled = !wanted.IsUpdating;
         }
     }

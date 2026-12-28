@@ -111,6 +111,7 @@ namespace LiveView.Forms
             splitter3 = new Splitter();
             pRightBottom = new Panel();
             pbMap = new Mtf.Controls.MtfPictureBox();
+            btnCameraPictures = new Button();
             pMap = new Panel();
             pMain = new Panel();
             msMenu = new MenuStrip();
@@ -869,9 +870,23 @@ namespace LiveView.Forms
             pbMap.TabIndex = 0;
             pbMap.TabStop = false;
             // 
+            // btnCameraPictures
+            // 
+            btnCameraPictures.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnCameraPictures.Location = new System.Drawing.Point(745, 6);
+            btnCameraPictures.Margin = new Padding(4, 3, 4, 3);
+            btnCameraPictures.Name = "btnCameraPictures";
+            btnCameraPictures.Size = new System.Drawing.Size(178, 27);
+            btnCameraPictures.TabIndex = 1;
+            btnCameraPictures.Text = "Show camera pictures";
+            btnCameraPictures.UseVisualStyleBackColor = true;
+            btnCameraPictures.Visible = false;
+            btnCameraPictures.Click += BtnCameraPictures_Click;
+            // 
             // pMap
             // 
             pMap.BackColor = System.Drawing.Color.AliceBlue;
+            pMap.Controls.Add(btnCameraPictures);
             pMap.Controls.Add(pbMap);
             pMap.Dock = DockStyle.Fill;
             pMap.Location = new System.Drawing.Point(257, 24);
@@ -1017,6 +1032,7 @@ namespace LiveView.Forms
         private System.Windows.Forms.Splitter splitter3;
         private System.Windows.Forms.Panel pRightBottom;
         private Mtf.Controls.MtfPictureBox pbMap;
+        private System.Windows.Forms.Button btnCameraPictures;
         private System.Windows.Forms.Panel pMap;
         private System.Windows.Forms.Panel pMain;
         private System.Windows.Forms.MenuStrip msMenu;

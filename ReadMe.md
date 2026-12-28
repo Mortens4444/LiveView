@@ -121,6 +121,7 @@ The web server and the agent of the LiveView computer can be started, stopped an
 - The user name is `screen`. In LiveView select a video server (e.g. `localhost`) in the server and camera management: **New camera** offers the screens of the connected agents, and sets the address, the user name and the password of the new camera (the password only for the agent of this computer). By hand: a camera with this user name and password, the full screen mode `MortoGraphy`, and the stream URL `http://{username}:{password}@127.0.0.1:4447/screen/1` ([step by step](Documentation/Adding%20cameras.md#7-example-a-screen-or-a-program-of-this-computer)). To record it, add it to `recorder.json` with the same `Url`, `UserName` and `Password`.
 - The recorder saves the motion: a screen that does not change is not recorded. A small change (e.g. typing) is below the usual threshold, a lower `MinimumChangedPercent` of the camera records that too.
 - While the computer is locked, or the screen is not connected, there is no picture.
+- A camera window that is in full screen on the screen it shows is left out of the picture (Windows 10 2004 or newer), otherwise it would only see itself: what is behind it is shown.
 - The connection is not encrypted, like the one of most cameras. Do not use the password of anything else, and use `0.0.0.0` only in a network you trust.
 
 ### The window of a program as a camera
@@ -211,7 +212,7 @@ Then run `Database/Scripts/Setup/CreateTables.sql`: it creates the missing table
 
 - The picture and the 3D model of the same building are two maps: a file of the other kind starts a new map. To go from one to the other, put an object on each with **Add functionality > Open map**.
 - An object can be on the model or next to it, on the ground. Drag it with Shift to lift it, e.g. to the top of a pole. Its two upper corners change its size.
-- An object of the map that opens a camera or a video source can show its live picture, on the picture and in the 3D view too. It is shown only to a user who may watch that camera.
+- An object of the map that opens a camera or a video source can show its live picture, on the picture and in the 3D view too. It is shown only to a user who may watch that camera. The **Show camera pictures** / **Hide camera pictures** button in the corner of the map of the main window turns the pictures of all cameras on or off, also of those that are not set to show it; after a restart they are shown as they were set in the map creator.
 - It needs the Microsoft Edge WebView2 Runtime, which is part of Windows 11. The view is made with [three.js](https://threejs.org) (MIT), it is in LiveView, nothing is loaded from the internet.
 - The picture of a user (**Profile**) can be a `.glb` file too, at most 20 MB.
 
@@ -221,8 +222,8 @@ Then run `Database/Scripts/Setup/CreateTables.sql`: it creates the missing table
 
 LiveView can read the license plates on the pictures of a camera, look for them among the wanted ones of the Hungarian police, and calculate the average speed of a car between two cameras.
 
-1. Turn on **Read the license plates while LiveView runs...** in the properties of the camera (**Motion recording** tab). It is off by default.
-2. **Tools > License plate recognition** shows the plates with their pictures. A wanted plate opens this window at once, with a sound. A double click on it opens its page on police.hu.
+1. Choose the cameras: **Tools > License plate recognition**, **Cameras...** button. It is the same setting as **Read the license plates while LiveView runs...** in the properties of the camera (**Motion recording** tab), and it is off by default. A camera that you have no permission to view cannot be chosen.
+2. The same window shows the plates with their pictures. A wanted plate opens this window at once, with a sound. A double click on it opens its page on police.hu.
 
 It works while LiveView runs, with the cameras that the logged in user may watch. The recognition runs on this computer. A plate counts when it was read the same way on two pictures; the camera has to see it large enough (about 100 pixels wide) and sharp.
 

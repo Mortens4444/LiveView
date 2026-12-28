@@ -15,6 +15,14 @@ namespace LiveView.Core.Services
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool RegisterHotKey(IntPtr hWnd, int id, ModifierKeys fsModifiers, VirtualKeyCodes vk);
 
+        /// <summary>The window is seen on the screen, but not on the pictures of the screen (Windows 10 2004 or newer; on an older one the call fails).</summary>
+        public const uint WDA_EXCLUDEFROMCAPTURE = 0x11;
+
+        /// <summary>Only for a top level window of this process.</summary>
+        [DllImport("User32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+
         [DllImport("User32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool UnregisterHotKey(IntPtr hWnd, int id);

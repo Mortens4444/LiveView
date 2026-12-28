@@ -168,6 +168,10 @@ namespace CameraForms.Forms
             }
 
             Initialize();
+            if (fullScreenCameraMessageHandler != null)
+            {
+                OwnScreen.HideFromItsCamera(this, CameraUrl.GetDisplayText(camera.StreamUrl, camera), rectangle);
+            }
 
             if (permissionManager.HasCameraPermission(camera, mortoGraphyWindow))
             {

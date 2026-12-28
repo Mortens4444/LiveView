@@ -8,6 +8,9 @@ namespace LiveView.Interfaces
     {
         MtfPictureBox PbMap { get; }
 
+        /// <summary>Turns the pictures of the cameras on the map on and off.</summary>
+        Button BtnCameraPictures { get; }
+
         ToolTip TtHint { get; }
 
         ToolStripStatusLabel TsslServerData { get; }
