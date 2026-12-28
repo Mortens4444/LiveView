@@ -19,6 +19,12 @@ namespace LiveView.Interfaces
 
         Button BtnSynchronize { get; }
 
+        Button BtnStart { get; }
+
+        Button BtnStop { get; }
+
+        Button BtnRestart { get; }
+
         SynchronizationMode GetSynchronizationMode();
     }
 }

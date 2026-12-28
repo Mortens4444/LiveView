@@ -16,6 +16,7 @@ namespace LiveView.Recording
     /// <item>every image of the stream goes into a video, from a few seconds before the motion to a few seconds after it
     /// (<see cref="MotionRecordingOptions.SaveVideo"/>, see <see cref="MjpegAviWriter"/>).</item>
     /// </list>
+    /// With <see cref="RecorderCamera.Continuous"/> every image of the stream goes into the videos, whether there is motion or not.
     /// The images are saved as the camera sent them (no re-encoding).
     /// Only the cameras of the settings with <see cref="RecorderCamera.Record"/> have one; the other cameras are only shown.
     /// Not thread safe: the reader of the camera calls it from one task.
@@ -52,6 +53,9 @@ namespace LiveView.Recording
 
         private const int MaxFinishAttempts = 360;
 
+        /// <summary>The continuous recording waits while the disk has less free space than this, so it leaves some for the motion recordings and for the computer.</summary>
+        public const long MinFreeBytesForContinuous = 2L << 30;
+
         /// <summary>At most this many images are kept for the start of a video (a camera with a very high frame rate).</summary>
         private const int MaxVideoFramesBeforeMotion = 1000;
 
@@ -83,6 +87,7 @@ namespace LiveView.Recording
         private string lastVideoError;
         private DateTime lastNearMissLog = DateTime.MinValue;
         private double nearMissPeak;
+        private bool diskIsFull;
         private DateTime nearMissPeakTime;
 
         /// <param name="clock">
@@ -105,6 +110,9 @@ namespace LiveView.Recording
         /// <summary>After the start of a stream (and after every reconnect) its images are not motion for this long, see <see cref="ProcessFrame"/>.</summary>
         public TimeSpan WarmUp { get; set; } = DefaultWarmUp;
 
+        /// <summary>The free bytes of the disk of a folder; null when it is not known (e.g. a network folder).</summary>
+        public Func<string, long?> FreeSpace { get; set; } = GetFreeSpace;
+
         /// <summary>Follows a person with the presets of the camera (<see cref="RecorderCamera.Tracking"/>); null: the camera does not move.</summary>
         public PresetTracker Tracker { get; set; }
 
@@ -121,6 +129,11 @@ namespace LiveView.Recording
         public int SavedVideos => totalSavedVideos;
 
         private string CameraDescription => camera.Description;
+
+        private bool SaveVideo => options.SaveVideo || camera.Continuous;
+
+        /// <summary>The images have to be written now, not only remembered.</summary>
+        private bool IsRecording => motion || camera.Continuous;
 
         /// <summary>
         /// Processes one image of the stream. Called for every image: all of them can go into the video, only <see cref="MotionRecordingOptions.ImagesPerSecond"/>
@@ -141,13 +154,13 @@ namespace LiveView.Recording
             lastFrameTime = now;
 
             FinishUnfinishedVideos(now);
-            if (options.SaveVideo)
+            if (SaveVideo)
             {
                 var frame = new KeyValuePair<DateTime, byte[]>(now, jpeg);
                 if (video == null || !WriteVideoFrame(frame))
                 {
                     RememberVideoFrame(frame);
-                    if (motion && now >= videoRetryTime)
+                    if (IsRecording && now >= videoRetryTime && (motion || HasFreeSpace(now)))
                     {
                         WriteRememberedVideoFrames();
                     }
@@ -243,6 +256,7 @@ namespace LiveView.Recording
             {
                 EndMotion();
             }
+            CloseVideo();
             imagesBeforeMotion.Clear();
             videoFramesBeforeMotion.Clear();
             lastSampleTime = DateTime.MinValue;
@@ -260,6 +274,7 @@ namespace LiveView.Recording
             {
                 EndMotion();
             }
+            CloseVideo();
             imagesBeforeMotion.Clear();
             videoFramesBeforeMotion.Clear();
             motionMeter.Reset();
@@ -286,7 +301,7 @@ namespace LiveView.Recording
                 SaveImage(imagesBeforeMotion.Dequeue());
             }
 
-            if (options.SaveVideo)
+            if (SaveVideo)
             {
                 // The video starts with the images before the motion; the current image is the last of them.
                 WriteRememberedVideoFrames();
@@ -297,13 +312,16 @@ namespace LiveView.Recording
         {
             motion = false;
             imagesAfterMotionLeft = 0;
-            if (options.SaveVideo && video == null)
+            if (SaveVideo && video == null)
             {
                 // The video could not be written until now: the last chance to save the end of the motion.
                 WriteRememberedVideoFrames();
             }
             var videoInfo = video != null ? $", video: {video.Path} ({video.Frames} images, {video.Duration.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s)" : String.Empty;
-            CloseVideo();
+            if (!camera.Continuous)
+            {
+                CloseVideo();
+            }
             logger.LogInformation($"Motion on camera {CameraDescription} ended, {savedImages} images saved{videoInfo}.");
         }
 
@@ -324,7 +342,7 @@ namespace LiveView.Recording
         private void RememberVideoFrame(KeyValuePair<DateTime, byte[]> frame)
         {
             videoFramesBeforeMotion.Enqueue(frame);
-            var first = frame.Key - (motion && options.VideoBeforeMotion < VideoRetryBuffer ? VideoRetryBuffer : options.VideoBeforeMotion);
+            var first = frame.Key - (IsRecording && options.VideoBeforeMotion < VideoRetryBuffer ? VideoRetryBuffer : options.VideoBeforeMotion);
             while (videoFramesBeforeMotion.Count > MaxVideoFramesBeforeMotion || (videoFramesBeforeMotion.Count > 1 && videoFramesBeforeMotion.Peek().Key < first))
             {
                 videoFramesBeforeMotion.Dequeue();
@@ -372,6 +390,10 @@ namespace LiveView.Recording
             if (video != null && (video.Duration >= TimeSpan.FromMinutes(options.MaxVideoMinutes) || video.Length >= MaxVideoBytes || !video.Accepts(frame.Value)))
             {
                 CloseVideo();
+                if (!motion && camera.Continuous && !HasFreeSpace(frame.Key))
+                {
+                    return false;
+                }
             }
 
             string path = null;
@@ -396,6 +418,43 @@ namespace LiveView.Recording
                 // Counted from the end of the attempt: a network folder that is away can answer slowly.
                 videoRetryTime = clock() + VideoRetryInterval;
                 return false;
+            }
+        }
+
+        /// <summary>For a new video of the continuous recording. A full disk is asked again after <see cref="FinishRetryInterval"/>: the retention may have deleted old videos.</summary>
+        private bool HasFreeSpace(DateTime now)
+        {
+            var isFull = FreeSpace(CameraFolder) < MinFreeBytesForContinuous;
+            if (isFull)
+            {
+                videoRetryTime = now + FinishRetryInterval;
+            }
+
+            if (isFull != diskIsFull)
+            {
+                diskIsFull = isFull;
+                if (isFull)
+                {
+                    logger.LogError($"Camera {CameraDescription} is not recorded continuously now: the disk of {CameraFolder} has less than {MinFreeBytesForContinuous >> 30} GB free. Its motion is still recorded.");
+                }
+                else
+                {
+                    logger.LogInformation($"Camera {CameraDescription} is recorded continuously again, the disk has enough free space.");
+                }
+            }
+
+            return !isFull;
+        }
+
+        private static long? GetFreeSpace(string folder)
+        {
+            try
+            {
+                return new DriveInfo(Path.GetFullPath(folder)).AvailableFreeSpace;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
+            {
+                return null;
             }
         }
 

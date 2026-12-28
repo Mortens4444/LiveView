@@ -29,6 +29,12 @@ namespace LiveView.Recording
         public bool Record { get; set; } = true;
 
         /// <summary>
+        /// True: everything is recorded as a video, not only the motion (<see cref="MotionRecordingOptions.MaxVideoMinutes"/> long files). The motion is still noticed
+        /// (popup windows, <see cref="Tracking"/>), and its images are saved when <see cref="MotionRecordingOptions.SaveImages"/> is set.
+        /// </summary>
+        public bool Continuous { get; set; }
+
+        /// <summary>
         /// The images of the camera are saved to Folder\yyyy-MM-dd\HH-mm-ss.fff.jpg. Empty: to MotionRecording.Folder\camera name\yyyy-MM-dd\ (see <see cref="MotionRecordingOptions.Folder"/>).
         /// </summary>
         public string Folder { get; set; }
@@ -70,7 +76,7 @@ namespace LiveView.Recording
 
         /// <summary>Everything the stream and the recording of the camera depend on: a change restarts the camera.</summary>
         [JsonIgnore]
-        public string Fingerprint => String.Join("\n", Id, Name, Url, UserName, Password, Record, Folder,
+        public string Fingerprint => String.Join("\n", Id, Name, Url, UserName, Password, Record, Continuous, Folder,
             MinimumChangedPercent?.ToString("R", CultureInfo.InvariantCulture), NoiseThreshold?.ToString(CultureInfo.InvariantCulture), Tracking?.Fingerprint);
     }
 }

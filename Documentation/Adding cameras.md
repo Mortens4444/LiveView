@@ -51,9 +51,26 @@ Select the camera in the tree, press **Modify**, and fill in the **General** tab
    - MJPEG: `http://{username}:{password}@{ip_address}/videostream.cgi`
    - RTSP: `rtsp://{username}:{password}@{ip_address}/stream`
 
-   **The username and the password are sent to the camera only when they are in the URL.** Filling in the two fields is not enough: without `{username}:{password}@` a camera with a password shows no picture. The path after the address depends on the camera, see its manual. The button with the magnifier tries the known URLs of many manufacturers.
+   **The username and the password are sent to the camera only when they are in the URL.** Filling in the two fields is not enough: without `{username}:{password}@` a camera with a password shows no picture. The path after the address depends on the camera, see its manual, or let LiveView find it:
+
+   - Press the button with the magnifier. The window opens with the IP address, the username, the password and the manufacturer of the camera; correct them if needed.
+   - Choose the **Manufacturer** (or **All**, which takes longer) and press **Search**. LiveView tries the known URLs of the manufacturer. It prefers a video to a still picture.
+   - Press **Use for the camera**: the URL, the login data and the manufacturer get into the camera properties, with the fullscreen mode that shows such a stream. They are stored by **Save**.
+
+   When nothing is found, the message tells the reason: the camera does not answer, it refuses the username or the password, or it has no picture at these URLs. The search stops after a few refused logins, because many cameras lock themselves after more.
 4. **Fullscreen mode**: see the table in step 1.
-5. Press **Save**, then **Close**.
+5. **Manufacturer** (optional): choose it from the list or type it. The URL search starts with it next time.
+6. Press **Save**, then **Close**.
+
+**Custom commands** (moving the camera, presets, infrared light...): **Fill in the custom commands** asks the camera which commands it knows, and adds the missing ones to the **Custom commands** tab at once. The commands that are already there are not changed. It knows these kinds of cameras:
+
+| Commands | Cameras |
+|---|---|
+| Netwave | MJPEG cameras such as Foscam FI89xx, Maginon IPC, Apexis, Tenvis |
+| Foscam HD | Foscam FI98xx, C1, R2... |
+| Hi3510 | INSTAR 720p and others with a HiSilicon processor |
+
+The camera cannot tell which commands it really has a motor or a light for: delete those that do nothing. Only the first 8 presets are filled in. Reboot and factory reset are left out on purpose. The lists are in `LiveView/Resources/CameraCommands`.
 
 ## 4. Give the permission to watch it
 
@@ -91,11 +108,14 @@ The recorder service (`LiveViewRecorder`) saves the motion of the cameras in its
    - Every `Id` can be used only once. With the same id as in LiveView, the camera windows in `MortoGraphy` mode watch the camera through the recorder, so the camera sends its stream only once.
    - The placeholders (`{username}` etc.) do not work here.
    - `"Record": false`: the camera is not recorded, only served to the camera windows.
+   - `"Continuous": true`: everything is recorded, not only the motion, see below.
    - `"Folder"`: a folder of its own; otherwise the videos go to `MotionRecording.Folder\camera name\date`.
 3. Save the file. The service reads it again by itself, no restart is needed.
 4. Check it in the properties of the camera, on the **Motion recording** tab: it shows whether the recorder runs, records this camera and receives its images.
 
-Only motion is saved. When small changes are missed, set a lower `MinimumChangedPercent` for the camera (1.5 by default). Every setting is explained in `LiveView.Recorder/recorder.sample.json`.
+Only motion is saved by default. When small changes are missed, set a lower `MinimumChangedPercent` for the camera (1.5 by default). Every setting is explained in `LiveView.Recorder/recorder.sample.json`.
+
+**Continuous recording.** With `"Continuous": true` the camera is recorded all the time, in 10 minutes long videos (`MaxVideoMinutes`). It needs much space: a 640x480 camera with 15 images per second makes about 50 GB a day. `RetentionDays` deletes the old videos, set it to what the disk can hold. When less than 2 GB is free, the continuous recording waits, and only the motion is recorded.
 
 The screen of another computer can be recorded without the recorder too: **Tools > VNC client**, then **Start recording**. The video goes to the `LiveView` folder of the Videos of the user.
 
@@ -106,7 +126,7 @@ The screen of another computer can be recorded without the recorder too: **Tools
    ```xml
    <add key="ScreenCameras.Programs" value="notepad" />
    ```
-2. Turn on **Options > General options > General > Start agent on this computer when program starts**, and restart LiveView. In the server and camera management select the agent of this computer under **Agents**, press **Modify**, and give the screens a password of their own (8-32 characters). A few seconds later the addresses of the screens are under the agent. What else the agent does: [ReadMe](../ReadMe.md#the-agent-of-the-liveview-computer).
+2. Turn on **Options > General options > General > Start agent on this computer when program starts**. In the server and camera management select the agent of this computer under **Agents**, press **Start** if it does not run, then **Modify**, and give the screens a password of their own (8-32 characters). A few seconds later the addresses of the screens are under the agent. What else the agent does: [ReadMe](../ReadMe.md#the-agent-of-the-liveview-computer).
 3. Add an "Other camera" (step 2) with these properties (step 3):
 
    | Property | Value |
@@ -127,6 +147,7 @@ The screen of another computer can be recorded without the recorder too: **Tools
 | What you see | What to check |
 |---|---|
 | Nothing, and the camera has a password | `{username}:{password}@` is in the stream URL. |
+| A camera that worked does not answer any more after wrong passwords | Many cameras lock themselves after refused logins. Wait or restart the camera, then use the right password. |
 | "No permission" | Step 4. |
 | Nothing from an RTSP camera | The mode is not `MortoGraphy`; try `Vlc` or `FFMpeg`. |
 | Nothing from a screen or a program | The agent runs (the tooltip of "Not running" under **Agents** in the server and camera management is the reason when it has stopped), the password of the camera is the one set there, the computer is not locked, and the window of the program is not minimized. |
@@ -149,6 +170,8 @@ The screen of another computer can be recorded without the recorder too: **Tools
 | Username / Password | Felhasználónév / Jelszó |
 | Stream URL | Adatfolyam URL |
 | Fullscreen mode | Teljes képernyős mód |
+| Manufacturer / Search | Gyártó / Keresés |
+| Custom commands | Egyéni parancsok |
 | Users > User and group management | Felhasználók > Felhasználó- és csoport menedzsment |
 | Selectable operations and cameras | Kiválasztható műveletek és kamerák |
 | Executable operations and visible cameras | Végrehajtható műveletek és megjeleníthető kamerák |
@@ -162,4 +185,4 @@ The screen of another computer can be recorded without the recorder too: **Tools
 | Tools > Log viewer / VNC client | Eszközök > Log néző / VNC kliens |
 | Options > General options | Beállítások > Általános beállítások |
 
-"Other camera (its properties have to be set)", "Motion recording", "Camera streams", "Start agent on this computer when program starts", "Agents", "Web server" and "Start recording" have no translation yet, they are in English in every language.
+"Other camera (its properties have to be set)", "Motion recording", "Camera streams", "Start agent on this computer when program starts", "Agents", "Web server", "LiveView server", "Use for the camera", "Fill in the custom commands", "Start recording", "VNC clients", "Messages", "What to show", "Update the list", "Wanted", "Average speed", "Road sections", "First camera", "Second camera" and "Speed limit" have no translation yet, they are in English in every language.

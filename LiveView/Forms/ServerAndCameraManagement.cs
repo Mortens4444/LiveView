@@ -28,11 +28,20 @@ namespace LiveView.Forms
 
         public Button BtnSynchronize => btnSynchronize;
 
+        public Button BtnStart => btnStart;
+
+        public Button BtnStop => btnStop;
+
+        public Button BtnRestart => btnRestart;
+
         public AxVideoServer AxVideoServer => axVideoServer;
 
         public ServerAndCameraManagement(IServiceProvider serviceProvider) : base(serviceProvider, typeof(ServerAndCameraManagementPresenter))
         {
             InitializeComponent();
+            ilImages.Images.Add(Properties.Resources.server_link);
+            ilImages.Images.Add(Properties.Resources.sequential_chains);
+            ilImages.Images.Add(Properties.Resources.vnc);
 
             permissionManager.ApplyPermissionsOnControls(this);
 
@@ -88,6 +97,27 @@ namespace LiveView.Forms
         {
             permissionManager.EnsurePermissions();
             await presenter.SynchronizeAsync();
+        }
+
+        [RequirePermission(SettingsManagementPermissions.UpdateStatic)]
+        private void BtnStart_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.StartProgram();
+        }
+
+        [RequirePermission(SettingsManagementPermissions.UpdateStatic)]
+        private void BtnStop_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.StopProgram();
+        }
+
+        [RequirePermission(SettingsManagementPermissions.UpdateStatic)]
+        private void BtnRestart_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.RestartProgram();
         }
 
         private void TvServersAndCameras_AfterSelect(object sender, TreeViewEventArgs e)

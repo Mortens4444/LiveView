@@ -286,7 +286,8 @@ namespace Database.Tests.Repositories.InMemory
                 repository.Insert(new LogEntry { Date = start.AddMinutes(i), UserId = 1, OperationId = 1, OtherInformation = $"{marker} entry {i}" });
             }
 
-            repository.Insert(new LogEntry { Date = start.AddMinutes(10), UserId = 1, OtherInformation = $"{marker} error" });
+            repository.Insert(new LogEntry { Date = start.AddMinutes(10), UserId = 1, OtherInformation = $"{marker} System.Exception" });
+            repository.Insert(new LogEntry { Date = start.AddMinutes(11), UserId = 1, OtherInformation = $"{marker} started" });
 
             var page = repository.FilterLogs(new LogEntryFilter
             {
@@ -299,7 +300,12 @@ namespace Database.Tests.Repositories.InMemory
             });
 
             Assert.That(page.Select(entry => entry.OtherInformation), Is.EqualTo(new[] { $"{marker} entry 3", $"{marker} entry 2" }));
-            Assert.That(repository.SelectWhere(new LogEntryFilter { LogType = 3, From = start, To = start.AddHours(1), OtherInformationPart = marker, MaxRows = 10 }), Has.Count.EqualTo(1));
+
+            string[] Select(LogType logType) => repository.SelectWhere(new LogEntryFilter { LogType = (int)logType, From = start, To = start.AddHours(1), OtherInformationPart = marker, MaxRows = 10 })
+                .Select(entry => entry.OtherInformation).ToArray();
+            Assert.That(Select(LogType.Error), Is.EqualTo(new[] { $"{marker} System.Exception" }));
+            Assert.That(Select(LogType.Message), Is.EqualTo(new[] { $"{marker} started" }));
+            Assert.That(Select(LogType.Any), Has.Length.EqualTo(7));
         }
 
         [Test]

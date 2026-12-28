@@ -9,6 +9,8 @@ namespace LiveView.Interfaces
 
         LogEntryFilter GetLogEntryFilter();
 
+        void ShowResultCount(int count);
+
         void ShowText(string title, string text);
     }
 }

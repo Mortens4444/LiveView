@@ -1,11 +1,16 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
+using LiveView.Controls;
 using LiveView.CustomEventArgs;
 using LiveView.Dto;
+using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
 using Mtf.Controls;
+using Mtf.LanguageService;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -30,6 +35,11 @@ namespace LiveView.Services
         private readonly ICameraRepository cameraRepository;
         private readonly IAgentRepository agentRepository;
         private readonly IVideoSourceRepository videoSourceRepository;
+        private readonly MapObjectPictures mapObjectPictures;
+        private readonly Dictionary<Control, CameraPicturePainter> painters = new Dictionary<Control, CameraPicturePainter>();
+        private readonly List<CameraPictureSource> modelPictures = new List<CameraPictureSource>();
+        private IMap3DView map3DView;
+        private MapDto shownMap;
 
         public MapLoader(Control mapContainer, ToolTip toolTip, MapLoaderDependencies mapLoaderDependencies)
         {
@@ -40,10 +50,18 @@ namespace LiveView.Services
             actionObjectRepository = mapLoaderDependencies.ActionObjectRepository;
             cameraRepository = mapLoaderDependencies.CameraRepository;
             videoSourceRepository = mapLoaderDependencies.VideoSourceRepository;
+            mapObjectPictures = mapLoaderDependencies.MapObjectPictures;
         }
 
+        /// <summary>Shows the picture or the 3D model of the map with the objects that are on it.</summary>
         public void LoadMap(MapDto map)
         {
+            if (map != null && map.ShowsModel)
+            {
+                LoadModel(map);
+                return;
+            }
+
             if (map == null || map.MapImage == null)
             {
                 return;
@@ -66,7 +84,8 @@ namespace LiveView.Services
             {
                 throw new ArgumentException("Invalid image format or corrupted image.", ex);
             }
-            mapContainer.Controls.Clear();
+            Clear();
+            shownMap = map;
             mapContainer.SuspendLayout();
             var originalSize = new Size(map.OriginalWidth, map.OriginalHeight);
             if (mapContainer is MtfPictureBox pictureBox)
@@ -80,7 +99,8 @@ namespace LiveView.Services
                 // Need Resize event handler
             }
 
-            foreach (var mapObject in map.MapObjects)
+            var mapObjects = map.MapObjects.Where(mapObject => mapObject.Position == null).ToList();
+            foreach (var mapObject in mapObjects)
             {
                 var mapObjectPanel = new TransparentPanel
                 {
@@ -102,7 +122,7 @@ namespace LiveView.Services
 
                 mapContainer.Controls.Add(mapObjectPanel);
             }
-            var controlsLocationAndSize = map.MapObjects.Select(mo => new Mtf.Controls.Models.LocationAndSize(mo.Location.X, mo.Location.Y, mo.Size.Width, mo.Size.Height)).ToList();
+            var controlsLocationAndSize = mapObjects.Select(mo => new Mtf.Controls.Models.LocationAndSize(mo.Location.X, mo.Location.Y, mo.Size.Width, mo.Size.Height)).ToList();
 
             if (mapContainer is MtfPictureBox mtfPictureBox)
             {
@@ -111,6 +131,124 @@ namespace LiveView.Services
             mapContainer.Tag = (map, controlsLocationAndSize);
             mapContainer.ResumeLayout();
             mapContainer.Refresh();
+            ShowCameraPictures();
+        }
+
+        /// <summary>Removes the objects and the 3D model of the map, and closes the streams of its cameras.</summary>
+        public void Clear()
+        {
+            shownMap = null;
+            HideCameraPictures();
+            mapContainer.Controls.Clear();
+            if (map3DView != null && map3DView.Visible)
+            {
+                map3DView.Visible = false;
+                map3DView.ShowObjects(Array.Empty<Map3DObject>());
+                map3DView.ShowModel(null, false);
+            }
+        }
+
+        /// <summary>The live pictures of the cameras again: another user may view other cameras.</summary>
+        public void RefreshCameraPictures()
+        {
+            HideCameraPictures();
+            ShowCameraPictures();
+        }
+
+        /// <summary>Over the picture of the map, in the same place.</summary>
+        protected virtual IMap3DView CreateMap3DView()
+        {
+            var view = new Map3DView { Bounds = mapContainer.Bounds, Dock = mapContainer.Dock, Anchor = mapContainer.Anchor };
+            mapContainer.Parent.Controls.Add(view);
+            view.BringToFront();
+            return view;
+        }
+
+        private void LoadModel(MapDto map)
+        {
+            var model = mapRepository.SelectModel((int)map.Id);
+            Clear();
+            shownMap = map;
+            if (map3DView == null)
+            {
+                map3DView = CreateMap3DView();
+                map3DView.ObjectClicked += Map3DView_ObjectClicked;
+            }
+
+            map3DView.Visible = true;
+            map3DView.ShowModel(model, false);
+            ShowCameraPictures();
+        }
+
+        private void ShowCameraPictures()
+        {
+            if (shownMap == null)
+            {
+                return;
+            }
+
+            if (shownMap.ShowsModel)
+            {
+                map3DView.ShowObjects(shownMap.MapObjects.Where(mapObject => mapObject.Position != null).Select(ToMap3DObject).ToList());
+                return;
+            }
+
+            foreach (Control control in mapContainer.Controls)
+            {
+                if (control.Tag is MapObjectDto mapObject && OpenCameraPicture(mapObject) is CameraPictureSource source)
+                {
+                    painters.Add(control, new CameraPicturePainter(control, source));
+                }
+            }
+        }
+
+        private void HideCameraPictures()
+        {
+            foreach (var painter in painters.Values)
+            {
+                painter.Dispose();
+            }
+            painters.Clear();
+
+            foreach (var modelPicture in modelPictures)
+            {
+                modelPicture.Dispose();
+            }
+            modelPictures.Clear();
+        }
+
+        private Map3DObject ToMap3DObject(MapObjectDto mapObject)
+        {
+            var picture = OpenCameraPicture(mapObject);
+            if (picture != null)
+            {
+                modelPictures.Add(picture);
+            }
+
+            return new Map3DObject
+            {
+                Id = mapObject.Id.ToString(CultureInfo.InvariantCulture),
+                Position = mapObject.Position.Value,
+                Width = mapObject.Size.Width,
+                Height = mapObject.Size.Height,
+                Comment = mapObject.Comment,
+                Image = ImageConverter.ImageToByteArray(mapObject.Image),
+                Picture = picture
+            };
+        }
+
+        private CameraPictureSource OpenCameraPicture(MapObjectDto mapObject)
+        {
+            return mapObject.ShowPicture ? mapObjectPictures.Open(mapObject.ActionType, mapObject.ActionReferencedId) : null;
+        }
+
+        private void Map3DView_ObjectClicked(object sender, string id)
+        {
+            var mapObject = shownMap?.MapObjects.FirstOrDefault(item => item.Position != null && item.Id.ToString(CultureInfo.InvariantCulture) == id);
+            if (mapObject != null)
+            {
+                RunAction(mapObject);
+            }
         }
 
         protected virtual void OnCameraObjectClicked(CameraObjectClickedEventArgs e)
@@ -140,9 +278,13 @@ namespace LiveView.Services
             {
                 return;
             }
-            if (mapObject.Comment != String.Empty)
+
+            // Under the comment, why the picture of the camera is missing.
+            var message = painters.TryGetValue(mapObjectPanel, out var painter) ? painter.Message : null;
+            var text = message == null ? mapObject.Comment : $"{mapObject.Comment}{Environment.NewLine}{Lng.Elem(message)}".Trim();
+            if (text != String.Empty)
             {
-                toolTip.SetToolTip(mapObjectPanel, mapObject.Comment);
+                toolTip.SetToolTip(mapObjectPanel, text);
             }
         }
 
@@ -158,6 +300,11 @@ namespace LiveView.Services
             {
                 return;
             }
+            RunAction(mapObject);
+        }
+
+        private void RunAction(MapObjectDto mapObject)
+        {
             switch (mapObject.ActionType)
             {
                 case MapActionType.OpenCamera:

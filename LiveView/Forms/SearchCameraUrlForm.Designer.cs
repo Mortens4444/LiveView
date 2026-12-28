@@ -34,6 +34,7 @@
             btnCopy = new System.Windows.Forms.Button();
             lblManufacturer = new System.Windows.Forms.Label();
             cbManufacturer = new System.Windows.Forms.ComboBox();
+            btnUse = new System.Windows.Forms.Button();
             btnSearch = new System.Windows.Forms.Button();
             nudTimeout = new System.Windows.Forms.NumericUpDown();
             lblTimeout = new System.Windows.Forms.Label();
@@ -64,7 +65,7 @@
             pMain.Dock = System.Windows.Forms.DockStyle.Fill;
             pMain.Location = new System.Drawing.Point(0, 0);
             pMain.Name = "pMain";
-            pMain.Size = new System.Drawing.Size(542, 201);
+            pMain.Size = new System.Drawing.Size(542, 241);
             pMain.TabIndex = 0;
             // 
             // panel1
@@ -73,6 +74,7 @@
             panel1.Controls.Add(btnCopy);
             panel1.Controls.Add(lblManufacturer);
             panel1.Controls.Add(cbManufacturer);
+            panel1.Controls.Add(btnUse);
             panel1.Controls.Add(btnSearch);
             panel1.Controls.Add(nudTimeout);
             panel1.Controls.Add(lblTimeout);
@@ -92,7 +94,7 @@
             panel1.Dock = System.Windows.Forms.DockStyle.Fill;
             panel1.Location = new System.Drawing.Point(0, 0);
             panel1.Name = "panel1";
-            panel1.Size = new System.Drawing.Size(542, 201);
+            panel1.Size = new System.Drawing.Size(542, 241);
             panel1.TabIndex = 2;
             // 
             // cbIpAddress
@@ -133,6 +135,16 @@
             cbManufacturer.TabIndex = 19;
             cbManufacturer.SelectedIndexChanged += CbManufacturer_SelectedIndexChanged;
             // 
+            // btnUse
+            // 
+            btnUse.Location = new System.Drawing.Point(351, 206);
+            btnUse.Name = "btnUse";
+            btnUse.Size = new System.Drawing.Size(181, 23);
+            btnUse.TabIndex = 23;
+            btnUse.Text = "Use for the camera";
+            btnUse.UseVisualStyleBackColor = true;
+            btnUse.Click += BtnUse_Click;
+            // 
             // btnSearch
             // 
             btnSearch.Location = new System.Drawing.Point(457, 168);
@@ -150,7 +162,8 @@
             nudTimeout.Name = "nudTimeout";
             nudTimeout.Size = new System.Drawing.Size(57, 23);
             nudTimeout.TabIndex = 17;
-            nudTimeout.Value = new decimal(new int[] { 50, 0, 0, 0 });
+            nudTimeout.Minimum = new decimal(new int[] { 50, 0, 0, 0 });
+            nudTimeout.Value = new decimal(new int[] { 2000, 0, 0, 0 });
             // 
             // lblTimeout
             // 
@@ -280,9 +293,11 @@
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            ClientSize = new System.Drawing.Size(542, 201);
+            AcceptButton = btnSearch;
+            ClientSize = new System.Drawing.Size(542, 241);
             Controls.Add(pMain);
             Name = "SearchCameraUrlForm";
+            StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             Text = "Search Camera URL";
             Shown += SearchCameraUrlForm_Shown;
             pMain.ResumeLayout(false);
@@ -299,6 +314,7 @@
 
         private System.Windows.Forms.Panel pMain;
         private System.Windows.Forms.Panel panel1;
+        private System.Windows.Forms.Button btnUse;
         private System.Windows.Forms.Button btnSearch;
         private System.Windows.Forms.NumericUpDown nudTimeout;
         private System.Windows.Forms.Label lblTimeout;

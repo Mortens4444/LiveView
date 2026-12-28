@@ -19,6 +19,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Drawing;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -29,6 +31,10 @@ namespace LiveView.Presenters
         private const string MapHasBeenCreated = "Map '{0}' has been created.";
         private const string MapHasBeenUpdated = "Map '{0}' has been updated.";
         private const string MapHasBeenDeleted = "Map '{0}' has been deleted.";
+
+        /// <summary>LiveView is a 32-bit program, and the whole model is in its memory.</summary>
+        private const int MaxModelSizeInMegabytes = 100;
+
         private readonly IAgentRepository agentRepository;
         private readonly IVideoServerRepository videoServerRepository;
         private readonly ICameraRepository cameraRepository;
@@ -38,15 +44,30 @@ namespace LiveView.Presenters
         private readonly IMapRepository mapRepository;
         private readonly IActionObjectRepository actionObjectRepository;
         private readonly IMapActionObjectRepository mapActionObjectRepository;
+        private readonly MapObjectPictures mapObjectPictures;
         private readonly ILogger<MapCreator> logger;
         private readonly PermissionManager<User> permissionManager;
         private readonly ReadOnlyCollection<GridCamera> gridCameras;
         private readonly Dictionary<Control, MapObjectPlacement> placements = new Dictionary<Control, MapObjectPlacement>();
         private readonly List<int> deletedObjectIds = new List<int>();
+
+        /// <summary>The objects of the 3D model (<see cref="IMapCreatorView.PModelObjects"/>) and their places on it.</summary>
+        private readonly Dictionary<Control, Map3DPoint> modelPositions = new Dictionary<Control, Map3DPoint>();
+
+        /// <summary>The objects that show the picture of their camera; the value is null when it cannot be shown.</summary>
+        private readonly Dictionary<Control, CameraPictureSource> cameraPictures = new Dictionary<Control, CameraPictureSource>();
+
+        /// <summary>The same pictures on the objects of the picture of the map.</summary>
+        private readonly Dictionary<Control, CameraPicturePainter> painters = new Dictionary<Control, CameraPicturePainter>();
         private Mtf.Controls.Models.LocationAndSize imageLocationAndSize;
         private IMapCreatorView view;
         private Map loadedMap;
         private Image image;
+
+        /// <summary>The 3D model of the map (glb), null when it has none.</summary>
+        private byte[] model;
+        private bool modelChanged;
+        private int lastModelObjectKey;
 
         public MapCreatorPresenter(MapCreatorPresenterDependencies dependencies)
             : base(dependencies)
@@ -60,6 +81,7 @@ namespace LiveView.Presenters
             actionObjectRepository = dependencies.ActionObjectRepository;
             mapActionObjectRepository = dependencies.MapActionObjectRepository;
             videoSourceRepository = dependencies.VideoSourceRepository;
+            mapObjectPictures = dependencies.MapObjectPictures;
             logger = dependencies.Logger;
             permissionManager = dependencies.PermissionManager;
 
@@ -70,10 +92,22 @@ namespace LiveView.Presenters
         {
             base.SetView(view);
             this.view = view as IMapCreatorView;
+            this.view.Map3DView.PointPicked += (sender, position) => AddModelObject(position);
+            this.view.Map3DView.ObjectMenuRequested += Map3DView_ObjectMenuRequested;
+            this.view.Map3DView.ObjectChanged += Map3DView_ObjectChanged;
         }
+
+        private bool ShowsModel => MapDto.ShowsModelOf((MapViewMode)Math.Max(0, view.CbViewMode.SelectedIndex), model != null, view.PCanvas.BackgroundImage != null);
 
         public void AddObject(DragEventArgs e = null)
         {
+            if (ShowsModel)
+            {
+                // The view answers with the point of the model, see AddModelObject.
+                view.Map3DView.PickPoint(e == null ? (Point?)null : view.PCanvas.PointToClient(new Point(e.X, e.Y)));
+                return;
+            }
+
             if (e?.Data.GetData(typeof(MovableSizablePanel)) is MovableSizablePanel sourcePanel)
             {
                 var location = view.PCanvas.PointToClient(new Point(e.X, e.Y));
@@ -93,9 +127,156 @@ namespace LiveView.Presenters
             view.PCanvas.Controls.Add(clonedPanel);
         }
 
+        private void AddModelObject(Map3DPoint position)
+        {
+            var panel = view.PTemplate.Clone(Point.Empty);
+            panel.ContextMenuStrip = view.CmsObjectMenu;
+            AddModelObject(panel, position);
+            ShowModelObjects();
+        }
+
+        private void AddModelObject(MovableSizablePanel panel, Map3DPoint position)
+        {
+            // The view knows the object by it: a new object has no id yet.
+            panel.AccessibleName = (++lastModelObjectKey).ToString(CultureInfo.InvariantCulture);
+            view.PModelObjects.Controls.Add(panel);
+            modelPositions[panel] = position;
+        }
+
+        private Control GetModelObject(string key)
+        {
+            return modelPositions.Keys.FirstOrDefault(control => control.AccessibleName == key);
+        }
+
+        private void Map3DView_ObjectChanged(object sender, (string Id, Map3DPoint Position, Size Size) e)
+        {
+            var mapObject = GetModelObject(e.Id);
+            if (mapObject != null)
+            {
+                mapObject.Size = e.Size;
+                modelPositions[mapObject] = e.Position;
+                ShowModelObjects();
+            }
+        }
+
+        /// <summary>The menu belongs to the hidden object, put where the view shows it: so the menu works in the same way as on the picture of the map.</summary>
+        private void Map3DView_ObjectMenuRequested(object sender, (string Id, Point Location) e)
+        {
+            var mapObject = GetModelObject(e.Id);
+            if (mapObject != null)
+            {
+                mapObject.Location = e.Location;
+                view.CmsObjectMenu.Show(mapObject, Point.Empty);
+            }
+        }
+
+        private void ShowModelObjects()
+        {
+            view.Map3DView.ShowObjects(modelPositions.Select(item => new Map3DObject
+            {
+                Id = item.Key.AccessibleName,
+                Position = item.Value,
+                Width = item.Key.Width,
+                Height = item.Key.Height,
+                Comment = item.Key.Text,
+                Image = GetImage(item.Key),
+                Picture = cameraPictures.TryGetValue(item.Key, out var picture) ? picture : null
+            }).ToList());
+        }
+
+        /// <summary>The picture or the 3D model, as it is selected: the map will show the same.</summary>
+        public void ShowSelectedView()
+        {
+            view.Map3DView.Visible = ShowsModel;
+        }
+
+        public void PrepareObjectMenu()
+        {
+            var mapObject = view.CmsObjectMenu.SourceControl;
+            view.TsmiShowPicture.Enabled = mapObject != null && MapObjectPictures.HasCamera(GetAction(mapObject).ActionType);
+            view.TsmiShowPicture.Checked = mapObject != null && cameraPictures.ContainsKey(mapObject);
+        }
+
+        public void ToggleCameraPicture()
+        {
+            var mapObject = view.CmsObjectMenu.SourceControl;
+            if (mapObject == null)
+            {
+                return;
+            }
+
+            if (cameraPictures.ContainsKey(mapObject))
+            {
+                HideCameraPicture(mapObject);
+            }
+            else if (!ShowCameraPicture(mapObject))
+            {
+                ShowInfo("The picture of this camera cannot be shown on a map (its mode has no picture here, or you have no permission to view it).");
+            }
+            ShowModelObjects();
+        }
+
+        /// <returns>False when the picture cannot be shown now. It is saved nevertheless: other users may view the camera.</returns>
+        private bool ShowCameraPicture(Control mapObject)
+        {
+            HideCameraPicture(mapObject);
+            var action = GetAction(mapObject);
+            var picture = mapObjectPictures.Open(action.ActionType, action.ActionReferencedId);
+            cameraPictures[mapObject] = picture;
+            if (picture != null && !modelPositions.ContainsKey(mapObject))
+            {
+                painters[mapObject] = new CameraPicturePainter(mapObject, picture);
+            }
+
+            return picture != null;
+        }
+
+        private void HideCameraPicture(Control mapObject)
+        {
+            if (painters.Remove(mapObject, out var painter))
+            {
+                painter.Dispose();
+            }
+            if (cameraPictures.Remove(mapObject, out var picture))
+            {
+                picture?.Dispose();
+            }
+        }
+
+        /// <summary>Closes the streams of the cameras.</summary>
+        public void CloseCameraPictures()
+        {
+            foreach (var mapObject in cameraPictures.Keys.ToList())
+            {
+                HideCameraPicture(mapObject);
+            }
+        }
+
+        /// <summary>The object has got another camera or map.</summary>
+        private void SetFunctionality(MovableSizablePanel mapObject, object functionality)
+        {
+            mapObject.Tag = functionality;
+            if (cameraPictures.ContainsKey(mapObject))
+            {
+                if (MapObjectPictures.HasCamera(GetAction(mapObject).ActionType))
+                {
+                    ShowCameraPicture(mapObject);
+                }
+                else
+                {
+                    HideCameraPicture(mapObject);
+                }
+                ShowModelObjects();
+            }
+        }
+
         public override void Load()
         {
             var maps = mapRepository.SelectAll();
+            if (view.CbViewMode.SelectedIndex < 0)
+            {
+                view.CbViewMode.SelectedIndex = (int)MapViewMode.Automatic;
+            }
             view.CbMap.AddItemsAndSelectFirst(maps);
             view.TsmiOpenMap.DropDownItems.Clear();
             foreach (var map in maps)
@@ -165,7 +346,7 @@ namespace LiveView.Presenters
 
                 if (sourceControl is MovableSizablePanel movableSizablePanel)
                 {
-                    movableSizablePanel.Tag = menuItem.Tag;
+                    SetFunctionality(movableSizablePanel, menuItem.Tag);
                 }
             }
             else if (sender is ToolStripMenuItem mapMenuItem && mapMenuItem.Tag is Map)
@@ -176,7 +357,7 @@ namespace LiveView.Presenters
 
                 if (sourceControl is MovableSizablePanel movableSizablePanel)
                 {
-                    movableSizablePanel.Tag = mapMenuItem.Tag;
+                    SetFunctionality(movableSizablePanel, mapMenuItem.Tag);
                 }
             }
         }
@@ -197,6 +378,8 @@ namespace LiveView.Presenters
             ClearObjects();
             deletedObjectIds.Clear();
             view.PCanvas.BackgroundImage = Services.ImageConverter.ByteArrayToImage(map.MapImage);
+            SetModel(map.HasModel ? mapRepository.SelectModel(map.Id) : null, false);
+            view.CbViewMode.SelectedIndex = (int)map.ViewMode;
 
             foreach (ActionObject mapObject in mapObjects)
             {
@@ -248,7 +431,21 @@ namespace LiveView.Presenters
                         panel.Tag = videoSource;
                         break;
                 }
+                if (MapObjectDto.GetPosition(mapObject) is Map3DPoint position)
+                {
+                    AddModelObject(panel, position);
+                    if (mapObject.ShowPicture)
+                    {
+                        ShowCameraPicture(panel);
+                    }
+                    continue;
+                }
+
                 view.PCanvas.Controls.Add(panel);
+                if (mapObject.ShowPicture)
+                {
+                    ShowCameraPicture(panel);
+                }
                 if (map.OriginalWidth > 0 && map.OriginalHeight > 0)
                 {
                     placements[panel] = new MapObjectPlacement
@@ -260,12 +457,43 @@ namespace LiveView.Presenters
                 }
             }
             PlaceObjects(imageLocationAndSize);
+            ShowModelObjects();
+            ShowSelectedView();
         }
 
         private void ClearObjects()
         {
-            view.PCanvas.Controls.Clear();
+            ClearPictureObjects();
+            ClearModelObjects();
+        }
+
+        private void ClearPictureObjects()
+        {
+            ClearObjects(view.PCanvas);
             placements.Clear();
+        }
+
+        private void ClearModelObjects()
+        {
+            ClearObjects(view.PModelObjects);
+            modelPositions.Clear();
+            ShowModelObjects();
+        }
+
+        private void ClearObjects(Panel panel)
+        {
+            foreach (Control control in panel.Controls)
+            {
+                HideCameraPicture(control);
+            }
+            panel.Controls.Clear();
+        }
+
+        private void SetModel(byte[] model, bool changed)
+        {
+            this.model = model;
+            modelChanged = changed;
+            view.Map3DView.ShowModel(model, true);
         }
 
         public void DeleteMap()
@@ -292,16 +520,57 @@ namespace LiveView.Presenters
         {
             if (view.OpenFileDialog.ShowDialog() == DialogResult.OK)
             {
-                image = Image.FromFile(view.OpenFileDialog.FileName);
-                view.PCanvas.BackgroundImage = image;
-
-                // The objects of the previous image are deleted from the database too when the map is saved.
-                foreach (Control control in view.PCanvas.Controls)
-                {
-                    MarkAsDeleted(control);
-                }
-                ClearObjects();
+                LoadMapFile(view.OpenFileDialog.FileName);
             }
+        }
+
+        /// <summary>A glb file becomes the 3D model of the map, an image its picture. A map may have both, with their own objects.</summary>
+        public void LoadMapFile(string fileName)
+        {
+            if (GlbFile.HasExtension(fileName))
+            {
+                LoadMapModel(fileName);
+                return;
+            }
+
+            image = Image.FromFile(fileName);
+            view.PCanvas.BackgroundImage = image;
+
+            // The objects of the previous image are deleted from the database too when the map is saved.
+            foreach (Control control in view.PCanvas.Controls)
+            {
+                MarkAsDeleted(control);
+            }
+            ClearPictureObjects();
+            ShowLoadedView(MapViewMode.Picture);
+        }
+
+        private void LoadMapModel(string fileName)
+        {
+            var content = GlbFile.Read(fileName, MaxModelSizeInMegabytes, out var error);
+            if (content == null)
+            {
+                ShowError(error);
+                return;
+            }
+
+            foreach (Control control in view.PModelObjects.Controls)
+            {
+                MarkAsDeleted(control);
+            }
+            ClearModelObjects();
+            SetModel(content, true);
+            ShowLoadedView(MapViewMode.Model);
+        }
+
+        /// <summary>What was loaded is seen at once: when the selected view would hide it, the selection is changed.</summary>
+        private void ShowLoadedView(MapViewMode loaded)
+        {
+            if (ShowsModel != (loaded == MapViewMode.Model))
+            {
+                view.CbViewMode.SelectedIndex = (int)loaded;
+            }
+            ShowSelectedView();
         }
 
         public void CreateNewMap()
@@ -313,11 +582,14 @@ namespace LiveView.Presenters
             deletedObjectIds.Clear();
             loadedMap = null;
             view.PCanvas.BackgroundImage = null;
+            SetModel(null, false);
+            view.CbViewMode.SelectedIndex = (int)MapViewMode.Automatic;
+            ShowSelectedView();
         }
 
         public bool SaveMap()
         {
-            if (imageLocationAndSize == null)
+            if (imageLocationAndSize == null && model == null)
             {
                 ShowError("Load an image for the map before saving it.");
                 return false;
@@ -355,7 +627,14 @@ namespace LiveView.Presenters
                 logger.LogInfo(MapManagementPermissions.Create, MapHasBeenCreated, map);
             }
 
-            foreach (Control control in view.PCanvas.Controls)
+            if (modelChanged || (existingMap == null && model != null))
+            {
+                // It may be large: it is not written again when only the objects have changed.
+                mapRepository.UpdateModel(mapId, model);
+                modelChanged = false;
+            }
+
+            foreach (var control in view.PCanvas.Controls.Cast<Control>().Concat(view.PModelObjects.Controls.Cast<Control>()))
             {
                 var mapObject = GetMapObject(control);
 
@@ -398,24 +677,43 @@ namespace LiveView.Presenters
 
         private ActionObject GetMapObject(Control control)
         {
-            byte[] mapObjectImage;
+            var mapObject = GetAction(control);
+            mapObject.Comment = control.Text;
+            mapObject.Width = control.Size.Width;
+            mapObject.Height = control.Size.Height;
+            mapObject.Image = GetImage(control);
+            mapObject.ShowPicture = cameraPictures.ContainsKey(control);
+            if (modelPositions.TryGetValue(control, out var position))
+            {
+                mapObject.PositionX = position.X;
+                mapObject.PositionY = position.Y;
+                mapObject.PositionZ = position.Z;
+            }
+            else
+            {
+                mapObject.X = control.Location.X - imageLocationAndSize.Left;
+                mapObject.Y = control.Location.Y - imageLocationAndSize.Top;
+            }
+
+            return mapObject;
+        }
+
+        private static byte[] GetImage(Control control)
+        {
             try
             {
-                mapObjectImage = Services.ImageConverter.ImageToByteArray(control.BackgroundImage);
+                return Services.ImageConverter.ImageToByteArray(control.BackgroundImage);
             }
             catch
             {
-                mapObjectImage = null;
+                return null;
             }
-            var mapObject = new ActionObject
-            {
-                Comment = control.Text,
-                X = control.Location.X - imageLocationAndSize.Left,
-                Y = control.Location.Y - imageLocationAndSize.Top,
-                Width = control.Size.Width,
-                Height = control.Size.Height,
-                Image = mapObjectImage
-            };
+        }
+
+        /// <summary>What the object does when it is clicked.</summary>
+        private ActionObject GetAction(Control control)
+        {
+            var mapObject = new ActionObject();
             if (control.Tag is Camera camera)
             {
                 mapObject.ActionType = MapActionType.OpenCamera;
@@ -425,9 +723,7 @@ namespace LiveView.Presenters
             {
                 mapObject.ActionType = MapActionType.OpenVideoSource;
                 var videoSourceInfo = videoSourceRepository.SelectVideoSourceAndAgentInfoByName(videoSource.Agent.ServerIp, videoSource.Name);
-                var agent = videoSourceInfo?.Item1;
-                var video = videoSourceInfo?.Item2;
-                mapObject.ActionReferencedId = video?.Id ?? 0;
+                mapObject.ActionReferencedId = videoSourceInfo?.Item2?.Id ?? 0;
             }
             else if (control.Tag is CameraFunction preset)
             {
@@ -457,8 +753,9 @@ namespace LiveView.Presenters
                 Comment = view.RtbComment.Text,
                 // A failed conversion must not be saved as a missing image: it would delete the image of the map.
                 MapImage = Services.ImageConverter.ImageToByteArray(view.PCanvas.BackgroundImage),
-                OriginalHeight = imageLocationAndSize.Height,
-                OriginalWidth = imageLocationAndSize.Width
+                OriginalHeight = imageLocationAndSize?.Height ?? 0,
+                OriginalWidth = imageLocationAndSize?.Width ?? 0,
+                ViewMode = (MapViewMode)Math.Max(0, view.CbViewMode.SelectedIndex)
             };
         }
 
@@ -467,7 +764,7 @@ namespace LiveView.Presenters
             e.Effect = e.Data.GetDataPresent(typeof(MovableSizablePanel)) ? DragDropEffects.Move : DragDropEffects.None;
         }
 
-        public static void AddCommentToPanel(object sender)
+        public void AddCommentToPanel(object sender)
         {
             if (sender is ToolStripTextBox menuTextBox)
             {
@@ -478,6 +775,7 @@ namespace LiveView.Presenters
                 if (sourceControl is MovableSizablePanel movableSizablePanel)
                 {
                     movableSizablePanel.Text = menuTextBox.Text;
+                    ShowModelObjects();
                 }
             }
         }
@@ -506,8 +804,11 @@ namespace LiveView.Presenters
                 if (sourceControl is MovableSizablePanel movableSizablePanel)
                 {
                     MarkAsDeleted(movableSizablePanel);
+                    HideCameraPicture(movableSizablePanel);
                     placements.Remove(movableSizablePanel);
+                    modelPositions.Remove(movableSizablePanel);
                     movableSizablePanel.Parent.Controls.Remove(movableSizablePanel);
+                    ShowModelObjects();
                 }
             }
         }
@@ -533,6 +834,7 @@ namespace LiveView.Presenters
                 {
                     movableSizablePanel.BackgroundImage = view.IlImages.Images[1];
                     movableSizablePanel.BackgroundImageLayout = ImageLayout.Zoom;
+                    ShowModelObjects();
                 }
             }
         }
@@ -549,6 +851,7 @@ namespace LiveView.Presenters
                 {
                     movableSizablePanel.BackgroundImage = view.IlImages.Images[0];
                     movableSizablePanel.BackgroundImageLayout = ImageLayout.Zoom;
+                    ShowModelObjects();
                 }
             }
         }
@@ -568,6 +871,7 @@ namespace LiveView.Presenters
                         image = Image.FromFile(view.OpenFileDialog.FileName);
                         movableSizablePanel.BackgroundImage = image;
                         movableSizablePanel.BackgroundImageLayout = ImageLayout.Zoom;
+                        ShowModelObjects();
                     }
                 }
             }

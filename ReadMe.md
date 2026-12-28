@@ -50,7 +50,7 @@ The `LiveView.Agent.exe` uses an `App.config` file for its settings. Below is an
 LiveView can start the agent of its own computer, so the webcams and the desktop of this computer can be watched like those of the others.
 
 1. Turn on **Options > General options > General > Start agent on this computer when program starts** (off by default).
-2. Restart LiveView. The agent starts without a window, and stops with LiveView.
+2. Restart LiveView, or [start the agent](#starting-and-stopping-them) at once. It has no window, and stops with LiveView.
 3. To share the screens as cameras, open **Main > Server and camera management**, select the agent of this computer under **Agents** (or its "Screen cameras: not available" line), press **Modify**, and set a password of 8-32 characters.
 
 Where its settings come from:
@@ -81,8 +81,22 @@ Where its settings come from:
 | | `Agent of this computer: Starting...` or `Not running` | The agent of the LiveView computer has not connected yet, is turned off, or has stopped. |
 | **Web server** | `https://192.168.0.10:7125/mobile/` | The address to open on the phone ([LiveView on a phone](#liveview-on-a-phone)). |
 | | `Starting...` or `Not running` | The web server is not available yet, is turned off, or has stopped. |
+| **LiveView server** | `Port: 4444 (192.168.0.10)` | The port of this LiveView (`LiveView.Server.ListenerPort`) and the addresses of its computer. The sequences, the camera windows and the agents connect to it, and LiveView controls them through it. The status bar of the main window shows it too (`0.0.0.0:4444`: on every address of the computer). |
+| | `Sequence: Night (127.0.0.1:50125)` | A running sequence (`Sequence.exe`) and the address it has connected from. The process ID is in the tooltip. |
+| | `Camera: Gate (127.0.0.1:50126)` | An open camera window (`CameraApp.exe`). The cameras inside a sequence are not listed one by one. |
+| | `Not running` | The port was in use when LiveView started: it cannot control the sequences and the cameras, and the agents cannot connect. |
+| **VNC clients** | `192.168.0.20:5900` | An open window of **Tools > VNC client**, and the computer it shows. |
 
 When something has stopped or could not start, the tooltip of its "Not running" line is the reason. It is in the Log viewer too.
+
+### Starting and stopping them
+
+The web server and the agent of the LiveView computer can be started, stopped and restarted like a service: select one of their lines in **Main > Server and camera management** (or **Web server** itself), and press **Start**, **Stop** or **Restart**.
+
+- It needs the permission to change the general options.
+- The buttons do not change the general options: these decide what starts with LiveView the next time. What is turned off there can be started here too, and it stops with LiveView.
+- Whoever uses the web server on a phone has to log in again after it was restarted.
+- The agents of other computers, and one that was started by hand, cannot be started or stopped here.
 
 ---
 
@@ -134,6 +148,10 @@ On Windows 11 the agent can also add the screens to Windows as webcams, which Te
 - **Sequence.exe**: Manages the predefined grids and sequences for display.
 - **LiveView.Agent.exe**: Handles background processing and configurations for video sources.
 
+**Help > About** shows the version of the installer LiveView was built with, and the commit in brackets.
+
+The **Log viewer** can show one type of entries: operations of the users, events, errors (entries with an exception), or messages (everything else, e.g. that a program has started).
+
 ---
 
 ## Placeholders in camera URLs
@@ -142,6 +160,55 @@ The stream URL and the custom commands of a camera (camera properties) can hold 
 
 - The URL is stored, shown and exported with the placeholders. LiveView puts in the username and the password (URL encoded) and the IP address of the camera only when it connects to the camera.
 - The recorder service does not know them: `recorder.json` has its own `UserName` and `Password`.
+- The URL finder (the button with the magnifier) and **Fill in the custom commands** write such URLs, see [Adding and recording cameras](Documentation/Adding%20cameras.md#3-set-its-properties).
+
+---
+
+## Updating an existing database
+
+LiveView makes the tables of a new database itself, but does not change the ones that exist. A database made before December 2026 needs these once, before the new LiveView is started:
+
+```sql
+ALTER TABLE Cameras ADD Manufacturer NVARCHAR(100) NULL, RecognizePlates BIT NOT NULL CONSTRAINT DF_Cameras_RecognizePlates DEFAULT 0;
+ALTER TABLE Maps ADD ViewMode TINYINT NOT NULL DEFAULT 0, Model VARBINARY(MAX) NULL;
+ALTER TABLE ActionObjects ADD ShowPicture BIT NOT NULL DEFAULT 0, PositionX FLOAT NULL, PositionY FLOAT NULL, PositionZ FLOAT NULL;
+ALTER TABLE ReadLicensePlates ADD Status TINYINT NOT NULL DEFAULT 0;
+```
+
+Then run `Database/Scripts/Setup/CreateTables.sql`: it creates the missing tables (`RoadSections`, `SpeedViolations`), and leaves the others alone.
+
+---
+
+## Maps in 3D
+
+**Map creator** loads a 3D model (`.glb`, at most 100 MB) as a map, besides the pictures. The model can be turned with the mouse, and zoomed with the wheel or the slider in the lower right corner.
+
+- **What to show**: the picture, the 3D model, or automatic (the model when there is one).
+- An object of the map that opens a camera or a video source can show its live picture, on the picture and in the 3D view too. It is shown only to a user who may watch that camera.
+- It needs the Microsoft Edge WebView2 Runtime, which is part of Windows 11. The view is made with [three.js](https://threejs.org) (MIT), it is in LiveView, nothing is loaded from the internet.
+- The picture of a user (**Profile**) can be a `.glb` file too, at most 20 MB.
+
+---
+
+## License plate recognition
+
+LiveView can read the license plates on the pictures of a camera, look for them among the wanted ones of the Hungarian police, and calculate the average speed of a car between two cameras.
+
+1. Turn on **Read the license plates while LiveView runs...** in the properties of the camera (**Motion recording** tab). It is off by default.
+2. **Tools > License plate recognition** shows the plates with their pictures. A wanted plate opens this window at once, with a sound. A double click on it opens its page on police.hu.
+
+It works while LiveView runs, with the cameras that the logged in user may watch. The recognition runs on this computer. A plate counts when it was read the same way on two pictures; the camera has to see it large enough (about 100 pixels wide) and sharp.
+
+**Wanted plates.** The list is the one of [police.hu](https://www.police.hu/hu/koral/forgalmi-rendszam-korozesek). When Kalmar runs on the same SQL Server (`Kalmar` database, `WantedVehiclePlates` table), its list is used while it is fresher than a day. Otherwise LiveView downloads the list once a day (about 6 minutes, in the background) to `%LOCALAPPDATA%\Sziltech\LiveView\WantedLicensePlates.txt`. A plate that is on the list is asked from police.hu again before it is shown as wanted. Check a hit yourself before you do anything: a misread character is another car.
+
+**Average speed.** On the **Road sections** page set two cameras, their distance on the road and the speed limit. The plates of these cameras are read even when the check box of step 1 is off. When a car was seen by both cameras in less time than the limit allows, in either direction, it gets on the **Average speed** page with the two pictures, the distance and the calculated speed.
+
+- The time is when the picture of the first reading has arrived, so it can be wrong by about a second: 4% on a section that takes 25 s. Longer sections are more accurate.
+- It is not a certified speed meter, a fine cannot be based on it.
+
+**What is stored.** Only the wanted cars and the ones that were too fast, with their pictures, until somebody deletes them. The other plates stay in the memory (the last 100), they are not stored, logged or sent anywhere. License plates are personal data: whoever runs the cameras has to have a legal basis for reading them, and has to tell people about it.
+
+The two recognition models and their license (MIT) are in `LiveView/Resources/LicensePlates`.
 
 ---
 
@@ -150,9 +217,9 @@ The stream URL and the custom commands of a camera (camera properties) can hold 
 `LiveView.WebApi` has a page for phones (Android and iPhone, in the browser): the cameras of the user, their live picture, PTZ and presets.
 
 1. LiveView must use the SQL Server database (not the in-memory mode).
-2. Turn on "Start web server when program starts" in the general options (General tab, off by default) and restart LiveView: it starts the web server too, and the web server stops with LiveView. The address to open on the phone (`https://...:7125/mobile/`) is in the server and camera management under **Web server**, and so is the reason when the web server cannot run (e.g. the port is in use). Both are in the Log Viewer too. The ASP.NET Core Runtime 11 (x86) must be installed.
+2. Turn on "Start web server when program starts" in the general options (General tab, off by default) and restart LiveView: it starts the web server too, and the web server stops with LiveView. It can be [started and stopped](#starting-and-stopping-them) without restarting LiveView too. The address to open on the phone (`https://...:7125/mobile/`) is in the server and camera management under **Web server**, and so is the reason when the web server cannot run (e.g. the port is in use). Both are in the Log Viewer too. The ASP.NET Core Runtime 11 (x86) must be installed.
 3. If the phone cannot reach it, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView phone access' -Direction Inbound -Protocol TCP -LocalPort 7125 -Profile Private -Action Allow`
-4. The phone warns about the certificate once: LiveView makes it itself, accept it. Log in with a LiveView user (again after every restart of LiveView).
+4. The phone warns about the certificate once: LiveView makes it itself, accept it. Log in with a LiveView user (again after every restart of LiveView or of the web server).
 5. "Add to Home screen" in the menu of the browser makes an icon for it.
 
 - For development it can be started without LiveView: `powershell -ExecutionPolicy Bypass -File "LiveView.WebApi\Start phone access.ps1"`. It uses the connection string in `LiveView.WebApi\App.config` and the development certificate of .NET.

@@ -3,6 +3,7 @@ using Database.Interfaces;
 using Database.Models;
 using Database.Services.PasswordHashers;
 using LiveView.Core.Services;
+using LiveView.Dto;
 using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
@@ -58,6 +59,9 @@ namespace LiveView.Presenters
             view.Camera.FullscreenMode = (CameraMode)Enum.Parse(typeof(CameraMode), view.CbFullscreenMode.SelectedItem.ToString());
             view.Camera.VideoSourceId = (view.CbVideoSources.SelectedItem as VideoSource)?.Id;
             view.Camera.MotionPopup = view.ChkMotionPopup.Checked;
+            view.Camera.RecognizePlates = view.ChkRecognizePlates.Checked;
+            var manufacturer = view.CbManufacturer.Text.Trim();
+            view.Camera.Manufacturer = manufacturer.Length > 0 ? manufacturer : null;
 
             cameraRepository.Update(view.Camera);
             logger.LogInfo(CameraManagementPermissions.Update, "Camera '{0}' properties has been changed.", view.Camera.CameraName);
@@ -96,6 +100,9 @@ namespace LiveView.Presenters
             view.TbStreamUrl.Text = view.Camera.StreamUrl;
             view.NudStreamId.Value = view.Camera.StreamId ?? 0;
             view.ChkMotionPopup.Checked = view.Camera.MotionPopup;
+            view.ChkRecognizePlates.Checked = view.Camera.RecognizePlates;
+            view.CbManufacturer.Items.AddRange(SearchCameraUrlService.GetManufacturers().ToArray<object>());
+            view.CbManufacturer.Text = view.Camera.Manufacturer ?? String.Empty;
 
             view.CbFullscreenMode.SelectedIndexChanged += (object sender, EventArgs e) =>
             {
@@ -124,22 +131,96 @@ namespace LiveView.Presenters
             }
 
             view.LvCameraFunctions.AddItems(cameraFunctionRepository.SelectWhere(new { CameraId = view.Camera.Id }),
-                cameraFunction =>
-                {
-                    var result = new ListViewItem(cameraFunction.FunctionId.ToString())
-                    {
-                        Tag = cameraFunction,
-                        ImageIndex = PlayImageIndex
-                    };
-                    result.SubItems.Add(cameraFunction.FunctionCallback);
-                    result.SubItems.Add(GetCameraFunctionParametersString(cameraFunction));
-                    return result;
-                });
+                CreateListViewItem);
         }
 
+        private static ListViewItem CreateListViewItem(CameraFunction cameraFunction)
+        {
+            var result = new ListViewItem(cameraFunction.FunctionId.ToString())
+            {
+                Tag = cameraFunction,
+                ImageIndex = PlayImageIndex
+            };
+            result.SubItems.Add(cameraFunction.FunctionCallback);
+            result.SubItems.Add(GetCameraFunctionParametersString(cameraFunction));
+            return result;
+        }
+
+        /// <summary>Searches the stream URL of the camera; the chosen one gets into the form, it is stored by <see cref="Save"/>.</summary>
         public void ShowSearchCameraUrlForm()
         {
-            ShowForm<SearchCameraUrlForm>();
+            var netCamera = new NetCamera
+            {
+                IpAddress = view.TbCameraIpAddress.Text,
+                Username = view.TbCameraUsername.Text,
+                Password = view.TbCameraPassword.Password,
+                Manufacturer = view.CbManufacturer.Text.Trim(),
+                Mode = Enum.TryParse(view.CbFullscreenMode.SelectedItem?.ToString(), out CameraMode mode) ? mode : (CameraMode?)null
+            };
+            if (ShowDialog<SearchCameraUrlForm>(netCamera))
+            {
+                SetFoundCamera(netCamera);
+            }
+        }
+
+        public void SetFoundCamera(NetCamera netCamera)
+        {
+            view.TbCameraIpAddress.Text = netCamera.IpAddress;
+            view.TbCameraUsername.Text = netCamera.Username;
+            view.TbCameraPassword.Password = netCamera.Password;
+            view.CbManufacturer.Text = netCamera.Manufacturer;
+            if (netCamera.Mode.HasValue)
+            {
+                view.CbFullscreenMode.SelectedItem = netCamera.Mode.ToString();
+            }
+            view.TbStreamUrl.Text = netCamera.StreamUrl;
+        }
+
+        /// <summary>Asks the camera which commands it knows, and adds the missing ones to its custom commands. The existing ones are not changed.</summary>
+        public async Task FillCameraFunctionsAsync()
+        {
+            view.BtnFillCommands.Enabled = false;
+            try
+            {
+                var camera = GetCameraOfTheForm();
+                var commandSet = await Task.Run(() => CameraCommandSet.Find(camera)).ConfigureAwait(true);
+                if (view.BtnFillCommands.IsDisposed)
+                {
+                    return;
+                }
+
+                if (commandSet == null)
+                {
+                    ShowError("LiveView does not know the commands of this camera, or the camera does not answer. Check its IP address, username and password.");
+                    return;
+                }
+
+                AddCameraFunctions(commandSet);
+            }
+            catch (Exception ex)
+            {
+                logger.LogException(ex);
+                ShowError(ex);
+            }
+            finally
+            {
+                view.BtnFillCommands.Enabled = true;
+            }
+        }
+
+        public void AddCameraFunctions(CameraCommandSet commandSet)
+        {
+            var existing = new HashSet<CameraFunctionType>(cameraFunctionRepository.SelectWhere(new { CameraId = view.Camera.Id }).Select(cameraFunction => cameraFunction.FunctionId));
+            var missing = commandSet.Commands.Where(command => !existing.Contains(command.Key)).ToList();
+            foreach (var command in missing)
+            {
+                var cameraFunction = new CameraFunction { CameraId = view.Camera.Id, FunctionId = command.Key, FunctionCallback = command.Value };
+                cameraFunction.Id = cameraFunctionRepository.InsertAndReturnId<int>(cameraFunction);
+                view.LvCameraFunctions.Items.Add(CreateListViewItem(cameraFunction));
+            }
+
+            logger.LogInfo(CameraManagementPermissions.Update, "Custom commands ({0}) have been added to camera '{1}'.", missing.Count, view.Camera.CameraName);
+            ShowInfo($"{Lng.Elem("Type of the camera commands")}: {commandSet.Name}. {Lng.Elem("Added commands")}: {missing.Count}. {Lng.Elem("Commands the camera already had (not changed)")}: {commandSet.Commands.Count - missing.Count}.");
         }
 
         public void AddNewCameraFunction()
@@ -217,15 +298,20 @@ namespace LiveView.Presenters
 
         private Task RunCameraFunctionAsync(CameraFunction cameraFunction)
         {
-            // The IP address, the username and the password of the form: a command can be tried before the camera is saved.
-            var camera = new Camera
+            return SendCameraFunctionAsync(cameraFunction, GetCameraOfTheForm(), logger);
+        }
+
+        /// <summary>The IP address, the username and the password of the form: a command can be tried before the camera is saved.</summary>
+        private Camera GetCameraOfTheForm()
+        {
+            return new Camera
             {
                 CameraName = view.Camera.CameraName,
                 IpAddress = view.TbCameraIpAddress.Text,
+                StreamUrl = view.TbStreamUrl.Text,
                 EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt(view.TbCameraUsername.Text),
                 EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt(view.TbCameraPassword.Password)
             };
-            return SendCameraFunctionAsync(cameraFunction, camera, logger);
         }
 
         /// <summary>The commands of the list (also the ones added now), or of the database when the list has none.</summary>

@@ -30,7 +30,6 @@
         {
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(AddGrid));
             pMain = new System.Windows.Forms.Panel();
-            axVideoPlayerWindow = new Mtf.Controls.Video.ActiveX.AxVideoPlayerWindow();
             ssStatusStrip = new System.Windows.Forms.StatusStrip();
             tsbPrevious = new System.Windows.Forms.ToolStripButton();
             tsbPlayOrPause = new System.Windows.Forms.ToolStripButton();
@@ -104,7 +103,6 @@
             lblGridName = new System.Windows.Forms.Label();
             btnSave = new System.Windows.Forms.Button();
             btnClose = new System.Windows.Forms.Button();
-            mtfCamera = new Mtf.Controls.MtfPictureBox();
             pMain.SuspendLayout();
             ssStatusStrip.SuspendLayout();
             pEditor.SuspendLayout();
@@ -121,14 +119,11 @@
             ((System.ComponentModel.ISupportInitialize)nudNumberOfRows).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudNumberOfColumns).BeginInit();
             gbProperties.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)mtfCamera).BeginInit();
             SuspendLayout();
             // 
             // pMain
             // 
             pMain.BackColor = System.Drawing.Color.Gray;
-            pMain.Controls.Add(mtfCamera);
-            pMain.Controls.Add(axVideoPlayerWindow);
             pMain.Controls.Add(ssStatusStrip);
             pMain.Controls.Add(pEditor);
             pMain.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -138,18 +133,6 @@
             pMain.Size = new System.Drawing.Size(742, 835);
             pMain.TabIndex = 0;
             pMain.Paint += PMain_Paint;
-            // 
-            // axVideoPlayerWindow
-            // 
-            axVideoPlayerWindow.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-            axVideoPlayerWindow.Location = new System.Drawing.Point(220, 12);
-            axVideoPlayerWindow.Name = "axVideoPlayerWindow";
-            axVideoPlayerWindow.OverlayFont = (System.Drawing.Font)resources.GetObject("axVideoPlayerWindow.OverlayFont");
-            axVideoPlayerWindow.OverlayLocation = new System.Drawing.Point(10, 10);
-            axVideoPlayerWindow.OverlayText = "";
-            axVideoPlayerWindow.Size = new System.Drawing.Size(114, 76);
-            axVideoPlayerWindow.TabIndex = 7;
-            axVideoPlayerWindow.Visible = false;
             // 
             // ssStatusStrip
             // 
@@ -911,6 +894,7 @@
             chkConnectToCamera.TabIndex = 2;
             chkConnectToCamera.Text = "Connect to camera";
             chkConnectToCamera.UseVisualStyleBackColor = true;
+            chkConnectToCamera.CheckedChanged += ChkConnectToCamera_CheckedChanged;
             // 
             // tbGridName
             // 
@@ -958,22 +942,6 @@
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += BtnClose_Click;
             // 
-            // mtfCamera
-            // 
-            mtfCamera.BackgroundPaintDebounceIntervalInMs = 0;
-            mtfCamera.Location = new System.Drawing.Point(220, 98);
-            mtfCamera.Name = "mtfCamera";
-            mtfCamera.OriginalSize = new System.Drawing.Size(0, 0);
-            mtfCamera.PaintDebounceIntervalInMs = 0;
-            mtfCamera.RepositioningAndResizingControlsOnResize = false;
-            mtfCamera.ResizeDebounceIntervalInMs = 0;
-            mtfCamera.ShowPaintErrors = false;
-            mtfCamera.ShowResizeErrors = false;
-            mtfCamera.Size = new System.Drawing.Size(114, 71);
-            mtfCamera.TabIndex = 8;
-            mtfCamera.TabStop = false;
-            mtfCamera.Visible = false;
-            // 
             // AddGrid
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
@@ -985,6 +953,7 @@
             Name = "AddGrid";
             StartPosition = System.Windows.Forms.FormStartPosition.Manual;
             Text = "New grid";
+            FormClosed += AddGrid_FormClosed;
             Shown += AddGrid_Shown;
             pMain.ResumeLayout(false);
             pMain.PerformLayout();
@@ -1007,7 +976,6 @@
             ((System.ComponentModel.ISupportInitialize)nudNumberOfColumns).EndInit();
             gbProperties.ResumeLayout(false);
             gbProperties.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)mtfCamera).EndInit();
             ResumeLayout(false);
         }
 
@@ -1087,7 +1055,5 @@
         private System.Windows.Forms.Label lblGridName;
         private System.Windows.Forms.Button btnSave;
         private System.Windows.Forms.Button btnClose;
-        private Mtf.Controls.Video.ActiveX.AxVideoPlayerWindow axVideoPlayerWindow;
-        private Mtf.Controls.MtfPictureBox mtfCamera;
     }
 }

@@ -2,6 +2,7 @@
 using LiveView.Core.Interfaces;
 using LiveView.Forms;
 using Microsoft.Extensions.Logging;
+using Mtf.Permissions.Services;
 
 namespace LiveView.Models.Dependencies
 {
@@ -17,6 +18,7 @@ namespace LiveView.Models.Dependencies
             IGridCameraRepository gridCameraRepository,
             ISequenceRepository sequenceRepository,
             ISequenceGridsRepository sequenceGridsRepository,
+            PermissionManager<Database.Models.User> permissionManager,
             ILogger<AddGrid> logger)
             : base(generalOptionsRepository)
         {
@@ -28,6 +30,7 @@ namespace LiveView.Models.Dependencies
             GridCameraRepository = gridCameraRepository;
             SequenceRepository = sequenceRepository;
             SequenceGridsRepository = sequenceGridsRepository;
+            PermissionManager = permissionManager;
             Logger = logger;
         }
 
@@ -46,6 +49,8 @@ namespace LiveView.Models.Dependencies
         public ISequenceRepository SequenceRepository { get; private set; }
 
         public ISequenceGridsRepository SequenceGridsRepository { get; private set; }
+
+        public PermissionManager<Database.Models.User> PermissionManager { get; private set; }
 
         public ILogger<AddGrid> Logger { get; private set; }
     }

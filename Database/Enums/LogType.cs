@@ -5,6 +5,7 @@
         Any,
         Operation,
         Event,
-        Error
+        Error,
+        Message
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Database.Interfaces;
+using LiveView.Services;
 
 namespace LiveView.Models.Dependencies
 {
@@ -9,8 +10,10 @@ namespace LiveView.Models.Dependencies
             ICameraRepository cameraRepository,
             IVideoSourceRepository videoSourceRepository,
             IAgentRepository agentRepository,
-            IActionObjectRepository actionObjectRepository)
+            IActionObjectRepository actionObjectRepository,
+            MapObjectPictures mapObjectPictures)
         {
+            MapObjectPictures = mapObjectPictures;
             AgentRepository = agentRepository;
             CameraRepository = cameraRepository;
             MapRepository = mapRepository;
@@ -27,5 +30,7 @@ namespace LiveView.Models.Dependencies
         public IActionObjectRepository ActionObjectRepository { get; private set; }
         
         public IVideoSourceRepository VideoSourceRepository { get; private set; }
+
+        public MapObjectPictures MapObjectPictures { get; private set; }
     }
 }

@@ -1,0 +1,1 @@
+﻿DELETE FROM RoadSections WHERE Id = @Id;

@@ -1,4 +1,5 @@
-﻿using LiveView.Interfaces;
+﻿using LiveView.Dto;
+using LiveView.Interfaces;
 using LiveView.Presenters;
 using Mtf.LanguageService.Windows.Forms;
 using System;
@@ -28,10 +29,15 @@ namespace LiveView.Forms
 
         public NumericUpDown NudHeight => nudHeight;
 
-        public SearchCameraUrlForm(IServiceProvider serviceProvider) : base(serviceProvider, typeof(SearchCameraUrlPresenter))
+        private readonly NetCamera camera;
+
+        /// <param name="camera">The camera whose URL is searched; it gets the chosen URL with the manufacturer and the login data when the dialog result is OK.</param>
+        public SearchCameraUrlForm(IServiceProvider serviceProvider, NetCamera camera) : base(serviceProvider, typeof(SearchCameraUrlPresenter))
         {
+            this.camera = camera;
             InitializeComponent();
             Translator.Translate(this);
+            lblTimeout.Text += " (ms)";
         }
 
         private void CbManufacturer_SelectedIndexChanged(object sender, EventArgs e)
@@ -44,6 +50,14 @@ namespace LiveView.Forms
             presenter.Search();
         }
 
+        private void BtnUse_Click(object sender, EventArgs e)
+        {
+            if (presenter.UseUrl(camera))
+            {
+                DialogResult = DialogResult.OK;
+            }
+        }
+
         private void BtnCopy_Click(object sender, EventArgs e)
         {
             presenter.CopyUrlToClipboard();
@@ -53,6 +67,7 @@ namespace LiveView.Forms
         {
             presenter = Presenter as SearchCameraUrlPresenter;
             presenter.Load();
+            presenter.SetCamera(camera);
         }
     }
 }

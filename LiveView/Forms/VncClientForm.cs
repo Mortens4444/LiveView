@@ -20,6 +20,8 @@ namespace LiveView.Forms
     /// </summary>
     public partial class VncClientForm : Form
     {
+        private static readonly Icon WindowIcon = Icon.FromHandle(Properties.Resources.vnc.GetHicon());
+
         private readonly VncClient vncClient;
         private readonly string host;
 
@@ -34,10 +36,13 @@ namespace LiveView.Forms
             InitializeComponent();
             host = ipOrHostname;
             ShowRecordButton(false);
+            Icon = WindowIcon;
+            Text = $"{Lng.Elem("VNC client")} - {ipOrHostname}:{port}";
             vncClient = new VncClient(ipOrHostname, port, password);
             vncClient.ErrorOccurred += VncClient_ErrorOccurred;
             vncClient.FrameArrived += VncClient_FrameArrived;
             vncClient.Start();
+            Globals.VncClients[this] = $"{ipOrHostname}:{port}";
         }
 
         private void VncClient_FrameArrived(object sender, FrameArrivedEventArgs e)
@@ -187,6 +192,7 @@ namespace LiveView.Forms
 
         private void VncClientForm_FormClosing(object sender, FormClosingEventArgs e)
         {
+            Globals.VncClients.TryRemove(this, out _);
             vncClient.FrameArrived -= VncClient_FrameArrived;
             vncClient.ErrorOccurred -= VncClient_ErrorOccurred;
             vncClient.Dispose();

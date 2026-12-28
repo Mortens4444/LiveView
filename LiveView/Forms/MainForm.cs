@@ -357,5 +357,12 @@ namespace LiveView.Forms
             permissionManager.EnsurePermissions();
             presenter.OpenVncClientWindow();
         }
+
+        [RequirePermission(CameraManagementPermissions.Select)]
+        private void TsmiLicensePlates_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.ShowLicensePlates();
+        }
     }
 }

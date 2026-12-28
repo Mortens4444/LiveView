@@ -25,6 +25,9 @@ namespace LiveView.Interfaces
 
         PictureBox PbPicture { get; }
 
+        /// <summary>Shown instead of <see cref="PbPicture"/> when the picture of the profile is a 3D model.</summary>
+        IMap3DView PictureModel { get; }
+
         OpenFileDialog OpenFileDialog { get; }
     }
 }

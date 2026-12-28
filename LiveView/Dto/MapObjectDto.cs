@@ -39,6 +39,18 @@ namespace LiveView.Dto
 
         public Image Image { get; set; }
 
+        /// <summary>Shows the live picture of the camera in place of the image.</summary>
+        public bool ShowPicture { get; set; }
+
+        /// <summary>The place on the 3D model, null when the object is on the picture of the map.</summary>
+        public Map3DPoint? Position { get; set; }
+
+        /// <summary>The place of an object on the 3D model of its map, null when it is on the picture.</summary>
+        public static Map3DPoint? GetPosition(ActionObject mapObject)
+        {
+            return mapObject.PositionX is double x && mapObject.PositionY is double y && mapObject.PositionZ is double z ? new Map3DPoint(x, y, z) : (Map3DPoint?)null;
+        }
+
         public static MapObjectDto FromModel(ActionObject mapObject)
         {
             return new MapObjectDto
@@ -50,6 +62,8 @@ namespace LiveView.Dto
                 ActionType = mapObject.ActionType,
                 ActionReferencedId = mapObject.ActionReferencedId,
                 FunctionId = mapObject.FunctionId,
+                ShowPicture = mapObject.ShowPicture,
+                Position = GetPosition(mapObject),
                 Comment = mapObject.Comment
             };
         }

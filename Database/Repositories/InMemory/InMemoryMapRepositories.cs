@@ -9,9 +9,37 @@ namespace Database.Repositories.InMemory;
 
 public sealed class InMemoryMapRepository : InMemoryRepository<Map, int>, IMapRepository
 {
+    public byte[] SelectModel(int mapId)
+    {
+        lock (SyncRoot)
+        {
+            return InMemoryStore<MapModel>.Items.FirstOrDefault(item => item.MapId == mapId)?.Model;
+        }
+    }
+
+    public void UpdateModel(int mapId, byte[] model)
+    {
+        lock (SyncRoot)
+        {
+            InMemoryStore<MapModel>.Items.RemoveAll(item => item.MapId == mapId);
+            if (model != null && Items.Any(map => map.Id == mapId))
+            {
+                InMemoryStore<MapModel>.Items.Add(new MapModel { MapId = mapId, Model = model });
+            }
+        }
+    }
+
+    protected override Map Hydrate(Map map)
+    {
+        map.HasModel = InMemoryStore<MapModel>.Items.Any(item => item.MapId == map.Id);
+        return map;
+    }
+
     /// <summary>Same as DeleteMap.sql: action objects that were only on this map are deleted with it.</summary>
     protected override void OnDeleted(Map map)
     {
+        InMemoryStore<MapModel>.Items.RemoveAll(item => item.MapId == map.Id);
+
         var actionObjectIds = InMemoryStore<MapActionObject>.Items
             .Where(mapActionObject => mapActionObject.MapId == map.Id)
             .Select(mapActionObject => mapActionObject.ActionObjectId)
@@ -27,6 +55,13 @@ public sealed class InMemoryMapRepository : InMemoryRepository<Map, int>, IMapRe
                 actionObjectRepository.Delete(actionObjectId);
             }
         }
+    }
+
+    private sealed class MapModel
+    {
+        public int MapId { get; set; }
+
+        public byte[] Model { get; set; }
     }
 }
 

@@ -10,11 +10,13 @@ using LiveView.Core.Enums.Network;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
 using LiveView.Dto;
+using LiveView.Enums;
 using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
 using LiveView.Services;
+using LiveView.Services.LicensePlates;
 using LiveView.Services.MotionRecording;
 using LiveView.Services.Moxa;
 using LiveView.Services.Network;
@@ -94,6 +96,8 @@ namespace LiveView.Presenters
         private MapLoader mapLoader;
         private KBD300A kBD300A;
         private RecorderMotionMonitor recorderMotionMonitor;
+        private LicensePlateMonitor licensePlateMonitor;
+        private LicensePlatesForm licensePlatesForm;
         private volatile int databaseUsage = UnknownDatabaseUsage;
         private readonly RepeatedErrorFilter repeatedErrorFilter = new RepeatedErrorFilter(TimeSpan.FromMinutes(10));
         private readonly ConditionalWeakTable<Socket, MessageLineBuffer> messageLineBuffers = new ConditionalWeakTable<Socket, MessageLineBuffer>();
@@ -280,13 +284,14 @@ namespace LiveView.Presenters
             //MousePointer.ShowOnCtrlKey();
             RegisterHotkey();
             StartServer();
-            StartWebServer();
-            LocalAgentStarter.Start(generalOptionsRepository, Logger);
+            WebServerStarter.StartWhenTurnedOn(generalOptionsRepository, Logger);
+            LocalAgentStarter.StartWhenTurnedOn(generalOptionsRepository, Logger);
             LoadFirstMap();
             LoadEvents();
             CheckLanguageFile();
             StartJoystick();
             StartRecorderMotionMonitor();
+            StartLicensePlateMonitor();
             StartMotionTriggeredCameras();
             _ = MonitorDatabaseUsageAsync(cancellationTokenSource.Token);
         }
@@ -372,33 +377,6 @@ namespace LiveView.Presenters
             }
         }
 
-        /// <summary>The web server (LiveView.WebApi, the page for phones), when it is turned on in the general options. It stops with LiveView.</summary>
-        private void StartWebServer()
-        {
-            if (!generalOptionsRepository.Get(Setting.StartWebServerWhenProgramStarts, false))
-            {
-                return;
-            }
-
-            if (Database.Services.DatabaseInitializer.IsInMemoryStorage)
-            {
-                const string reason = "The web server is not started: it needs the database, but LiveView runs in in-memory mode.";
-                WebServer.Program.Fail(reason);
-                Logger.LogWarning(ApplicationManagementPermissions.Start, reason);
-                return;
-            }
-
-            try
-            {
-                WebServer.Start(Database.Services.DatabaseInitializer.ConnectionString, Logger);
-                Logger.LogInfo(ApplicationManagementPermissions.Start, "Web server started: {0}", String.Join(", ", WebServer.GetAddresses()));
-            }
-            catch (Exception ex)
-            {
-                Logger.LogException(ex, "The web server could not be started.");
-            }
-        }
-
         private void RegisterHotkey()
         {
             var handle = view.GetHandle();
@@ -465,6 +443,44 @@ namespace LiveView.Presenters
         {
             recorderMotionMonitor = new RecorderMotionMonitor(cameraRepository, permissionManager, GetFullscreenCameraBounds, Logger);
             recorderMotionMonitor.Start();
+        }
+
+        /// <summary>Reads the license plates of the cameras that are selected for it, and shows a wanted one at once.</summary>
+        private void StartLicensePlateMonitor()
+        {
+            var pictures = serviceProvider.GetRequiredService<MapObjectPictures>();
+            licensePlateMonitor = new LicensePlateMonitor(cameraRepository, serviceProvider.GetRequiredService<IReadLicensePlateRepository>(),
+                serviceProvider.GetRequiredService<IRoadSectionRepository>(), serviceProvider.GetRequiredService<ISpeedViolationRepository>(),
+                new WantedLicensePlates(new PoliceWantedPlates(), Database.Services.KalmarDatabase.ReadWantedLicensePlates, WantedLicensePlates.DefaultFileName, Logger),
+                camera => CameraPermissionChecker.MayView(permissionManager.CurrentUser, camera),
+                camera => pictures.Open(MapActionType.OpenCamera, camera.Id), Logger);
+            licensePlateMonitor.Seen += (sender, sighting) =>
+            {
+                if (sighting.Status != LicensePlateStatus.NotWanted)
+                {
+                    ShowLicensePlates();
+                    licensePlatesForm.Select(sighting);
+                    System.Media.SystemSounds.Exclamation.Play();
+                }
+            };
+            licensePlateMonitor.Start();
+        }
+
+        public void ShowLicensePlates()
+        {
+            if (licensePlatesForm == null || licensePlatesForm.IsDisposed)
+            {
+                licensePlatesForm = new LicensePlatesForm(licensePlateMonitor, serviceProvider.GetRequiredService<IReadLicensePlateRepository>(), serviceProvider.GetRequiredService<IRoadSectionRepository>(),
+                    serviceProvider.GetRequiredService<ISpeedViolationRepository>(), cameraRepository, permissionManager, Logger);
+                licensePlatesForm.Show();
+            }
+
+            if (licensePlatesForm.WindowState == FormWindowState.Minimized)
+            {
+                licensePlatesForm.WindowState = FormWindowState.Normal;
+            }
+
+            licensePlatesForm.Activate();
         }
 
         /// <summary>
@@ -742,6 +758,7 @@ namespace LiveView.Presenters
             }
             else
             {
+                mapLoader?.Clear();
                 view.PbMap.Image = Properties.Resources.IPVS47;
                 view.PbMap.Controls.Clear();
             }
@@ -870,6 +887,8 @@ namespace LiveView.Presenters
                     };
                     permissionSetter.SetGroups(permissionUser);
                     permissionManager.LoginWithForm(permissionUser, view.GetSelf());
+                    mapLoader?.RefreshCameraPictures();
+                    licensePlateMonitor?.RefreshCameras();
                     LoadLanguage(permissionUser.Tag.Id);
                     ChangeControlsOnLogin(user.Username);
                     OpenCameraAfterLogin();
@@ -951,7 +970,10 @@ namespace LiveView.Presenters
         {
             Globals.Server?.SendMessageToAllClients(NetworkCommand.UserLoggedOut.ToString(), true);
             permissionManager.LogoutWithForm(view.GetSelf());
+            licensePlatesForm?.Close();
             ChangeControlsOnLogout();
+            mapLoader?.RefreshCameraPictures();
+            licensePlateMonitor?.RefreshCameras();
         }
 
         public void Login()
@@ -962,6 +984,8 @@ namespace LiveView.Presenters
                 Globals.Server?.SendMessageToAllClients($"{NetworkCommand.UserLoggedIn}|{user.Tag.Id}", true);
                 permissionManager.LoginWithForm(user, view.GetSelf());
                 LoadLanguage(user.Tag.Id);
+                mapLoader?.RefreshCameraPictures();
+                licensePlateMonitor?.RefreshCameras();
                 OpenCameraAfterLogin();
             }
         }

@@ -32,10 +32,7 @@
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(LogViewer));
             chkMaximumRows = new System.Windows.Forms.CheckBox();
             gbLogType = new System.Windows.Forms.GroupBox();
-            rbOperations = new System.Windows.Forms.RadioButton();
-            rbErrors = new System.Windows.Forms.RadioButton();
-            rbEvents = new System.Windows.Forms.RadioButton();
-            rbAll = new System.Windows.Forms.RadioButton();
+            cbLogType = new System.Windows.Forms.ComboBox();
             chkDates = new System.Windows.Forms.CheckBox();
             lblToMinutes = new System.Windows.Forms.Label();
             lblFromMinutes = new System.Windows.Forms.Label();
@@ -96,13 +93,11 @@
             chkMaximumRows.TabIndex = 1;
             chkMaximumRows.Text = "Maximum rows";
             chkMaximumRows.UseVisualStyleBackColor = true;
+            chkMaximumRows.CheckedChanged += ChkMaximumRows_CheckedChanged;
             // 
             // gbLogType
             // 
-            gbLogType.Controls.Add(rbOperations);
-            gbLogType.Controls.Add(rbErrors);
-            gbLogType.Controls.Add(rbEvents);
-            gbLogType.Controls.Add(rbAll);
+            gbLogType.Controls.Add(cbLogType);
             gbLogType.Location = new System.Drawing.Point(0, 3);
             gbLogType.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             gbLogType.Name = "gbLogType";
@@ -112,51 +107,16 @@
             gbLogType.TabStop = false;
             gbLogType.Text = "Log type";
             // 
-            // rbOperations
+            // cbLogType
             // 
-            rbOperations.AutoSize = true;
-            rbOperations.Location = new System.Drawing.Point(113, 48);
-            rbOperations.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            rbOperations.Name = "rbOperations";
-            rbOperations.Size = new System.Drawing.Size(83, 19);
-            rbOperations.TabIndex = 3;
-            rbOperations.Text = "Operations";
-            rbOperations.UseVisualStyleBackColor = true;
-            // 
-            // rbErrors
-            // 
-            rbErrors.AutoSize = true;
-            rbErrors.Location = new System.Drawing.Point(113, 22);
-            rbErrors.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            rbErrors.Name = "rbErrors";
-            rbErrors.Size = new System.Drawing.Size(55, 19);
-            rbErrors.TabIndex = 1;
-            rbErrors.Text = "Errors";
-            rbErrors.UseVisualStyleBackColor = true;
-            // 
-            // rbEvents
-            // 
-            rbEvents.AutoSize = true;
-            rbEvents.Location = new System.Drawing.Point(7, 48);
-            rbEvents.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            rbEvents.Name = "rbEvents";
-            rbEvents.Size = new System.Drawing.Size(59, 19);
-            rbEvents.TabIndex = 2;
-            rbEvents.Text = "Events";
-            rbEvents.UseVisualStyleBackColor = true;
-            // 
-            // rbAll
-            // 
-            rbAll.AutoSize = true;
-            rbAll.Checked = true;
-            rbAll.Location = new System.Drawing.Point(7, 22);
-            rbAll.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            rbAll.Name = "rbAll";
-            rbAll.Size = new System.Drawing.Size(39, 19);
-            rbAll.TabIndex = 0;
-            rbAll.TabStop = true;
-            rbAll.Text = "All";
-            rbAll.UseVisualStyleBackColor = true;
+            cbLogType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            cbLogType.FormattingEnabled = true;
+            cbLogType.Location = new System.Drawing.Point(7, 22);
+            cbLogType.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            cbLogType.Name = "cbLogType";
+            cbLogType.Size = new System.Drawing.Size(230, 23);
+            cbLogType.TabIndex = 0;
+            cbLogType.SelectionChangeCommitted += CbLogType_SelectionChangeCommitted;
             // 
             // chkDates
             // 
@@ -168,6 +128,7 @@
             chkDates.TabIndex = 12;
             chkDates.Text = "Dates";
             chkDates.UseVisualStyleBackColor = true;
+            chkDates.CheckedChanged += ChkDates_CheckedChanged;
             // 
             // lblToMinutes
             // 
@@ -554,7 +515,6 @@
             Text = "Log viewer";
             Shown += LogViewer_Shown;
             gbLogType.ResumeLayout(false);
-            gbLogType.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)nudToMinutes).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudToHour).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudFromMinutes).EndInit();
@@ -576,10 +536,7 @@
 
         private System.Windows.Forms.CheckBox chkMaximumRows;
         private System.Windows.Forms.GroupBox gbLogType;
-        private System.Windows.Forms.RadioButton rbOperations;
-        private System.Windows.Forms.RadioButton rbErrors;
-        private System.Windows.Forms.RadioButton rbEvents;
-        private System.Windows.Forms.RadioButton rbAll;
+        private System.Windows.Forms.ComboBox cbLogType;
         private System.Windows.Forms.CheckBox chkDates;
         private System.Windows.Forms.Label lblToMinutes;
         private System.Windows.Forms.Label lblFromMinutes;

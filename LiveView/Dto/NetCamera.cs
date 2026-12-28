@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Database.Enums;
+using System;
 
 namespace LiveView.Dto
 {
@@ -9,6 +10,14 @@ namespace LiveView.Dto
         public string Username { get; set; } = String.Empty;
 
         public string Password { get; set; } = String.Empty;
+
+        public string Manufacturer { get; set; } = String.Empty;
+
+        /// <summary>With the placeholders of <see cref="Database.Services.CameraUrl"/>, without the credentials.</summary>
+        public string StreamUrl { get; set; } = String.Empty;
+
+        /// <summary>The mode that shows the stream, null when the stream has not been tried.</summary>
+        public CameraMode? Mode { get; set; }
 
         public int Channel { get; set; }
 

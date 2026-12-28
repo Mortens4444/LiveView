@@ -33,7 +33,9 @@
             var treeNode4 = new System.Windows.Forms.TreeNode("Servers", 0, 0);
             var treeNode5 = new System.Windows.Forms.TreeNode("DB servers", 7, 7);
             var treeNode6 = new System.Windows.Forms.TreeNode("Agents", 8, 8);
-            var treeNode7 = new System.Windows.Forms.TreeNode("Web server", 1, 1);
+            var treeNode7 = new System.Windows.Forms.TreeNode("Web server", 9, 9);
+            var treeNode8 = new System.Windows.Forms.TreeNode("LiveView server", 10, 10);
+            var treeNode9 = new System.Windows.Forms.TreeNode("VNC clients", 12, 12);
             ttHint = new System.Windows.Forms.ToolTip(components);
             ilImages = new System.Windows.Forms.ImageList(components);
             btnMotionDetection = new System.Windows.Forms.Button();
@@ -51,6 +53,9 @@
             btnModify = new System.Windows.Forms.Button();
             btnRemove = new System.Windows.Forms.Button();
             btnNewCamera = new System.Windows.Forms.Button();
+            btnStart = new System.Windows.Forms.Button();
+            btnStop = new System.Windows.Forms.Button();
+            btnRestart = new System.Windows.Forms.Button();
             gbRegisteredServersAndCameras = new System.Windows.Forms.GroupBox();
             axVideoServer = new AxVIDEOCONTROL4Lib.AxVideoServer();
             pMain = new System.Windows.Forms.Panel();
@@ -73,6 +78,7 @@
             ilImages.Images.SetKeyName(6, "camdel.ico");
             ilImages.Images.SetKeyName(7, "db_server.ico");
             ilImages.Images.SetKeyName(8, "user_black_female.ico");
+            ilImages.Images.SetKeyName(9, "web_server.ico");
             // 
             // btnMotionDetection
             // 
@@ -221,11 +227,19 @@
             treeNode6.Name = "Agents";
             treeNode6.SelectedImageIndex = 8;
             treeNode6.Text = "Agents";
-            treeNode7.ImageIndex = 1;
+            treeNode7.ImageIndex = 9;
             treeNode7.Name = "WebServer";
-            treeNode7.SelectedImageIndex = 1;
+            treeNode7.SelectedImageIndex = 9;
             treeNode7.Text = "Web server";
-            tvServersAndCameras.Nodes.AddRange(new System.Windows.Forms.TreeNode[] { treeNode4, treeNode5, treeNode6, treeNode7 });
+            treeNode8.ImageIndex = 10;
+            treeNode8.Name = "LiveViewServer";
+            treeNode8.SelectedImageIndex = 10;
+            treeNode8.Text = "LiveView server";
+            treeNode9.ImageIndex = 12;
+            treeNode9.Name = "VncClients";
+            treeNode9.SelectedImageIndex = 12;
+            treeNode9.Text = "VNC clients";
+            tvServersAndCameras.Nodes.AddRange(new System.Windows.Forms.TreeNode[] { treeNode4, treeNode5, treeNode6, treeNode7, treeNode8, treeNode9 });
             tvServersAndCameras.SelectedImageIndex = 0;
             tvServersAndCameras.ShowNodeToolTips = true;
             tvServersAndCameras.ShowPlusMinusOnRootNodes = true;
@@ -288,6 +302,45 @@
             btnNewCamera.UseVisualStyleBackColor = true;
             btnNewCamera.Click += BtnNewCamera_Click;
             // 
+            // btnStart
+            // 
+            btnStart.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnStart.Enabled = false;
+            btnStart.Location = new System.Drawing.Point(495, 253);
+            btnStart.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            btnStart.Name = "btnStart";
+            btnStart.Size = new System.Drawing.Size(87, 27);
+            btnStart.TabIndex = 11;
+            btnStart.Text = "Start";
+            btnStart.UseVisualStyleBackColor = true;
+            btnStart.Click += BtnStart_Click;
+            // 
+            // btnStop
+            // 
+            btnStop.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnStop.Enabled = false;
+            btnStop.Location = new System.Drawing.Point(587, 253);
+            btnStop.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            btnStop.Name = "btnStop";
+            btnStop.Size = new System.Drawing.Size(87, 27);
+            btnStop.TabIndex = 12;
+            btnStop.Text = "Stop";
+            btnStop.UseVisualStyleBackColor = true;
+            btnStop.Click += BtnStop_Click;
+            // 
+            // btnRestart
+            // 
+            btnRestart.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+            btnRestart.Enabled = false;
+            btnRestart.Location = new System.Drawing.Point(495, 286);
+            btnRestart.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            btnRestart.Name = "btnRestart";
+            btnRestart.Size = new System.Drawing.Size(179, 27);
+            btnRestart.TabIndex = 13;
+            btnRestart.Text = "Restart";
+            btnRestart.UseVisualStyleBackColor = true;
+            btnRestart.Click += BtnRestart_Click;
+            // 
             // gbRegisteredServersAndCameras
             // 
             gbRegisteredServersAndCameras.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
@@ -306,6 +359,9 @@
             gbRegisteredServersAndCameras.Controls.Add(btnModify);
             gbRegisteredServersAndCameras.Controls.Add(btnRemove);
             gbRegisteredServersAndCameras.Controls.Add(btnNewCamera);
+            gbRegisteredServersAndCameras.Controls.Add(btnStart);
+            gbRegisteredServersAndCameras.Controls.Add(btnStop);
+            gbRegisteredServersAndCameras.Controls.Add(btnRestart);
             gbRegisteredServersAndCameras.Location = new System.Drawing.Point(0, 0);
             gbRegisteredServersAndCameras.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             gbRegisteredServersAndCameras.Name = "gbRegisteredServersAndCameras";
@@ -344,7 +400,7 @@
             Controls.Add(pMain);
             Icon = (System.Drawing.Icon)resources.GetObject("$this.Icon");
             Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            MinimumSize = new System.Drawing.Size(541, 396);
+            MinimumSize = new System.Drawing.Size(541, 545);
             Name = "ServerAndCameraManagement";
             StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             Text = "Servers and cameras";
@@ -375,6 +431,9 @@
         private System.Windows.Forms.Button btnModify;
         private System.Windows.Forms.Button btnRemove;
         private System.Windows.Forms.Button btnNewCamera;
+        private System.Windows.Forms.Button btnStart;
+        private System.Windows.Forms.Button btnStop;
+        private System.Windows.Forms.Button btnRestart;
         private System.Windows.Forms.GroupBox gbRegisteredServersAndCameras;
         private System.Windows.Forms.Panel pMain;
         private AxVIDEOCONTROL4Lib.AxVideoServer axVideoServer;

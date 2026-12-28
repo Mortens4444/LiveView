@@ -44,6 +44,11 @@ namespace LiveView.Interfaces
 
         SaveFileDialog SaveFileDialog { get; }
 
+        ComboBox CbManufacturer { get; }
+
+        /// <summary>Fills in the custom commands of the camera.</summary>
+        Button BtnFillCommands { get; }
+
         ComboBox CbVideoSources { get; }
 
         Label LblVideoSources { get; }
@@ -51,5 +56,7 @@ namespace LiveView.Interfaces
         PictureBox PbStreamUrl { get; }
 
         CheckBox ChkMotionPopup { get; }
+
+        CheckBox ChkRecognizePlates { get; }
     }
 }

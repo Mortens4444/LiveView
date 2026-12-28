@@ -1,7 +1,5 @@
 ﻿using LiveView.Interfaces;
 using LiveView.Presenters;
-using Mtf.Controls;
-using Mtf.Controls.Video.ActiveX;
 using Mtf.LanguageService.Windows.Forms;
 using Mtf.MessageBoxes;
 using Mtf.Permissions.Attributes;
@@ -47,12 +45,6 @@ namespace LiveView.Forms
 
         public CheckBox ChkConnectToCamera => chkConnectToCamera;
 
-        public bool IsVideoConnected => axVideoPlayerWindow.AxVideoPicture.IsConnected();
-
-        public AxVideoPlayerWindow AxVideoPlayerWindow => axVideoPlayerWindow;
-
-        public MtfPictureBox MtfCamera => mtfCamera;
-
         public AddGrid(IServiceProvider serviceProvider) : base(serviceProvider, typeof(AddGridPresenter))
         {
             InitializeComponent();
@@ -71,8 +63,13 @@ namespace LiveView.Forms
         [RequirePermission(GridManagementPermissions.Create)]
         private void BtnSave_Click(object sender, EventArgs e)
         {
+            // The button closes the window: it stays open when the grid has not been saved.
+            DialogResult = DialogResult.None;
             permissionManager.EnsurePermissions();
-            presenter.SaveGrid();
+            if (presenter.SaveGrid())
+            {
+                DialogResult = DialogResult.OK;
+            }
         }
 
         private void BtnCombine_Click(object sender, EventArgs e)
@@ -267,6 +264,16 @@ namespace LiveView.Forms
         private void NudNumberOfColumns_ValueChanged(object sender, EventArgs e)
         {
             presenter.CalculateMetrics();
+        }
+
+        private void ChkConnectToCamera_CheckedChanged(object sender, EventArgs e)
+        {
+            presenter.ConnectToCameraChanged();
+        }
+
+        private void AddGrid_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            presenter?.StopPreview();
         }
 
         private void PEditor_LocationChanged(object sender, EventArgs e)

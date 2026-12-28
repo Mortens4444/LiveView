@@ -55,6 +55,11 @@
             btnNewMap = new System.Windows.Forms.Button();
             btnLoadImage = new System.Windows.Forms.Button();
             pCanvas = new System.Windows.Forms.Panel();
+            map3DView = new LiveView.Controls.Map3DView();
+            pModelObjects = new System.Windows.Forms.Panel();
+            lblViewMode = new System.Windows.Forms.Label();
+            cbViewMode = new System.Windows.Forms.ComboBox();
+            tsmiShowPicture = new System.Windows.Forms.ToolStripMenuItem();
             pTools = new System.Windows.Forms.Panel();
             pMain = new System.Windows.Forms.Panel();
             openFileDialog = new System.Windows.Forms.OpenFileDialog();
@@ -198,6 +203,14 @@
             tsmiGoToPreset.Size = new System.Drawing.Size(145, 22);
             tsmiGoToPreset.Text = "Go to preset";
             // 
+            // tsmiShowPicture
+            // 
+            tsmiShowPicture.Image = Properties.Resources.camera;
+            tsmiShowPicture.Name = "tsmiShowPicture";
+            tsmiShowPicture.Size = new System.Drawing.Size(166, 22);
+            tsmiShowPicture.Text = "Show the picture of the camera";
+            tsmiShowPicture.Click += TsmiShowPicture_Click;
+            // 
             // tsmiAddFunctionality
             // 
             tsmiAddFunctionality.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { tsmiOpenCamera, tsmiGoToPreset, tsmiOpenMap });
@@ -240,9 +253,10 @@
             // 
             // cmsObjectMenu
             // 
-            cmsObjectMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { tsmiAddImage, tsmiAddFunctionality, tsmiAddComment, tsmiDelete });
+            cmsObjectMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { tsmiAddImage, tsmiAddFunctionality, tsmiShowPicture, tsmiAddComment, tsmiDelete });
             cmsObjectMenu.Name = "cms_ObjectMenu";
-            cmsObjectMenu.Size = new System.Drawing.Size(167, 92);
+            cmsObjectMenu.Size = new System.Drawing.Size(167, 114);
+            cmsObjectMenu.Opening += CmsObjectMenu_Opening;
             // 
             // pTemplate
             // 
@@ -272,6 +286,8 @@
             gbTools.Controls.Add(lblMapName);
             gbTools.Controls.Add(btnSaveMap);
             gbTools.Controls.Add(btnLoadImage);
+            gbTools.Controls.Add(lblViewMode);
+            gbTools.Controls.Add(cbViewMode);
             gbTools.Dock = System.Windows.Forms.DockStyle.Fill;
             gbTools.Location = new System.Drawing.Point(0, 0);
             gbTools.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
@@ -322,6 +338,46 @@
             pCanvas.DragEnter += PCanvas_DragEnter;
             pCanvas.Resize += PCanvas_Resize;
             // 
+            // map3DView
+            // 
+            map3DView.Dock = System.Windows.Forms.DockStyle.Fill;
+            map3DView.Location = new System.Drawing.Point(0, 177);
+            map3DView.Name = "map3DView";
+            map3DView.Size = new System.Drawing.Size(929, 484);
+            map3DView.TabIndex = 1;
+            map3DView.Visible = false;
+            // 
+            // pModelObjects
+            // 
+            pModelObjects.Dock = System.Windows.Forms.DockStyle.Fill;
+            pModelObjects.Location = new System.Drawing.Point(0, 177);
+            pModelObjects.Name = "pModelObjects";
+            pModelObjects.Size = new System.Drawing.Size(929, 484);
+            pModelObjects.TabIndex = 2;
+            pModelObjects.Visible = false;
+            // 
+            // lblViewMode
+            // 
+            lblViewMode.AutoSize = true;
+            lblViewMode.Location = new System.Drawing.Point(4, 126);
+            lblViewMode.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            lblViewMode.Name = "lblViewMode";
+            lblViewMode.Size = new System.Drawing.Size(90, 15);
+            lblViewMode.TabIndex = 10;
+            lblViewMode.Text = "What to show";
+            // 
+            // cbViewMode
+            // 
+            cbViewMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            cbViewMode.FormattingEnabled = true;
+            cbViewMode.Items.AddRange(new object[] { "Automatic", "Picture", "3D model" });
+            cbViewMode.Location = new System.Drawing.Point(4, 144);
+            cbViewMode.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            cbViewMode.Name = "cbViewMode";
+            cbViewMode.Size = new System.Drawing.Size(200, 23);
+            cbViewMode.TabIndex = 11;
+            cbViewMode.SelectedIndexChanged += CbViewMode_SelectedIndexChanged;
+            // 
             // pTools
             // 
             pTools.Controls.Add(gbTools);
@@ -334,7 +390,9 @@
             // 
             // pMain
             // 
+            pMain.Controls.Add(map3DView);
             pMain.Controls.Add(pCanvas);
+            pMain.Controls.Add(pModelObjects);
             pMain.Controls.Add(pTools);
             pMain.Dock = System.Windows.Forms.DockStyle.Fill;
             pMain.Location = new System.Drawing.Point(0, 0);
@@ -345,7 +403,7 @@
             // 
             // openFileDialog
             // 
-            openFileDialog.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.ico;*.tiff;*.emf;*.wmf|BMP files|*.bmp|JPEG files|*.jpg;*.jpeg|PNG files|*.png";
+            openFileDialog.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.ico;*.tiff;*.emf;*.wmf;*.glb|BMP files|*.bmp|JPEG files|*.jpg;*.jpeg|PNG files|*.png|GLB files (3D model)|*.glb";
             // 
             // MapCreator
             // 
@@ -358,6 +416,7 @@
             MinimumSize = new System.Drawing.Size(824, 700);
             Name = "MapCreator";
             Text = "Map creator";
+            FormClosed += MapCreator_FormClosed;
             Shown += MapCreator_Shown;
             cmsObjectMenu.ResumeLayout(false);
             gbTools.ResumeLayout(false);
@@ -397,5 +456,10 @@
         private System.Windows.Forms.Panel pMain;
         private System.Windows.Forms.OpenFileDialog openFileDialog;
         private System.Windows.Forms.Button btnNewMap;
+        private LiveView.Controls.Map3DView map3DView;
+        private System.Windows.Forms.Panel pModelObjects;
+        private System.Windows.Forms.Label lblViewMode;
+        private System.Windows.Forms.ComboBox cbViewMode;
+        private System.Windows.Forms.ToolStripMenuItem tsmiShowPicture;
     }
 }

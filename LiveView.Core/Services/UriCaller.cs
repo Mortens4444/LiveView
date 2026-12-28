@@ -1,4 +1,4 @@
-﻿using Mtf.MessageBoxes;
+﻿using LiveView.Core.Enums;
 using System;
 using System.IO;
 using System.Net;
@@ -11,27 +11,138 @@ namespace LiveView.Core.Services
 {
     public static class UriCaller
     {
-        public static bool CallUrl(string url, int timeoutMs = 100)
+        /// <summary>Tries whether the URL is the picture of a camera. The user name and the password are the ones in the URL.</summary>
+        public static CameraUrlAnswer Probe(string url, int timeoutMs)
         {
-            if (String.IsNullOrWhiteSpace(url))
+            if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri))
             {
-                return false;
+                return CameraUrlAnswer.NoPicture;
             }
 
-            if (url.StartsWith("rtsp:"))
+            try
             {
-                return CallRtspUrl(url, timeoutMs);
+                switch (uri.Scheme)
+                {
+                    case "rtsp":
+                        return RtspProbe.Probe(uri, timeoutMs);
+                    case "mms":
+                        using (var client = new TcpClient())
+                        {
+                            return client.ConnectAsync(uri.Host, uri.Port > 0 ? uri.Port : 1755).Wait(timeoutMs) ? CameraUrlAnswer.Stream : CameraUrlAnswer.NoAnswer;
+                        }
+                    case "http":
+                    case "https":
+                        return ProbeHttp(uri, timeoutMs);
+                    default:
+                        return CameraUrlAnswer.NoPicture;
+                }
             }
-            else if (url.StartsWith("mms:"))
+            catch (HttpRequestException ex) when (ex.HttpRequestError == HttpRequestError.ResponseEnded || ex.HttpRequestError == HttpRequestError.InvalidResponse)
             {
-                return CallMmsUrl(url, timeoutMs);
+                // The camera is there, but it closes the connection or answers something else for this URL.
+                return CameraUrlAnswer.NoPicture;
             }
-            return CallHttpUrl(url, timeoutMs);
+            catch (Exception ex) when (IsExpectedNetworkFailure(ex))
+            {
+                return CameraUrlAnswer.NoAnswer;
+            }
+        }
+
+        /// <summary>
+        /// With GET: there are cameras that close the connection when they get HEAD. The credentials are sent only when the camera asks for them, in the way
+        /// it asks (basic or digest): many cameras lock themselves after some refused logins.
+        /// </summary>
+        private static CameraUrlAnswer ProbeHttp(Uri uri, int timeoutMs)
+        {
+            using (var handler = new HttpClientHandler())
+            {
+                var userInfo = Uri.UnescapeDataString(uri.UserInfo).Split(new[] { ':' }, 2);
+                if (userInfo.Length == 2)
+                {
+                    handler.Credentials = new NetworkCredential(userInfo[0], userInfo[1]);
+                }
+
+                using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromMilliseconds(timeoutMs) })
+                using (var response = client.GetAsync(RemoveCredentials(uri), HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                {
+                    if (response.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        return CameraUrlAnswer.NotFound;
+                    }
+
+                    if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
+                    {
+                        return CameraUrlAnswer.Unauthorized;
+                    }
+
+                    return response.IsSuccessStatusCode ? GetAnswer(response.Content.Headers.ContentType?.MediaType) : CameraUrlAnswer.NoPicture;
+                }
+            }
+        }
+
+        private static CameraUrlAnswer GetAnswer(string mediaType)
+        {
+            mediaType = mediaType?.ToLowerInvariant() ?? String.Empty;
+            if (mediaType.StartsWith("multipart/", StringComparison.Ordinal))
+            {
+                return CameraUrlAnswer.Mjpeg;
+            }
+
+            if (mediaType.StartsWith("image/", StringComparison.Ordinal))
+            {
+                return CameraUrlAnswer.Image;
+            }
+
+            // Many cameras answer every unknown URL with a page (e.g. the login page).
+            return mediaType.StartsWith("text/", StringComparison.Ordinal) || mediaType.EndsWith("json", StringComparison.Ordinal)
+                || mediaType.EndsWith("xml", StringComparison.Ordinal) || mediaType.EndsWith("javascript", StringComparison.Ordinal)
+                ? CameraUrlAnswer.NoPicture
+                : CameraUrlAnswer.Stream;
+        }
+
+        /// <summary>The text the camera answers, null when it refuses the request or does not answer.</summary>
+        public static string GetText(string url, int timeoutMs)
+        {
+            if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri))
+            {
+                return null;
+            }
+
+            try
+            {
+                using (var client = new HttpClient { Timeout = TimeSpan.FromMilliseconds(timeoutMs), MaxResponseContentBufferSize = 1024 * 1024 })
+                using (var request = CreateGetRequest(uri))
+                using (var response = client.SendAsync(request).GetAwaiter().GetResult())
+                {
+                    return response.IsSuccessStatusCode ? response.Content.ReadAsStringAsync().GetAwaiter().GetResult() : null;
+                }
+            }
+            catch (Exception ex) when (IsExpectedNetworkFailure(ex))
+            {
+                return null;
+            }
+        }
+
+        private static Uri RemoveCredentials(Uri uri)
+        {
+            return new UriBuilder(uri) { UserName = String.Empty, Password = String.Empty }.Uri;
+        }
+
+        /// <summary>The credentials of the URL (http://user:password@host/...) are sent as basic authentication.</summary>
+        private static HttpRequestMessage CreateGetRequest(Uri uri)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, RemoveCredentials(uri));
+            if (!String.IsNullOrEmpty(uri.UserInfo))
+            {
+                var credentials = Uri.UnescapeDataString(uri.UserInfo);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)));
+            }
+            return request;
         }
 
         /// <summary>
         /// Sends a camera command (e.g. go to a PTZ preset: http://camera/decoder_control.cgi?command=31&amp;user=...&amp;pwd=...) with a GET request,
-        /// unlike <see cref="CallUrl"/>, which only probes a URL (HEAD first). Credentials in the URL (http://user:password@host/...) are sent as basic authentication.
+        /// unlike <see cref="Probe"/>, which only looks for a picture. Credentials in the URL (http://user:password@host/...) are sent as basic authentication.
         /// Returns null when the camera accepted it, otherwise the reason (without the URL, it may hold a password).
         /// </summary>
         public static string SendCommand(string url, int timeoutMs = 5000)
@@ -44,89 +155,15 @@ namespace LiveView.Core.Services
             try
             {
                 using (var client = new HttpClient { Timeout = TimeSpan.FromMilliseconds(timeoutMs) })
-                using (var request = new HttpRequestMessage(HttpMethod.Get, new UriBuilder(uri) { UserName = String.Empty, Password = String.Empty }.Uri))
+                using (var request = CreateGetRequest(uri))
+                using (var response = client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
                 {
-                    if (!String.IsNullOrEmpty(uri.UserInfo))
-                    {
-                        var credentials = Uri.UnescapeDataString(uri.UserInfo);
-                        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)));
-                    }
-
-                    using (var response = client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
-                    {
-                        return response.IsSuccessStatusCode ? null : $"The camera answered: {(int)response.StatusCode} {response.ReasonPhrase}.";
-                    }
+                    return response.IsSuccessStatusCode ? null : $"The camera answered: {(int)response.StatusCode} {response.ReasonPhrase}.";
                 }
             }
             catch (Exception ex) when (IsExpectedNetworkFailure(ex))
             {
                 return $"The camera did not answer ({ex.GetBaseException().Message}).";
-            }
-        }
-
-        private static bool CallHttpUrl(string url, int timeoutMs)
-        {
-            try
-            {
-                using (var client = new HttpClient())
-                {
-                    client.Timeout = TimeSpan.FromMilliseconds(timeoutMs);
-                    var request = new HttpRequestMessage(HttpMethod.Head, url);
-                    var response = client.SendAsync(request).Result;
-                    return response.IsSuccessStatusCode;
-                }
-            }
-            catch (Exception)
-            {
-                try
-                {
-                    var uri = new Uri(url);
-
-                    HttpClient client;
-                    string cleanedUrl;
-                    if (!String.IsNullOrEmpty(uri.UserInfo))
-                    {
-                        var userInfo = uri.UserInfo.Split(new[] { ':' }, 2);
-                        var user = userInfo[0];
-                        var pass = userInfo.Length > 1 ? userInfo[1] : String.Empty;
-                        cleanedUrl = $"{uri.Scheme}://{uri.Host}{uri.PathAndQuery}";
-                        client = new HttpClient(new HttpClientHandler
-                        {
-                            Credentials = new NetworkCredential(user, pass)
-                        })
-                        {
-                            Timeout = TimeSpan.FromMilliseconds(timeoutMs)
-                        };
-
-                        var byteArray = Encoding.ASCII.GetBytes($"{user}:{pass}");
-                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(byteArray));
-                    }
-                    else
-                    {
-                        client = new HttpClient
-                        {
-                            Timeout = TimeSpan.FromMilliseconds(timeoutMs)
-                        };
-                        cleanedUrl = url;
-                    }
-
-                    using (client)
-                    {
-                        var request = new HttpRequestMessage(HttpMethod.Get, cleanedUrl);
-                        var response = client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).Result;
-                        return response.IsSuccessStatusCode;
-                    }
-                }
-                catch (Exception ex) when (IsExpectedNetworkFailure(ex))
-                {
-                    // Timeout or unreachable host is the normal result of probing a wrong URL, not an error.
-                    return false;
-                }
-                catch (Exception ex)
-                {
-                    DebugErrorBox.Show(ex);
-                    return false;
-                }
             }
         }
 
@@ -137,84 +174,6 @@ namespace LiveView.Core.Services
                 || baseException is HttpRequestException
                 || baseException is SocketException
                 || baseException is IOException;
-        }
-
-        private static bool CallRtspUrl(string url, int timeoutMs)
-        {
-            try
-            {
-                var uri = new Uri(url);
-                var host = uri.Host;
-                var port = uri.Port > 0 ? uri.Port : 554;
-
-                using (var client = new TcpClient())
-                {
-                    var result = client.BeginConnect(host, port, null, null);
-                    var success = result.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(timeoutMs));
-
-                    if (!success)
-                    {
-                        return false;
-                    }
-
-                    using (var stream = client.GetStream())
-                    using (var writer = new StreamWriter(stream))
-                    using (var reader = new StreamReader(stream))
-                    {
-                        writer.WriteLine($"DESCRIBE {url} RTSP/1.0");
-                        writer.WriteLine($"CSeq: 1");
-                        writer.WriteLine($"User-Agent: TestRTSPClient");
-                        writer.WriteLine($"Accept: application/sdp");
-                        writer.WriteLine();
-                        writer.Flush();
-
-                        var response = new StringBuilder();
-                        var buffer = new char[1024];
-                        int bytesRead;
-
-                        while ((bytesRead = reader.Read(buffer, 0, buffer.Length)) > 0)
-                        {
-                            response.Append(buffer, 0, bytesRead);
-                            if (response.ToString().Contains("\r\n\r\n"))
-                            {
-                                break;
-                            }
-                        }
-
-                        var responseString = response.ToString();
-                        return responseString.Contains("RTSP/1.0 200 OK");
-                    }
-                }
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static bool CallMmsUrl(string url, int timeoutMs)
-        {
-            try
-            {
-                var uri = new Uri(url);
-                var host = uri.Host;
-                var port = uri.Port > 0 ? uri.Port : 1755;
-
-                using (var client = new TcpClient())
-                {
-                    var result = client.BeginConnect(host, port, null, null);
-                    var success = result.AsyncWaitHandle.WaitOne(TimeSpan.FromMilliseconds(timeoutMs));
-                    if (success)
-                    {
-                        return true;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                DebugErrorBox.Show(ex);
-            }
-            return false;
         }
     }
 }

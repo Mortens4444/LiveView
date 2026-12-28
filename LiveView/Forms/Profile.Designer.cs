@@ -387,7 +387,7 @@
             // openFileDialog
             // 
             openFileDialog.FileName = "ProfilePicture.jpg";
-            openFileDialog.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.ico;*.tiff;*.emf;*.wmf|BMP files|*.bmp|JPEG files|*.jpg;*.jpeg|PNG files|*.png";
+            openFileDialog.Filter = "Images and 3D models|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.ico;*.tiff;*.emf;*.wmf;*.glb|3D models|*.glb|BMP files|*.bmp|JPEG files|*.jpg;*.jpeg|PNG files|*.png";
             // 
             // Profile
             // 

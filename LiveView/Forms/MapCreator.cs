@@ -5,6 +5,7 @@ using Mtf.LanguageService.Windows.Forms;
 using Mtf.Permissions.Attributes;
 using Mtf.Permissions.Enums;
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -31,6 +32,14 @@ namespace LiveView.Forms
         public ToolStripMenuItem TsmiOpenMap => tsmiOpenMap;
 
         public ToolStripMenuItem TsmiGoToPreset => tsmiGoToPreset;
+
+        public ToolStripMenuItem TsmiShowPicture => tsmiShowPicture;
+
+        public IMap3DView Map3DView => map3DView;
+
+        public Panel PModelObjects => pModelObjects;
+
+        public ComboBox CbViewMode => cbViewMode;
 
         public ImageList IlImages => ilImages;
 
@@ -121,7 +130,7 @@ namespace LiveView.Forms
 
         private void TstComment_Leave(object sender, EventArgs e)
         {
-            MapCreatorPresenter.AddCommentToPanel(sender);
+            presenter.AddCommentToPanel(sender);
         }
 
         private void TsmiCameraIcon_Click(object sender, EventArgs e)
@@ -152,6 +161,26 @@ namespace LiveView.Forms
         private void PCanvas_BackgroundImageChanged(object sender, EventArgs e)
         {
             presenter.SetImageLocationAndSize();
+        }
+
+        private void CbViewMode_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            presenter?.ShowSelectedView();
+        }
+
+        private void CmsObjectMenu_Opening(object sender, CancelEventArgs e)
+        {
+            presenter.PrepareObjectMenu();
+        }
+
+        private void TsmiShowPicture_Click(object sender, EventArgs e)
+        {
+            presenter.ToggleCameraPicture();
+        }
+
+        private void MapCreator_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            presenter?.CloseCameraPictures();
         }
     }
 }

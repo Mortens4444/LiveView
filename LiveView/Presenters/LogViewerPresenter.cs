@@ -57,6 +57,7 @@ namespace LiveView.Presenters
             var filter = view.GetLogEntryFilter();
             var entries = logRepository.SelectWhere(filter);
             view.LvOperationsEventsAndErrors.AddItems(entries, ToListViewItem);
+            view.ShowResultCount(entries.Count);
         }
 
         public override void Load()
@@ -66,9 +67,7 @@ namespace LiveView.Presenters
 
         private ListViewItem ToListViewItem(LogEntry entry)
         {
-            // The entries without an operation or event are not only errors, e.g. "CameraApp.exe started" is one of them too.
-            var isMessage = entry.LogType == LogType.Error && entry.OtherInformation?.Contains("exception", StringComparison.OrdinalIgnoreCase) != true;
-            var result = new ListViewItem(Lng.Elem(isMessage ? "Message" : entry.LogType.ToString()));
+            var result = new ListViewItem(Lng.Elem(entry.LogType.ToString()));
             result.SubItems.Add(entry.Date.ToLocalTime().ToString());
             result.SubItems.Add(users.FirstOrDefault(user => user.Id == entry.UserId)?.Username ?? String.Empty);
             if (entry.OperationId.HasValue)
@@ -85,7 +84,7 @@ namespace LiveView.Presenters
             }
             else
             {
-                result.SubItems.Add(Lng.Elem(isMessage ? "Message" : "Exception"));
+                result.SubItems.Add(Lng.Elem(entry.LogType == LogType.Message ? "Message" : "Exception"));
                 result.SubItems.Add(entry.OtherInformation);
             }
             

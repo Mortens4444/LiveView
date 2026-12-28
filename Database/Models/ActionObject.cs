@@ -25,4 +25,14 @@ public class ActionObject : IHaveId<int>, Mtf.Database.Interfaces.IHasIdentifier
     public int Height { get; set; }
 
     public byte[] Image { get; set; }
+
+    /// <summary>Shows the live picture of the camera (or of the video source) in place of the image.</summary>
+    public bool ShowPicture { get; set; }
+
+    /// <summary>The place on the 3D model of the map, in the coordinates of the model. Null: the object is on the picture of the map (<see cref="X"/>, <see cref="Y"/>).</summary>
+    public double? PositionX { get; set; }
+
+    public double? PositionY { get; set; }
+
+    public double? PositionZ { get; set; }
 }

@@ -1,10 +1,8 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
-using Database.Services.PasswordHashers;
 using LiveView.Core.Dto;
 using LiveView.Core.Interfaces;
-using LiveView.Core.Services.Net;
 using LiveView.Dto;
 using LiveView.Enums;
 using LiveView.Extensions;
@@ -16,8 +14,8 @@ using Microsoft.Extensions.Logging;
 using Mtf.Extensions;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes;
-using Mtf.Network.EventArg;
 using Mtf.Permissions.Enums;
+using Mtf.Permissions.Services;
 using Mtf.Windows.Forms.Extensions;
 using System;
 using System.Collections.Generic;
@@ -44,7 +42,8 @@ namespace LiveView.Presenters
         private Size defaultMiniWindowSize;
         private bool gridSettingsChanged = true;
         private bool gridSelectionMatrixChanged = true;
-        private MyVideoCaptureClient videoCaptureClient;
+        private ComboBox selectedCell;
+        private CameraPreview preview;
 
         private readonly IVideoSourceRepository videoSourceRepository;
         private readonly IGridRepository gridRepository;
@@ -54,7 +53,10 @@ namespace LiveView.Presenters
         private readonly ILogger<AddGrid> logger;
         private readonly IDisplayManager displayManager;
         private readonly List<CameraDto> cameras;
+        private readonly ReadOnlyCollection<Camera> cameraModels;
         private readonly ReadOnlyCollection<VideoServer> videoServers;
+        private readonly ICameraRepository cameraRepository;
+        private readonly PermissionManager<User> permissionManager;
 
         public AddGridPresenter(AddGridPresenterDependencies dependencies)
             : base(dependencies)
@@ -67,7 +69,10 @@ namespace LiveView.Presenters
             sequenceGridsRepository = dependencies.SequenceGridsRepository;
             logger = dependencies.Logger;
             videoServers = dependencies.VideoServerRepository.SelectAll();
-            cameras = dependencies.CameraRepository.SelectAll().Select(c => CameraDto.FromModel(c, videoServers.FirstOrDefault(s => s.Id == c.VideoServerId))).ToList();
+            permissionManager = dependencies.PermissionManager;
+            cameraRepository = dependencies.CameraRepository;
+            cameraModels = cameraRepository.SelectAll();
+            cameras = cameraModels.Select(c => CameraDto.FromModel(c, videoServers.FirstOrDefault(s => s.Id == c.VideoServerId))).ToList();
         }
 
         public new void SetView(IView view)
@@ -235,6 +240,7 @@ namespace LiveView.Presenters
             controls.Add(numericUpDown);
 
             gridSelectionMatrixChanged = true;
+            Connect(comboBox); // The cell of the picture may have been combined into this one.
             view.RefreshUI();
         }
 
@@ -325,14 +331,6 @@ namespace LiveView.Presenters
             result.SelectedIndex = result.Items.Count > 0 ? 0 : -1;
 
             result.LocationChanged += (s, e) => { view.Invalidate(true); };
-            result.Leave += (s, e) =>
-            {
-                if (view.IsVideoConnected)
-                {
-                    view.AxVideoPlayerWindow.Visible = false;
-                    view.AxVideoPlayerWindow.AxVideoPlayer.Stop();
-                }
-            };
             result.Enter += (sender, e) =>
             {
                 if (sender is ComboBox comboBox)
@@ -509,68 +507,41 @@ namespace LiveView.Presenters
             }
         }
 
+        /// <summary>Shows the live picture of the camera of the cell, when it is turned on.</summary>
         private void Connect(ComboBox comboBox)
         {
-            if (view.ChkConnectToCamera.Checked)
+            selectedCell = comboBox;
+            if (!view.ChkConnectToCamera.Checked || !(comboBox?.Tag is MatrixRegion matrixRegion))
             {
-                if (comboBox.SelectedItem is CameraDto camera)
-                {
-                    view.AxVideoPlayerWindow.Visible = true;
-                    view.MtfCamera.Visible = false;
-                    view.AxVideoPlayerWindow.AxVideoPlayer.Start(camera.Server.IpAddress, camera.Guid,
-                        VideoServerPasswordCryptor.UsernameDecrypt(camera.Server.VideoServerCredentials.Username),
-                        VideoServerPasswordCryptor.PasswordDecrypt(camera.Server.VideoServerCredentials.Password));
-                    var matrixRegion = comboBox.Tag as MatrixRegion;
-                    view.AxVideoPlayerWindow.Location = GetControlLocation(matrixRegion, 62);
-                    view.AxVideoPlayerWindow.Size = new Size(matrixRegion.ColumnSpan * defaultWindowSize.Width - 10, defaultWindowSize.Height - (2 * comboBox.Height + 10));
-                }
-                else if (comboBox.SelectedItem is VideoSourceDto videoSource)
-                {
-                    view.MtfCamera.Visible = true;
-                    view.AxVideoPlayerWindow.Visible = false;
-                    if (videoCaptureClient != null)
-                    {
-                        videoCaptureClient.FrameArrived -= VideoCaptureClient_FrameArrived;
-                        videoCaptureClient.Stop();
-                        videoCaptureClient = null;
-                        Thread.Sleep(100);
-                    }
-                    videoCaptureClient = new MyVideoCaptureClient(videoSource.Agent.ServerIp, videoSource.Agent.AgentPort, CameraStreamPassword.Get());
-                    videoCaptureClient.Start();
-                    videoCaptureClient.FrameArrived += VideoCaptureClient_FrameArrived;
-                    var matrixRegion = comboBox.Tag as MatrixRegion;
-                    view.MtfCamera.Location = GetControlLocation(matrixRegion, 62);
-                    view.MtfCamera.Size = new Size(matrixRegion.ColumnSpan * defaultWindowSize.Width - 10, defaultWindowSize.Height - (2 * comboBox.Height + 10));
-                }
-                else
-                {
-                    view.MtfCamera.Visible = false;
-                    view.AxVideoPlayerWindow.Visible = false;
-                }
+                StopPreview();
+                return;
             }
-            else
+
+            // A video source can be shown as it is, the stream URL of a camera is only in the model.
+            var source = comboBox.SelectedItem is CameraDto cameraDto ? cameraModels.FirstOrDefault(camera => camera.Id == cameraDto.Id) : comboBox.SelectedItem;
+            if (source == null)
             {
-                view.MtfCamera.Visible = false;
-                view.AxVideoPlayerWindow.Visible = false;
+                StopPreview();
+                return;
             }
+
+            var location = GetControlLocation(matrixRegion, 62);
+            var bottom = (matrixRegion.ToRow + 1) * defaultWindowSize.Height - 5;
+            var size = new Size(GetControlSize(matrixRegion.ColumnSpan).Width, Math.Max(bottom - location.Y, 1));
+            preview ??= new CameraPreview(view.PMain, permissionManager, cameraRepository, videoSourceRepository, videoServers, logger);
+            preview.Show(source, new Rectangle(location, size));
         }
 
-        private void VideoCaptureClient_FrameArrived(object sender, FrameArrivedEventArgs e)
+        /// <summary>The camera of the cell that was selected last, or of the first one.</summary>
+        public void ConnectToCameraChanged()
         {
-            try
-            {
-                // The decoded frame is not used elsewhere: shown without a copy, SetImage disposes the previous one.
-                view.MtfCamera.SetImage(e.Frame, false);
-            }
-            catch (InvalidOperationException)
-            {
-                //view.AxVideoPlayerWindow.SetImage(Properties.Resources.nosignal, false);
-            }
-            catch (Exception ex)
-            {
-                //view.AxVideoPlayerWindow.SetImage(Properties.Resources.nosignal, false);
-                DebugErrorBox.Show(ex);
-            }
+            var cells = view.PMain.Controls.OfType<ComboBox>().Where(comboBox => comboBox.Tag is MatrixRegion).ToList();
+            Connect(cells.Contains(selectedCell) ? selectedCell : cells.FirstOrDefault());
+        }
+
+        public void StopPreview()
+        {
+            preview?.Stop();
         }
 
         private static void RemoveControls(Control.ControlCollection controls, MatrixRegion matrixRegionToDelete)
@@ -674,12 +645,13 @@ namespace LiveView.Presenters
             SetValueAndMax(3);
         }
 
-        public void SaveGrid()
+        /// <returns>False when it could not be saved, the user has been told why.</returns>
+        public bool SaveGrid()
         {
             // The cells are collected first: nothing is saved when one of them cannot be.
             if (!TryGetGridCameras(out var gridCameras))
             {
-                return;
+                return false;
             }
 
             var gridId = gridRepository.InsertAndReturnId<int>(new Grid
@@ -714,6 +686,7 @@ namespace LiveView.Presenters
             }
 
             logger.LogInfo(GridManagementPermissions.Create, "Grid '{0}' has been saved.", view.TbGridName.Text);
+            return true;
         }
 
         private bool TryGetGridCameras(out List<GridCamera> gridCameras)

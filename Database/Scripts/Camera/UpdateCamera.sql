@@ -14,7 +14,9 @@
     PermissionCamera = @PermissionCamera,
     MotionRecording = @MotionRecording,
     MotionRecordingFolder = @MotionRecordingFolder,
-    MotionPopup = @MotionPopup
+    MotionPopup = @MotionPopup,
+    Manufacturer = @Manufacturer,
+    RecognizePlates = @RecognizePlates
 WHERE Id = @Id;
 
 UPDATE Credentials SET 

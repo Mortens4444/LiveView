@@ -16,12 +16,14 @@ using Microsoft.Extensions.Logging;
 using Mtf.Extensions;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes.Enums;
+using Mtf.Network.Services;
 using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -35,6 +37,7 @@ namespace LiveView.Presenters
         private readonly IVideoServerRepository videoServerRepository;
         private readonly IDatabaseServerRepository databaseServerRepository;
         private readonly ICameraRepository cameraRepository;
+        private readonly ISequenceRepository sequenceRepository;
         private readonly ILogger<ServerAndCameraManagement> logger;
         private readonly PermissionManager<User> permissionManager;
 
@@ -46,9 +49,17 @@ namespace LiveView.Presenters
         private const int DeleteCameraIconIndex = 6;
         private const int DatabaseServerIconIndex = 7;
         private const int AgentIconIndex = 8;
+        private const int WebServerIconIndex = 9;
+        private const int LiveViewServerIconIndex = 10;
+        private const int SequenceIconIndex = 11;
+        private const int VncIconIndex = 12;
 
         private const int MaxToolTipLength = 500;
         private const string AgentOfThisComputer = "Agent of this computer";
+        private const int ConnectedProgramsCheckIntervalInMs = 2000;
+
+        /// <summary>What the tree shows now, see <see cref="GetConnectedPrograms"/>.</summary>
+        private string connectedPrograms;
 
         public ServerAndCameraManagementPresenter(ServerAndCameraManagementPresenterDependencies dependencies)
             : base(dependencies)
@@ -56,6 +67,7 @@ namespace LiveView.Presenters
             videoServerRepository = dependencies.VideoServerRepository;
             databaseServerRepository = dependencies.DatabaseServerRepository;
             cameraRepository = dependencies.CameraRepository;
+            sequenceRepository = dependencies.SequenceRepository;
             logger = dependencies.Logger;
             permissionManager = dependencies.PermissionManager;
         }
@@ -168,7 +180,87 @@ namespace LiveView.Presenters
 
             LocalAgentStarter.SetScreenCamerasPassword(generalOptionsRepository, password);
             logger.LogInfo(SettingsManagementPermissions.UpdateStatic, "The password of the screen cameras has been changed.");
-            LocalAgentStarter.Restart(generalOptionsRepository, logger);
+
+            // It reads its settings only when it starts. One that does not run gets the password when it is started.
+            if (LocalAgent.Program.State != CompanionProgramState.NotStarted)
+            {
+                LocalAgentStarter.Stop();
+                Start(LocalAgent.Program);
+            }
+        }
+
+        /// <summary>Starts the selected program (the web server or the agent of this computer), also when it is turned off in the general options.</summary>
+        public void StartProgram()
+        {
+            var program = GetSelectedProgram();
+            if (program != null && !IsStarted(program))
+            {
+                Start(program);
+                ChangeButtonStates(view.ServersAndCameras.SelectedNode);
+            }
+        }
+
+        /// <summary>Stops the selected program until it is started here, or LiveView starts again.</summary>
+        public void StopProgram()
+        {
+            var program = GetSelectedProgram();
+            if (program != null && IsStarted(program))
+            {
+                Stop(program);
+                ChangeButtonStates(view.ServersAndCameras.SelectedNode);
+            }
+        }
+
+        public void RestartProgram()
+        {
+            var program = GetSelectedProgram();
+            if (program != null && IsStarted(program))
+            {
+                Stop(program);
+                Start(program);
+                ChangeButtonStates(view.ServersAndCameras.SelectedNode);
+            }
+        }
+
+        /// <summary>Null when the selected node is not about a program that LiveView can start.</summary>
+        private CompanionProgram GetSelectedProgram()
+        {
+            if (permissionManager.HasPermission(SettingsManagementPermissions.UpdateStatic) != AccessResult.Allowed)
+            {
+                var message = Lng.FormattedElem("User '{0}' has no permission to start or stop the programs of LiveView.", args: permissionManager.CurrentUser);
+                logger.LogError(message);
+                throw new UnauthorizedAccessException(message);
+            }
+
+            return view.GetSelectedItem(view.ServersAndCameras)?.Tag as CompanionProgram;
+        }
+
+        private static bool IsStarted(CompanionProgram program)
+        {
+            return program.State == CompanionProgramState.Starting || program.State == CompanionProgramState.Running;
+        }
+
+        private void Start(CompanionProgram program)
+        {
+            var error = program == WebServer.Program ? WebServerStarter.Start(logger) : LocalAgentStarter.Start(generalOptionsRepository, logger);
+            if (error != null)
+            {
+                ShowError(error);
+            }
+        }
+
+        private void Stop(CompanionProgram program)
+        {
+            if (program == WebServer.Program)
+            {
+                WebServer.Program.Stop();
+                logger.LogInfo(SettingsManagementPermissions.UpdateStatic, "The web server has been stopped.");
+            }
+            else
+            {
+                LocalAgentStarter.Stop();
+                logger.LogInfo(SettingsManagementPermissions.UpdateStatic, "The agent of this computer has been stopped.");
+            }
         }
 
         public void Remove()
@@ -353,7 +445,7 @@ namespace LiveView.Presenters
             ChangeButtonStates(view.ServersAndCameras.SelectedNode);
         }
 
-        /// <summary>Keeps the agents and the web server up to date: they may start and stop while the window is open.</summary>
+        /// <summary>Keeps the agents, the web server and the programs connected to LiveView up to date: they may start and stop while the window is open.</summary>
         public void FollowAvailability()
         {
             var form = view.GetSelf();
@@ -380,8 +472,21 @@ namespace LiveView.Presenters
             Globals.VideoCaptureSources.Changed += VideoCaptureSources_Changed;
             LocalAgent.Program.StateChanged += Program_StateChanged;
             WebServer.Program.StateChanged += Program_StateChanged;
+
+            // Nothing tells when a sequence or a camera window connects or disconnects, or when a VNC client is opened or closed.
+            var timer = new System.Windows.Forms.Timer { Interval = ConnectedProgramsCheckIntervalInMs };
+            timer.Tick += (sender, e) =>
+            {
+                if (GetConnectedPrograms() != connectedPrograms)
+                {
+                    RefreshAvailability();
+                }
+            };
+            timer.Start();
+
             form.Disposed += (sender, e) =>
             {
+                timer.Dispose();
                 Globals.VideoCaptureSources.Changed -= VideoCaptureSources_Changed;
                 LocalAgent.Program.StateChanged -= Program_StateChanged;
                 WebServer.Program.StateChanged -= Program_StateChanged;
@@ -403,6 +508,83 @@ namespace LiveView.Presenters
         {
             AddNodes("Agents", CreateAgentTreeNodes(LocalAgent.Program));
             AddNodes("WebServer", CreateWebServerTreeNodes(WebServer.Program, WebServer.GetAddresses()));
+
+            // It is selected when the line of the state is replaced by the addresses (see TreeViewState): the buttons work on it too.
+            view.ServersAndCameras.Nodes["WebServer"].Tag = WebServer.Program;
+
+            connectedPrograms = GetConnectedPrograms();
+            AddNodes("LiveViewServer", CreateLiveViewServerTreeNodes());
+            AddNodes("VncClients", CreateVncClientTreeNodes());
+        }
+
+        /// <summary>The open windows of the VNC client. Two windows may show the same computer.</summary>
+        public static List<TreeNode> CreateVncClientTreeNodes()
+        {
+            return Globals.VncClients.Values.OrderBy(address => address, StringComparer.OrdinalIgnoreCase).Select(address => new TreeNode(address, VncIconIndex, VncIconIndex)
+            {
+                Name = address,
+                ToolTipText = Lng.Elem("The desktop of this computer is open in the VNC client of LiveView")
+            }).ToList();
+        }
+
+        /// <summary>It is another text when a sequence or a camera window has connected or disconnected, or a VNC client has been opened or closed.</summary>
+        private static string GetConnectedPrograms()
+        {
+            var sequences = Globals.SequenceProcesses.Select(sequence => $"{sequence.Key} {sequence.Value.SequenceId}");
+            var cameras = Globals.CameraProcessInfo.Values.Select(camera => $"{camera.LocalEndPoint} {camera.CameraId} {camera.VideoCaptureSource}");
+            var vncClients = Globals.VncClients.Select(vncClient => $"VNC {vncClient.Value}");
+            return String.Join("\n", sequences.Concat(cameras).Concat(vncClients).OrderBy(program => program, StringComparer.Ordinal));
+        }
+
+        /// <summary>The port of this LiveView, and the sequences and the camera windows that are connected to it. The agents, which connect to it too, have their own node.</summary>
+        public List<TreeNode> CreateLiveViewServerTreeNodes()
+        {
+            if (!Globals.IsServerStarted)
+            {
+                return new List<TreeNode>
+                {
+                    new TreeNode(Lng.Elem("Not running"), LiveViewServerIconIndex, LiveViewServerIconIndex)
+                    {
+                        Name = "State",
+                        ToolTipText = Lng.Elem("Its port is in use (see the Log viewer): LiveView cannot control the sequences and the cameras, and the agents cannot connect")
+                    }
+                };
+            }
+
+            var port = (Globals.Server.Socket.LocalEndPoint as IPEndPoint)?.Port;
+            var result = new List<TreeNode>
+            {
+                new TreeNode($"{Lng.Elem("Port")}: {port} ({String.Join(", ", NetUtils.GetLocalIPAddresses(AddressFamily.InterNetwork))})", LiveViewServerIconIndex, LiveViewServerIconIndex)
+                {
+                    Name = "Port",
+                    ToolTipText = Lng.Elem("The sequences, the camera windows and the agents connect to it, LiveView controls them through it")
+                }
+            };
+
+            foreach (var sequence in Globals.SequenceProcesses.OrderBy(sequence => sequence.Key, StringComparer.Ordinal))
+            {
+                var id = sequence.Value.SequenceId ?? 0;
+                var name = sequenceRepository.Select(id)?.Name ?? id.ToString();
+                result.Add(CreateConnectedProgramTreeNode("Sequence", name, sequence.Key, sequence.Value.ProcessId, SequenceIconIndex));
+            }
+
+            foreach (var camera in Globals.CameraProcessInfo.Values.OrderBy(camera => camera.LocalEndPoint, StringComparer.Ordinal))
+            {
+                var name = camera.CameraId.HasValue
+                    ? cameraRepository.Select((int)camera.CameraId.Value)?.CameraName ?? camera.CameraId.ToString()
+                    : $"{camera.VideoCaptureSource} ({camera.ServerIp})";
+                result.Add(CreateConnectedProgramTreeNode("Camera", name, camera.LocalEndPoint, camera.ProcessId, CameraIconIndex));
+            }
+            return result;
+        }
+
+        private static TreeNode CreateConnectedProgramTreeNode(string type, string name, string endPoint, int processId, int iconIndex)
+        {
+            return new TreeNode($"{Lng.Elem(type)}: {name} ({endPoint})", iconIndex, iconIndex)
+            {
+                Name = $"{type} {endPoint}",
+                ToolTipText = $"{Lng.Elem("Process ID")}: {processId}"
+            };
         }
 
         /// <summary>The addresses of the web server while it runs, otherwise its state.</summary>
@@ -410,12 +592,13 @@ namespace LiveView.Presenters
         {
             if (webServer.State != CompanionProgramState.Running)
             {
-                return new List<TreeNode> { CreateStateTreeNode(webServer, String.Empty, ServerIconIndex) };
+                return new List<TreeNode> { CreateStateTreeNode(webServer, String.Empty, WebServerIconIndex) };
             }
 
-            return addresses.Select(address => new TreeNode(address, ServerIconIndex, ServerIconIndex)
+            return addresses.Select(address => new TreeNode(address, WebServerIconIndex, WebServerIconIndex)
             {
                 Name = address,
+                Tag = webServer,
                 ToolTipText = Lng.Elem("The page for phones, open it in the browser")
             }).ToList();
         }
@@ -425,13 +608,14 @@ namespace LiveView.Presenters
             var state = program.State;
             var toolTip = state switch
             {
-                CompanionProgramState.NotStarted => Lng.Elem("It starts with LiveView when it is turned on in the general options"),
+                CompanionProgramState.NotStarted => Lng.Elem("The Start button starts it. It starts with LiveView when it is turned on in the general options"),
                 CompanionProgramState.Failed => program.Error,
                 _ => String.Empty
             };
             return new TreeNode(prefix + Lng.Elem(state == CompanionProgramState.Starting ? "Starting..." : "Not running"), iconIndex, iconIndex)
             {
                 Name = "State",
+                Tag = program,
                 ToolTipText = toolTip.Length > MaxToolTipLength ? $"{toolTip.Substring(0, MaxToolTipLength)}..." : toolTip
             };
         }
@@ -444,9 +628,7 @@ namespace LiveView.Presenters
             // One that was not started by LiveView (e.g. by hand) is an agent like the ones of the other computers.
             if (localAgent.State != CompanionProgramState.Running && (localAgent.State != CompanionProgramState.NotStarted || !Globals.AgentInfos.Values.Any(LocalAgentStarter.IsOnThisComputer)))
             {
-                var stateTreeNode = CreateStateTreeNode(localAgent, $"{Lng.Elem(AgentOfThisComputer)}: ", AgentIconIndex);
-                stateTreeNode.Tag = localAgent;
-                agentTreeNodes.Add(stateTreeNode);
+                agentTreeNodes.Add(CreateStateTreeNode(localAgent, $"{Lng.Elem(AgentOfThisComputer)}: ", AgentIconIndex));
             }
 
             foreach (var agent in Globals.VideoCaptureSources)
@@ -517,7 +699,7 @@ namespace LiveView.Presenters
 
             if (agentInfo.VncServerPort > 0)
             {
-                agentTreeNode.Nodes.Add(new TreeNode($"VNC: {ipAddress}:{agentInfo.VncServerPort}", ServerIconIndex, ServerIconIndex)
+                agentTreeNode.Nodes.Add(new TreeNode($"VNC: {ipAddress}:{agentInfo.VncServerPort}", VncIconIndex, VncIconIndex)
                 {
                     Name = "VNC",
                     ToolTipText = Lng.Elem("The desktop of the agent, open it with the VNC client of LiveView")
@@ -654,6 +836,11 @@ namespace LiveView.Presenters
             view.BtnMotionDetection.Enabled = permissionManager.HasPermission(CameraManagementPermissions.Update) == AccessResult.Allowed && cameraSelected;
             
             view.BtnSynchronize.Enabled = permissionManager.HasPermission(CameraManagementPermissions.Update) == AccessResult.Allowed && serverSelected;
+
+            var program = permissionManager.HasPermission(SettingsManagementPermissions.UpdateStatic) == AccessResult.Allowed ? treeNode?.Tag as CompanionProgram : null;
+            view.BtnStart.Enabled = program != null && !IsStarted(program);
+            view.BtnStop.Enabled = program != null && IsStarted(program);
+            view.BtnRestart.Enabled = program != null && IsStarted(program);
         }
 
         public void ShowServerAndCameraProperties()

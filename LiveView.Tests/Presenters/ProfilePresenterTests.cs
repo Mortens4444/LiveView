@@ -13,6 +13,9 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Drawing;
+using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -97,6 +100,70 @@ namespace LiveView.Tests.Presenters
             view.DidNotReceive().Close();
         }
 
+        [Test]
+        public void ThePictureOfTheProfileCanBeA3DModel()
+        {
+            var folder = Directory.CreateTempSubdirectory();
+            try
+            {
+                var modelFile = Path.Combine(folder.FullName, "face.glb");
+                var content = "glTF and the rest"u8.ToArray();
+                File.WriteAllBytes(modelFile, content);
+
+                presenter.LoadProfilePicture(modelFile);
+                presenter.Save();
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(user.Image, Is.EqualTo(content));
+                    Assert.That(view.PictureModel.Visible, Is.True);
+                    Assert.That(view.PbPicture.Visible, Is.False);
+                }
+
+                // It is shown again, and an image can replace it.
+                presenter.Load();
+                view.PictureModel.Received(2).ShowModel(Arg.Is<byte[]>(shown => shown != null && shown.SequenceEqual(content)), false);
+
+                var imageFile = Path.Combine(folder.FullName, "face.png");
+                using (var image = new Bitmap(2, 2))
+                {
+                    image.Save(imageFile);
+                }
+
+                presenter.LoadProfilePicture(imageFile);
+                presenter.Save();
+                view.PbPicture.Image.Dispose();
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(user.Image.AsSpan(1, 3).SequenceEqual("PNG"u8), Is.True);
+                    Assert.That(view.PictureModel.Visible, Is.False);
+                }
+            }
+            finally
+            {
+                folder.Delete(true);
+            }
+        }
+
+        [Test]
+        public void AnotherFileIsNotA3DModel()
+        {
+            var fileName = Path.ChangeExtension(Path.GetTempFileName(), ".glb");
+            File.WriteAllText(fileName, "text");
+            try
+            {
+                presenter.LoadProfilePicture(fileName);
+            }
+            finally
+            {
+                File.Delete(fileName);
+            }
+
+            view.Received(1).ShowError(Arg.Any<string>(), Arg.Any<string>());
+            view.PictureModel.DidNotReceive().ShowModel(Arg.Any<byte[]>(), Arg.Any<bool>());
+        }
+
         private void AssertSavedWithPassword(string password)
         {
             using (Assert.EnterMultipleScope())
@@ -122,6 +189,7 @@ namespace LiveView.Tests.Presenters
             result.TbCurrentPassword.Returns(Create<PasswordBox>());
             result.TbNewPassword.Returns(Create<PasswordBox>());
             result.PbPicture.Returns(Create<PictureBox>());
+            result.PictureModel.Returns(Substitute.For<IMap3DView>());
             return result;
         }
 

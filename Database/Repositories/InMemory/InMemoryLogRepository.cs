@@ -1,3 +1,4 @@
+using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
 using System;
@@ -51,16 +52,6 @@ public sealed class InMemoryLogRepository : InMemoryRepository<LogEntry, long>, 
 
     private static bool MatchesLogType(LogEntry entry, int logType)
     {
-        switch (logType)
-        {
-            case 1:
-                return entry.OperationId.HasValue;
-            case 2:
-                return entry.UserEventId.HasValue;
-            case 3:
-                return !entry.OperationId.HasValue && !entry.UserEventId.HasValue;
-            default:
-                return true;
-        }
+        return logType == (int)LogType.Any || (int)entry.LogType == logType;
     }
 }

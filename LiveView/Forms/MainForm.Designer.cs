@@ -80,6 +80,7 @@ namespace LiveView.Forms
             tsmiTools = new ToolStripMenuItem();
             tsmiKBD300ASimulator = new ToolStripMenuItem();
             tsmiVncClient = new ToolStripMenuItem();
+            tsmiLicensePlates = new ToolStripMenuItem();
             lblUsername = new Label();
             gbUserEvents = new GroupBox();
             lvUserEvents = new Mtf.Controls.MtfListView();
@@ -500,7 +501,7 @@ namespace LiveView.Forms
             // 
             // tsmiTools
             // 
-            tsmiTools.DropDownItems.AddRange(new ToolStripItem[] { tsmiLanguageEditor, tsmiLogViewer, tsmiPositioningMousePointer, tsmiBarCodeReadings, tsmiSynchronView, tsmiInputOutputPortSettings, tsmiMotionPopup, tsmiMapCreator, tsmiKBD300ASimulator, tsmiVncClient });
+            tsmiTools.DropDownItems.AddRange(new ToolStripItem[] { tsmiLanguageEditor, tsmiLogViewer, tsmiPositioningMousePointer, tsmiBarCodeReadings, tsmiSynchronView, tsmiInputOutputPortSettings, tsmiMotionPopup, tsmiMapCreator, tsmiKBD300ASimulator, tsmiVncClient, tsmiLicensePlates });
             tsmiTools.Image = (System.Drawing.Image)resources.GetObject("tsmiTools.Image");
             tsmiTools.Name = "tsmiTools";
             tsmiTools.Size = new System.Drawing.Size(63, 20);
@@ -517,11 +518,19 @@ namespace LiveView.Forms
             // 
             // tsmiVncClient
             // 
-            tsmiVncClient.Image = Properties.Resources.server_link;
+            tsmiVncClient.Image = Properties.Resources.vnc;
             tsmiVncClient.Name = "tsmiVncClient";
             tsmiVncClient.Size = new System.Drawing.Size(215, 22);
             tsmiVncClient.Text = "VNC client";
             tsmiVncClient.Click += TsmiVncClient_Click;
+            // 
+            // tsmiLicensePlates
+            // 
+            tsmiLicensePlates.Image = Properties.Resources.license_plate;
+            tsmiLicensePlates.Name = "tsmiLicensePlates";
+            tsmiLicensePlates.Size = new System.Drawing.Size(215, 22);
+            tsmiLicensePlates.Text = "License plate recognition";
+            tsmiLicensePlates.Click += TsmiLicensePlates_Click;
             // 
             // lblUsername
             // 
@@ -1009,5 +1018,6 @@ namespace LiveView.Forms
         private ToolStripMenuItem tsmiKBD300ASimulator;
         private ToolStripStatusLabel tsslJoystick;
         private ToolStripMenuItem tsmiVncClient;
+        private ToolStripMenuItem tsmiLicensePlates;
     }
 }

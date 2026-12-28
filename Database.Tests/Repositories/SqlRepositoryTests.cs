@@ -93,6 +93,74 @@ namespace Database.Tests.Repositories
         }
 
         [Test]
+        public void ALicensePlateIsStoredAndDeletedWithItsPicture()
+        {
+            var cameraId = InsertCamera("gate");
+            var repository = new ReadLicensePlateRepository();
+            var readDate = new DateTime(2026, 12, 28, 10, 0, 0);
+
+            var id = repository.InsertAndReturnId<int>(new ReadLicensePlate { CameraId = cameraId, LicensePlate = "ABC123", ReadDate = readDate, Confidence = 97, Status = LicensePlateStatus.Wanted, Image = new byte[] { 1, 2 } });
+
+            var stored = repository.Select(id);
+            var listed = repository.SelectAll().Single(plate => plate.Id == id);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((stored.CameraId, stored.LicensePlate, stored.ReadDate, stored.Confidence, stored.Status), Is.EqualTo((cameraId, "ABC123", readDate, 97, LicensePlateStatus.Wanted)));
+                Assert.That(stored.Image, Is.EqualTo(new byte[] { 1, 2 }));
+                Assert.That((listed.LicensePlate, listed.Image), Is.EqualTo(("ABC123", (byte[])null)));
+            }
+
+            repository.Delete(id);
+
+            Assert.That(repository.Select(id), Is.Null);
+            Assert.That(Scalar($"SELECT COUNT(*) FROM SavedImages WHERE CameraId = {cameraId}"), Is.Zero);
+        }
+
+        [Test]
+        public void ASpeedViolationIsListedWithItsTwoPlatesAndDeletedWithTheOneThatIsNotWanted()
+        {
+            var firstCameraId = InsertCamera("start");
+            var secondCameraId = InsertCamera("end");
+            var plates = new ReadLicensePlateRepository();
+            var violations = new SpeedViolationRepository();
+            var readDate = new DateTime(2026, 12, 28, 10, 0, 0);
+            int Read(int cameraId, int seconds, LicensePlateStatus status) => plates.InsertAndReturnId<int>(new ReadLicensePlate { CameraId = cameraId, LicensePlate = "ABC123", ReadDate = readDate.AddSeconds(seconds), Status = status, Image = new byte[] { 1 } });
+            var first = Read(firstCameraId, 0, LicensePlateStatus.Wanted);
+            var second = Read(secondCameraId, 36, LicensePlateStatus.NotWanted);
+
+            var id = violations.InsertAndReturnId<int>(new SpeedViolation { FirstReadLicensePlateId = first, SecondReadLicensePlateId = second, DistanceInMeters = 1000, SpeedLimit = 50 });
+
+            var violation = violations.SelectAll().Single(item => item.Id == id);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((violation.LicensePlate, violation.FirstCameraId, violation.SecondCameraId), Is.EqualTo(("ABC123", firstCameraId, secondCameraId)));
+                Assert.That((violation.FirstReadDate, violation.SecondReadDate), Is.EqualTo((readDate, readDate.AddSeconds(36))));
+                Assert.That(violation.AverageSpeed, Is.EqualTo(100).Within(0.01));
+            }
+
+            violations.Delete(id);
+
+            Assert.That((violations.Select(id), plates.Select(first)?.Id, plates.Select(second)?.Id), Is.EqualTo(((SpeedViolation)null, (int?)first, (int?)null)));
+            Assert.That(Scalar($"SELECT COUNT(*) FROM SavedImages WHERE CameraId IN ({firstCameraId}, {secondCameraId})"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheRoadSectionsOfADeletedCameraAreDeleted()
+        {
+            var cameras = new[] { InsertCamera("start"), InsertCamera("middle"), InsertCamera("end") };
+            var sections = new RoadSectionRepository();
+            var deleted = sections.InsertAndReturnId<int>(new RoadSection { FirstCameraId = cameras[0], SecondCameraId = cameras[1], DistanceInMeters = 500, SpeedLimit = 50 });
+            var kept = sections.InsertAndReturnId<int>(new RoadSection { FirstCameraId = cameras[1], SecondCameraId = cameras[2], DistanceInMeters = 500, SpeedLimit = 50 });
+            var section = sections.Select(kept);
+            section.SpeedLimit = 90;
+            sections.Update(section);
+
+            new CameraRepository().Delete(cameras[0]);
+
+            Assert.That(sections.SelectAll().Where(item => item.Id == deleted || item.Id == kept).Select(item => (item.Id, item.SpeedLimit)), Is.EqualTo(new[] { (kept, 90) }));
+        }
+
+        [Test]
         public void DeletingTheCamerasOfAServerKeepsTheOthers()
         {
             var cameraId = InsertCamera("camera");
@@ -242,7 +310,7 @@ namespace Database.Tests.Repositories
             {
                 VideoServerId = videoServerId, CameraName = "complete", Guid = Guid.NewGuid().ToString(), RecorderIndex = 2, Priority = 3, IpAddress = "10.0.0.3",
                 StreamUrl = "http://{ip_address}/video", StreamId = 4, FullscreenMode = CameraMode.MortoGraphy, MotionTrigger = 5, MotionTriggerMinimumLength = 6,
-                MotionRecording = true, MotionRecordingFolder = "D:\\Images", MotionPopup = false, EncryptedUsername = "encrypted user", EncryptedPassword = "encrypted password"
+                MotionRecording = true, MotionRecordingFolder = "D:\\Images", MotionPopup = false, Manufacturer = "Maginon", RecognizePlates = true, EncryptedUsername = "encrypted user", EncryptedPassword = "encrypted password"
             });
 
             var camera = repository.Select(cameraId);
@@ -253,9 +321,17 @@ namespace Database.Tests.Repositories
                 Assert.That(camera.FullscreenMode, Is.EqualTo(CameraMode.MortoGraphy));
                 Assert.That((camera.RecorderIndex, camera.Priority, camera.StreamId, camera.MotionTrigger, camera.MotionTriggerMinimumLength), Is.EqualTo((2, 3, 4, 5, 6)));
                 Assert.That((camera.MotionRecording, camera.MotionRecordingFolder, camera.MotionPopup), Is.EqualTo((true, "D:\\Images", false)));
+                Assert.That(camera.Manufacturer, Is.EqualTo("Maginon"));
+                Assert.That(camera.RecognizePlates, Is.True);
                 Assert.That(camera.EncryptedPassword, Is.EqualTo("encrypted password"));
                 Assert.That(camera.PermissionCamera, Is.Positive);
             }
+
+            camera.Manufacturer = "Foscam";
+            camera.RecognizePlates = false;
+            repository.Update(camera);
+            var updated = repository.Select(cameraId);
+            Assert.That((updated.Manufacturer, updated.RecognizePlates), Is.EqualTo(("Foscam", false)));
         }
 
         [Test]
@@ -304,6 +380,44 @@ namespace Database.Tests.Repositories
 
             repository.Delete(id);
             Assert.That(repository.Select(id), Is.Null);
+        }
+
+        [Test]
+        public void TheModelOfAMapIsStoredSeparatelyFromItsOtherFields()
+        {
+            var repository = new MapRepository();
+            var model = Enumerable.Range(0, 100000).Select(i => (byte)i).ToArray();
+            var id = repository.InsertAndReturnId<int>(new Map { Name = "3D", Comment = "", ViewMode = MapViewMode.Model });
+            Assert.That(repository.Select(id).HasModel, Is.False);
+
+            repository.UpdateModel(id, model);
+            repository.Update(new Map { Id = id, Name = "3D changed", Comment = "", ViewMode = MapViewMode.Picture });
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(repository.SelectModel(id), Is.EqualTo(model), "saving the map does not change its model");
+                Assert.That(repository.SelectAll().Single(map => map.Id == id), Has.Property(nameof(Map.HasModel)).True.And.Property(nameof(Map.ViewMode)).EqualTo(MapViewMode.Picture));
+            }
+
+            repository.UpdateModel(id, null);
+            Assert.That(repository.SelectModel(id), Is.Null);
+        }
+
+        [Test]
+        public void ThePlaceOfAnObjectOnTheModelIsStored()
+        {
+            var repository = new ActionObjectRepository();
+            var id = repository.InsertAndReturnId<int>(new ActionObject { Comment = "", ShowPicture = true, PositionX = -1.25, PositionY = 0, PositionZ = 1e6 });
+
+            var mapObject = repository.Select(id);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((mapObject.ShowPicture, mapObject.PositionX, mapObject.PositionY, mapObject.PositionZ), Is.EqualTo((true, (double?)-1.25, (double?)0, (double?)1e6)));
+            }
+
+            repository.Update(new ActionObject { Id = id, Comment = "" });
+            mapObject = repository.Select(id);
+            Assert.That((mapObject.ShowPicture, mapObject.PositionX), Is.EqualTo((false, (double?)null)));
         }
 
         [Test]

@@ -15,6 +15,7 @@ namespace LiveView.Models.Dependencies
             IDatabaseServerRepository databaseServerRepository,
             IVideoServerRepository videoServerRepository,
             ICameraRepository cameraRepository,
+            ISequenceRepository sequenceRepository,
             ILogger<ServerAndCameraManagement> logger)
             : base(generalOptionsRepository, formFactory)
         {
@@ -22,6 +23,7 @@ namespace LiveView.Models.Dependencies
             DatabaseServerRepository = databaseServerRepository;
             VideoServerRepository = videoServerRepository;
             CameraRepository = cameraRepository;
+            SequenceRepository = sequenceRepository;
             Logger = logger;
         }
 
@@ -32,7 +34,9 @@ namespace LiveView.Models.Dependencies
         public IVideoServerRepository VideoServerRepository { get; private set; }
 
         public ICameraRepository CameraRepository { get; private set; }
-        
+
+        public ISequenceRepository SequenceRepository { get; private set; }
+
         public ILogger<ServerAndCameraManagement> Logger { get; private set; }
     }
 }

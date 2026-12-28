@@ -10,8 +10,11 @@ using LiveView.Models.VideoServer;
 using LiveView.Presenters;
 using Microsoft.Extensions.Logging;
 using Mtf.Controls;
+using Mtf.Controls.Video;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes.Enums;
+using Mtf.Permissions.Enums;
+using Mtf.Permissions.Services;
 using NSubstitute;
 using NUnit.Framework;
 using System;
@@ -42,6 +45,7 @@ namespace LiveView.Tests.Presenters
         private ISequenceRepository sequenceRepository;
         private ISequenceGridsRepository sequenceGridsRepository;
         private IVideoSourceRepository videoSourceRepository;
+        private PermissionManager<User> permissionManager;
 
         [SetUp]
         public void SetUp()
@@ -64,6 +68,7 @@ namespace LiveView.Tests.Presenters
             sequenceRepository.InsertAndReturnId<int>(Arg.Do<Database.Models.Sequence>(sequences.Add)).Returns(_ => sequences.Count);
             sequenceGridsRepository = Substitute.For<ISequenceGridsRepository>();
             sequenceGridsRepository.When(repository => repository.Insert(Arg.Any<SequenceGrid>())).Do(call => sequenceGrids.Add(call.Arg<SequenceGrid>()));
+            permissionManager = new PermissionManager<User>();
             videoSourceRepository = Substitute.For<IVideoSourceRepository>();
             videoSourceRepository.SelectVideoSourceAndAgentInfoByName(Arg.Any<string>(), Arg.Any<string>()).Returns(new Tuple<Database.Models.Agent, VideoSource>(null, null));
             videoSourceRepository.SelectVideoSourceAndAgentInfoByName("10.0.0.1", "webcam").Returns(new Tuple<Database.Models.Agent, VideoSource>(new Database.Models.Agent(), new VideoSource { Id = VideoSourceId }));
@@ -229,7 +234,7 @@ namespace LiveView.Tests.Presenters
             AddCell(view, new MatrixRegion(0, 0, 1, 2), new CameraDto { Id = 12, CameraName = "Camera", FullscreenMode = CameraMode.Vlc });
             AddCell(view, new MatrixRegion(2, 0), new VideoSourceDto { Name = "webcam", EndPoint = "10.0.0.1:1000" });
 
-            presenter.SaveGrid();
+            Assert.That(presenter.SaveGrid(), Is.True);
 
             using (Assert.EnterMultipleScope())
             {
@@ -247,7 +252,7 @@ namespace LiveView.Tests.Presenters
             var view = CreateAddGridView(out var presenter);
             AddCell(view, new MatrixRegion(0, 0), new VideoSourceDto { Name = "unknown", EndPoint = "10.0.0.1:1000" });
 
-            presenter.SaveGrid();
+            Assert.That(presenter.SaveGrid(), Is.False, "the window stays open");
 
             Assert.That(grids, Is.Empty);
             view.Received(1).ShowError(Arg.Any<string>(), Arg.Any<string>());
@@ -313,6 +318,61 @@ namespace LiveView.Tests.Presenters
             return view;
         }
 
+        [TestCase(CameraMode.MortoGraphy, "http://127.0.0.1:1/stream", true, typeof(MortoGraphyWindow))]
+        [TestCase(CameraMode.MortoGraphy, "http://127.0.0.1:1/stream", false, typeof(Label))]
+        [TestCase(CameraMode.MortoGraphy, null, true, typeof(Label))]
+        [TestCase(CameraMode.AxVideoPlayer, null, true, typeof(Label))]
+        [TestCase(CameraMode.SunellCamera, null, true, typeof(Label))]
+        [TestCase(CameraMode.VideoSource, "10.0.0.9|webcam", true, typeof(Label))]
+        public void TheLivePictureOfACellIsBelowTheSettingsOfTheGrid(CameraMode mode, string streamUrl, bool permitted, Type expected)
+        {
+            const int cameraId = 987654; // No recorder serves it.
+            var camera = new Camera { Id = cameraId, CameraName = "Camera", FullscreenMode = mode, StreamUrl = streamUrl, PermissionCamera = 1 };
+            cameraRepository.SelectAll().Returns(new ReadOnlyCollection<Camera>(new List<Camera> { camera }));
+            LogIn(permitted);
+            var view = CreateAddGridView(out var presenter);
+            var settings = Create<Panel>();
+            view.PMain.Controls.Add(settings);
+            view.NudNumberOfRows.Value = 1;
+            view.NudNumberOfColumns.Value = 1;
+            AddCell(view, new MatrixRegion(0, 0), CameraDto.FromModel(camera));
+            var count = view.PMain.Controls.Count;
+
+            presenter.ConnectToCameraChanged();
+            Assert.That(view.PMain.Controls, Has.Count.EqualTo(count), "it is turned off");
+
+            view.ChkConnectToCamera.Checked = true;
+            presenter.ConnectToCameraChanged();
+            var picture = view.PMain.Controls[view.PMain.Controls.Count - 1];
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(view.PMain.Controls, Has.Count.EqualTo(count + 1));
+                Assert.That(picture, Is.TypeOf(expected));
+                Assert.That(view.PMain.Controls.GetChildIndex(settings), Is.LessThan(view.PMain.Controls.GetChildIndex(picture)), "the first control is on the top");
+            }
+
+            view.ChkConnectToCamera.Checked = false;
+            presenter.ConnectToCameraChanged();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(view.PMain.Controls, Has.Count.EqualTo(count));
+                Assert.That(picture.IsDisposed, Is.True);
+            }
+        }
+
+        private void LogIn(bool mayViewCameras)
+        {
+            permissionManager.Login(new Mtf.Permissions.Models.User<User>
+            {
+                Username = "test",
+                Tag = new User(),
+                IndividualPermissions = new List<Mtf.Permissions.Models.Permission>
+                {
+                    new Mtf.Permissions.Models.Permission { PermissionGroup = typeof(CameraGroupPermissions_001_060), PermissionValue = (long)CameraGroupPermissions_001_060.Camera_001, IsAllowed = mayViewCameras }
+                }
+            });
+        }
+
         private IAddGridView CreateAddGridView(out AddGridPresenter presenter)
         {
             var view = Substitute.For<IAddGridView>();
@@ -325,9 +385,13 @@ namespace LiveView.Tests.Presenters
             view.NudNumberOfRows.Returns(Create<NumericUpDown>());
             view.NudNumberOfColumns.Returns(Create<NumericUpDown>());
             view.ChkCreateSequence.Returns(Create<CheckBox>());
+            view.ChkConnectToCamera.Returns(Create<CheckBox>());
+            view.PMain.Returns((Panel)window.Controls[0]);
 
+            var videoServerRepository = Substitute.For<IVideoServerRepository>();
+            videoServerRepository.SelectAll().Returns(new ReadOnlyCollection<VideoServer>(new List<VideoServer>()));
             presenter = new AddGridPresenter(new AddGridPresenterDependencies(Substitute.For<IDisplayManager>(), videoSourceRepository, generalOptionsRepository, gridRepository,
-                Substitute.For<IVideoServerRepository>(), cameraRepository, gridCameraRepository, sequenceRepository, sequenceGridsRepository, Substitute.For<ILogger<AddGrid>>()));
+                videoServerRepository, cameraRepository, gridCameraRepository, sequenceRepository, sequenceGridsRepository, permissionManager, Substitute.For<ILogger<AddGrid>>()));
             presenter.SetView(view);
             return view;
         }

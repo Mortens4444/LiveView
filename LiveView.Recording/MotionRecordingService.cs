@@ -197,6 +197,7 @@ namespace LiveView.Recording
                         Id = camera.Id,
                         Name = camera.DisplayName,
                         Recorded = recorder != null,
+                        Continuous = recorder != null && camera.Continuous,
                         Connected = reader != null,
                         Receiving = reader?.LastImageTime != null && now - reader.LastImageTime.Value < ReceivingWindow,
                         LastImageUtc = reader?.LastImageTime,

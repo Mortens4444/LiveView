@@ -33,6 +33,7 @@ namespace LiveView.Services
         private static void RegisterServices(ServiceCollection services)
         {
             services.AddTransient<ColorizeControlsService>();
+            services.AddTransient<MapObjectPictures>();
         }
 
         private static void RegisterPresenterDependencies(ServiceCollection services)
@@ -61,6 +62,7 @@ namespace LiveView.Services
             services.AddTransient<MapCreatorPresenterDependencies>();
             services.AddTransient<MotionPopupPresenterDependencies>();
             services.AddTransient<MapLoaderDependencies>();
+            services.AddTransient<MapObjectPicturesDependencies>();
             services.AddTransient<PermissionSetterDependencies>();
             services.AddTransient<PersonalOptionsPresenterDependencies>();
             services.AddTransient<ProfilePresenterDependencies>();

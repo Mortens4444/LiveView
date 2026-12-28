@@ -1,4 +1,5 @@
 ﻿using Database.Services;
+using LiveView.Controls;
 using LiveView.Interfaces;
 using LiveView.Presenters;
 using Mtf.Controls;
@@ -13,6 +14,7 @@ namespace LiveView.Forms
 {
     public partial class Profile : BaseView, IProfileView
     {
+        private readonly Map3DView pictureModel;
         private ProfilePresenter presenter;
 
         public TextBox TbFullName => tbFullName;
@@ -31,6 +33,8 @@ namespace LiveView.Forms
 
         public PictureBox PbPicture => pbPicture;
 
+        public IMap3DView PictureModel => pictureModel;
+
         public OpenFileDialog OpenFileDialog => openFileDialog;
 
         public PasswordBox TbCurrentPassword => tbCurrentPassword;
@@ -42,6 +46,10 @@ namespace LiveView.Forms
             InitializeComponent();
             tbCurrentPassword.ShowRealPasswordLength = AppConfig.GetBoolean(Database.Constants.ProtectPasswordLength);
             tbNewPassword.ShowRealPasswordLength = tbCurrentPassword.ShowRealPasswordLength;
+
+            // Not made by the designer: it starts a browser when it has a model.
+            pictureModel = new Map3DView { Anchor = pbPicture.Anchor, Bounds = pbPicture.Bounds, BorderStyle = BorderStyle.Fixed3D, Visible = false };
+            gbPicture.Controls.Add(pictureModel);
 
             permissionManager.ApplyPermissionsOnControls(this);
 

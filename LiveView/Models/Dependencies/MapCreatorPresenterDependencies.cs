@@ -1,5 +1,6 @@
 ﻿using Database.Interfaces;
 using LiveView.Forms;
+using LiveView.Services;
 using Microsoft.Extensions.Logging;
 using Mtf.Permissions.Services;
 
@@ -18,6 +19,7 @@ namespace LiveView.Models.Dependencies
             IMapRepository mapRepository,
             IActionObjectRepository actionObjectRepository,
             IMapActionObjectRepository mapActionObjectRepository,
+            MapObjectPictures mapObjectPictures,
             PermissionManager<Database.Models.User> permissionManager,
             ILogger<MapCreator> logger)
             : base(generalOptionsRepository)
@@ -31,11 +33,14 @@ namespace LiveView.Models.Dependencies
             ActionObjectRepository = actionObjectRepository;
             MapActionObjectRepository = mapActionObjectRepository;
             VideoSourceRepository = videoSourceRepository;
+            MapObjectPictures = mapObjectPictures;
             PermissionManager = permissionManager;
             Logger = logger;
         }
 
         public PermissionManager<Database.Models.User> PermissionManager { get; private set; }
+
+        public MapObjectPictures MapObjectPictures { get; private set; }
 
         public IAgentRepository AgentRepository { get; private set; }
 

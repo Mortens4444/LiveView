@@ -1,0 +1,172 @@
+html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    font: 13px "Segoe UI", sans-serif;
+    color: #1f2933;
+    background: linear-gradient(#e9eef4, #c3ccd6);
+    user-select: none;
+}
+
+#canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    outline: none;
+    touch-action: none;
+}
+
+#markers {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.marker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding-bottom: 12px;
+    pointer-events: auto;
+}
+
+/* The point of the model that the marker belongs to. */
+.marker::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 2px;
+    height: 12px;
+    margin-left: -1px;
+    background: #1f2933;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.marker button {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 1px solid #1f2933;
+    border-radius: 3px;
+    background: gold;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
+}
+
+.marker.image button {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.marker.live button {
+    background: #000;
+}
+
+.marker button:hover, .marker button:focus-visible {
+    outline: 2px solid #1a73c7;
+}
+
+.marker img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.editable .marker button {
+    cursor: move;
+    touch-action: none;
+}
+
+.marker .size {
+    display: none;
+}
+
+.editable .marker .size {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    width: 9px;
+    height: 9px;
+    border: 1px solid #fff;
+    background: #555;
+    cursor: nwse-resize;
+    touch-action: none;
+}
+
+#message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    font-size: 15px;
+    text-align: center;
+    pointer-events: none;
+}
+
+#message:empty {
+    display: none;
+}
+
+#tools {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    box-sizing: border-box;
+    max-width: calc(100% - 24px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
+}
+
+#tools[hidden] {
+    display: none;
+}
+
+#tools button {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+
+#tools button:hover {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+#tools svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: #1f2933;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#zoom {
+    flex: 0 1 170px;
+    min-width: 30px;
+    width: 170px;
+    margin: 0;
+    accent-color: #1a73c7;
+}

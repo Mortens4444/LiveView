@@ -57,6 +57,10 @@ namespace LiveView.Forms
 
         public SaveFileDialog SaveFileDialog => saveFileDialog;
 
+        public ComboBox CbManufacturer => cbManufacturer;
+
+        public Button BtnFillCommands => btnFillCommands;
+
         public ComboBox CbVideoSources => cbVideoSource;
 
         public Label LblVideoSources => lblVideoSource;
@@ -80,6 +84,7 @@ namespace LiveView.Forms
             var placeholderHint = $"{CameraUrl.UsernamePlaceholder}, {CameraUrl.PasswordPlaceholder}, {CameraUrl.IpAddressPlaceholder}: {Lng.Elem("LiveView replaces them with the username, the password and the IP address of the camera when it uses the URL.")}";
             ttHint.SetToolTip(tbStreamUrl, placeholderHint);
             ttHint.SetToolTip(tbCameraFunctionCallback, placeholderHint);
+            ttHint.SetToolTip(btnFillCommands, Lng.Elem("Asks the camera which commands it knows, and adds the missing ones to the custom commands."));
 
             lblRecorderStatus = new Label
             {
@@ -99,6 +104,16 @@ namespace LiveView.Forms
                 Location = new System.Drawing.Point(9, lblRecorderStatus.Bottom + 12)
             };
             tpMotionRecording.Controls.Add(chkMotionPopup);
+
+            chkRecognizePlates = new CheckBox
+            {
+                Name = "chkRecognizePlates",
+                Text = Lng.Elem("Read the license plates while LiveView runs, and look for them among the wanted ones"),
+                AutoSize = true,
+                Location = new System.Drawing.Point(9, chkMotionPopup.Bottom + 6)
+            };
+            ttHint.SetToolTip(chkRecognizePlates, Lng.Elem("Only the wanted plates are stored, with their picture. Tools > License plate recognition shows them."));
+            tpMotionRecording.Controls.Add(chkRecognizePlates);
 
             // Preset number, name: the camera goes to the preset with its "PTZ load preset N position" custom command.
             btnGoToPreset = new Button
@@ -188,6 +203,10 @@ namespace LiveView.Forms
 
         public CheckBox ChkMotionPopup => chkMotionPopup;
 
+        private readonly CheckBox chkRecognizePlates;
+
+        public CheckBox ChkRecognizePlates => chkRecognizePlates;
+
         [RequirePermission(CameraManagementPermissions.Update)]
         private void BtnSave_Click(object sender, EventArgs e)
         {
@@ -238,13 +257,20 @@ namespace LiveView.Forms
             var receiving = cameraStatus.Receiving ? Lng.Elem("it receives the images of the camera") : Lng.Elem("it does not receive images from the camera now");
             lblRecorderStatus.ForeColor = cameraStatus.Recorded && !cameraStatus.Receiving ? System.Drawing.Color.DarkRed : System.Drawing.Color.DarkGreen;
             lblRecorderStatus.Text = cameraStatus.Recorded
-                ? $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem("records this camera")}, {receiving}. {Lng.Elem("The images are saved to")} {cameraStatus.Folder}, {Lng.Elem("saved since its start")}: {cameraStatus.SavedImages} {Lng.Elem("images")}, {cameraStatus.SavedVideos} {Lng.Elem("videos")}."
+                ? $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem(cameraStatus.Continuous ? "records this camera continuously" : "records this camera")}, {receiving}. {Lng.Elem("The images are saved to")} {cameraStatus.Folder}, {Lng.Elem("saved since its start")}: {cameraStatus.SavedImages} {Lng.Elem("images")}, {cameraStatus.SavedVideos} {Lng.Elem("videos")}."
                 : $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem("does not record this camera, it only serves its stream to the camera windows")} ({Lng.Elem("viewers")}: {cameraStatus.Viewers}).";
         }
 
         private void BtnSearch_Click(object sender, EventArgs e)
         {
             presenter.ShowSearchCameraUrlForm();
+        }
+
+        [RequirePermission(CameraManagementPermissions.Update)]
+        private void BtnFillCommands_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            _ = presenter.FillCameraFunctionsAsync();
         }
 
         private void BtnAdd_Click(object sender, EventArgs e)

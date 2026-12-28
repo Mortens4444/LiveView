@@ -18,6 +18,12 @@ public class Camera : IHaveGuid, IHaveId<int>, Mtf.Database.Interfaces.IHasIdent
 
     public string CameraName { get; set; }
 
+    /// <summary>A name of the camera URL finder (LiveView/Resources/CameraUrls) or any other text; null when it is not known.</summary>
+    public string Manufacturer { get; set; }
+
+    /// <summary>LiveView reads the license plates on its pictures, and looks for them among the wanted ones.</summary>
+    public bool RecognizePlates { get; set; }
+
     public string IpAddress { get; set; }
 
     public CameraMode FullscreenMode { get; set; }

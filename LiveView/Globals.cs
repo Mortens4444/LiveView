@@ -34,6 +34,9 @@ namespace LiveView
         /// </summary>
         public readonly static ConcurrentDictionary<string, string> AgentVncPasswords = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>The open windows of the VNC client, and the computers they show (IP address or host name:port).</summary>
+        public readonly static ConcurrentDictionary<VncClientForm, string> VncClients = new ConcurrentDictionary<VncClientForm, string>();
+
         public static string GetVncPasswordKey(string ipAddress, ushort vncServerPort) => $"{ipAddress?.Trim()}:{vncServerPort}";
 
         public static string Uptime { get; set; }

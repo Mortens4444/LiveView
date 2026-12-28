@@ -1,4 +1,5 @@
 using Database.Enums;
+using Database.Models;
 using Mtf.Extensions.Interfaces;
 using System.Net;
 using System.Text.Json.Serialization;
@@ -19,7 +20,7 @@ namespace LiveView.WebApi.Dto
 
         public string OtherInformation { get; set; }
 
-        public LogType LogType => OperationId.HasValue ? LogType.Operation : UserEventId.HasValue ? LogType.Event : LogType.Error;
+        public LogType LogType => LogEntry.GetLogType(OperationId, UserEventId, OtherInformation);
 
         [JsonPropertyName("html")]
         public string Html => ToHtml();

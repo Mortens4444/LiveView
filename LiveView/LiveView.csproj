@@ -1,4 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\LiveView.Installer\Installer.props" />
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -10,7 +11,8 @@
     <Version>2.0.0.0</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
-    <InformationalVersion>$(Version)</InformationalVersion>
+    <!-- Shown in the About window: the version of an installer that is built now (see Installer.props); the SDK adds the commit to it. -->
+    <InformationalVersion>$(InstallerVersion)</InformationalVersion>
     <PlatformTarget>x86</PlatformTarget>
     <ApplicationIcon>Resources\eye.ico</ApplicationIcon>
     <WarningLevel>9999</WarningLevel>
@@ -3577,6 +3579,9 @@
     <None Remove="Resources\CameraUrls\Zyxel.txt" />
     <None Remove="Resources\CameraUrls\Zzlink.txt" />
     <None Remove="Resources\CameraUrls\Zzmoon.txt" />
+    <None Remove="Resources\CameraCommands\*.txt" />
+    <None Remove="Resources\LicensePlates\*.onnx" />
+    <None Remove="Resources\Map3D\**\*" />
     <None Remove="Resources\Languages.ods" />
     <None Remove="Resources\oui.csv" />
     <None Remove="Resources\SziltechDevices.txt" />
@@ -7168,6 +7173,10 @@
     <EmbeddedResource Include="Resources\CameraUrls\Zyxel.txt" />
     <EmbeddedResource Include="Resources\CameraUrls\Zzlink.txt" />
     <EmbeddedResource Include="Resources\CameraUrls\Zzmoon.txt" />
+    <EmbeddedResource Include="Resources\CameraCommands\*.txt" />
+    <EmbeddedResource Include="Resources\LicensePlates\*.onnx" LogicalName="LicensePlates/%(Filename)%(Extension)" />
+    <!-- The page of the 3D maps: Map3DView finds the files by these names. -->
+    <EmbeddedResource Include="Resources\Map3D\**\*" LogicalName="Map3D/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources\Languages.ods" />
     <EmbeddedResource Include="Resources\oui.csv" />
     <EmbeddedResource Include="Resources\SziltechDevices.txt" />
@@ -7177,6 +7186,11 @@
     <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <!-- Shows the 3D maps (Map3DView). The WebView2 runtime is part of Windows 11, and it comes with Edge on Windows 10. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
+    <!-- Runs the models of the license plate recognition. LiveView is a 32-bit program: 1.22.1 is the last version with a 32-bit library, only that one is copied (see below). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.22.1" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1" ExcludeAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -7270,4 +7284,7 @@
     <Exec Command="xcopy &quot;$(SolutionDir)Camera.Sunell\bin\$(Configuration)\$(TargetFramework)\Camera.Sunell.*&quot; &quot;$(TargetDir)&quot; /Y" />
   </Target>
 
+  <ItemGroup>
+    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)\runtimes\win-x86\native\onnxruntime.dll" Link="onnxruntime.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
 </Project>

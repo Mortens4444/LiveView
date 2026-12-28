@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'nonce-map3d' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:">
+    <title>Map</title>
+    <link rel="stylesheet" href="map3d.css">
+    <script type="importmap" nonce="map3d">{ "imports": { "three": "./three/build/three.module.js" } }</script>
+    <script type="module" src="map3d.js"></script>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="markers"></div>
+    <div id="message" role="status"></div>
+    <div id="tools" hidden>
+        <button id="resetView" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8 8 2l6.5 6M3.5 7v7H7v-4h2v4h3.5V7"/></svg>
+        </button>
+        <button id="zoomOut" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+        <input id="zoom" type="range" min="0" max="100" step="0.5">
+        <button id="zoomIn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button>
+    </div>
+</body>
+</html>

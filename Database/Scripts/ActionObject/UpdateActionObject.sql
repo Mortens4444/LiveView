@@ -7,5 +7,9 @@
     X = @X,
     Y = @Y,
     Width = @Width,
-    Height = @Height
+    Height = @Height,
+    ShowPicture = @ShowPicture,
+    PositionX = @PositionX,
+    PositionY = @PositionY,
+    PositionZ = @PositionZ
 WHERE Id = @Id;

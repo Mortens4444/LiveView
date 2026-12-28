@@ -21,20 +21,25 @@ namespace LiveView.Services
         /// <summary>The encrypted password is much longer, and it has to fit into the 256 characters of the Options table.</summary>
         public const int MaxScreenCamerasPasswordLength = 32;
 
-        /// <summary>Starts it when it is turned on in the general options. It stops with LiveView.</summary>
-        public static void Start(IGeneralOptionsRepository generalOptionsRepository, ILogger logger)
+        /// <summary>For the start of LiveView: only when it is turned on in the general options.</summary>
+        public static void StartWhenTurnedOn(IGeneralOptionsRepository generalOptionsRepository, ILogger logger)
         {
-            if (!generalOptionsRepository.Get(Setting.StartAgentWhenProgramStarts, false))
+            if (generalOptionsRepository.Get(Setting.StartAgentWhenProgramStarts, false))
             {
-                return;
+                Start(generalOptionsRepository, logger);
             }
+        }
 
+        /// <summary>It stops with LiveView.</summary>
+        /// <returns>Why it could not be started, null when it is started. It may still fail later, its state shows that.</returns>
+        public static string Start(IGeneralOptionsRepository generalOptionsRepository, ILogger logger)
+        {
             if (!Globals.IsServerStarted)
             {
                 const string reason = "The agent of this computer is not started: it could not connect, the server of LiveView does not run.";
                 LocalAgent.Program.Fail(reason);
                 logger.LogWarning(reason);
-                return;
+                return reason;
             }
 
             try
@@ -42,36 +47,34 @@ namespace LiveView.Services
                 if (LocalAgent.IsRunning())
                 {
                     // It uses its own configuration, so it may belong to another LiveView.
-                    logger.LogWarning("The agent of this computer is not started, one is running already.");
-                    return;
+                    const string reason = "The agent of this computer is not started, one is running already.";
+                    logger.LogWarning(reason);
+                    return reason;
                 }
 
                 LocalAgent.Start(AppConfig.GetUInt16(Database.Constants.LiveViewServerListenerPort), DatabaseInitializer.ConnectionString, CameraStreamPassword.Get(),
                     GetScreenCamerasPassword(generalOptionsRepository), () => Globals.AgentInfos.Values.Any(IsOnThisComputer), logger);
                 logger.LogInformation("The agent of this computer is started.");
+                return null;
             }
             catch (Exception ex)
             {
                 LocalAgent.Program.Fail(ex.Message);
                 logger.LogError(ex, "The agent of this computer could not be started.");
+                return ex.Message;
             }
         }
 
-        /// <summary>For a change of its settings: it reads them only when it starts.</summary>
-        public static void Restart(IGeneralOptionsRepository generalOptionsRepository, ILogger logger)
+        /// <summary>Stops the one that LiveView started.</summary>
+        public static void Stop()
         {
-            if (LocalAgent.Program.State != Core.Enums.CompanionProgramState.NotStarted)
+            LocalAgent.Program.Stop();
+
+            // Now, not when its silence is noticed: the next one would seem to be connected already.
+            foreach (var agent in Globals.AgentInfos.Where(agent => IsOnThisComputer(agent.Value)).ToList())
             {
-                LocalAgent.Program.Stop();
-
-                // Now, not when its silence is noticed: the new one would seem to be connected already.
-                foreach (var agent in Globals.AgentInfos.Where(agent => IsOnThisComputer(agent.Value)).ToList())
-                {
-                    Globals.RemoveAgent(agent.Key);
-                }
+                Globals.RemoveAgent(agent.Key);
             }
-
-            Start(generalOptionsRepository, logger);
         }
 
         public static bool IsOnThisComputer(AgentInfo agent)

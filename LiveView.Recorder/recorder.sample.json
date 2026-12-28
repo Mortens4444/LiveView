@@ -45,6 +45,9 @@
       "Password": "",
       // false: not recorded, only served to the camera windows while they watch it.
       "Record": true,
+      // true: everything is recorded as videos (MaxVideoMinutes long files), not only the motion. It needs much space: a 640x480 camera with 15 images
+      // per second is about 50 GB a day. RetentionDays deletes the old ones; below 2 GB free space only the motion is recorded.
+      "Continuous": false,
       // The images go to Folder\yyyy-MM-dd\; empty: MotionRecording.Folder\camera name\yyyy-MM-dd\.
       "Folder": "",
       // Own motion thresholds of this camera (lower: more sensitive); null or left out: the MotionRecording values.

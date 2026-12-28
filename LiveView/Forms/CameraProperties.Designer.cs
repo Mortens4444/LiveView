@@ -32,8 +32,11 @@
             pMain = new System.Windows.Forms.Panel();
             btnImport = new System.Windows.Forms.Button();
             btnExport = new System.Windows.Forms.Button();
+            btnFillCommands = new System.Windows.Forms.Button();
             tabControl = new System.Windows.Forms.TabControl();
             tpGeneral = new System.Windows.Forms.TabPage();
+            cbManufacturer = new System.Windows.Forms.ComboBox();
+            lblManufacturer = new System.Windows.Forms.Label();
             cbVideoSource = new System.Windows.Forms.ComboBox();
             lblVideoSource = new System.Windows.Forms.Label();
             lblCameraName = new System.Windows.Forms.Label();
@@ -98,6 +101,7 @@
             // 
             pMain.Controls.Add(btnImport);
             pMain.Controls.Add(btnExport);
+            pMain.Controls.Add(btnFillCommands);
             pMain.Controls.Add(tabControl);
             pMain.Controls.Add(btnClose);
             pMain.Controls.Add(btnSave);
@@ -130,6 +134,17 @@
             btnExport.UseVisualStyleBackColor = true;
             btnExport.Click += BtnExport_Click;
             // 
+            // btnFillCommands
+            // 
+            btnFillCommands.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
+            btnFillCommands.Location = new System.Drawing.Point(169, 423);
+            btnFillCommands.Name = "btnFillCommands";
+            btnFillCommands.Size = new System.Drawing.Size(210, 23);
+            btnFillCommands.TabIndex = 30;
+            btnFillCommands.Text = "Fill in the custom commands";
+            btnFillCommands.UseVisualStyleBackColor = true;
+            btnFillCommands.Click += BtnFillCommands_Click;
+            // 
             // tabControl
             // 
             tabControl.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
@@ -145,6 +160,8 @@
             // 
             // tpGeneral
             // 
+            tpGeneral.Controls.Add(cbManufacturer);
+            tpGeneral.Controls.Add(lblManufacturer);
             tpGeneral.Controls.Add(cbVideoSource);
             tpGeneral.Controls.Add(lblVideoSource);
             tpGeneral.Controls.Add(lblCameraName);
@@ -178,12 +195,35 @@
             tpGeneral.Text = "General";
             tpGeneral.UseVisualStyleBackColor = true;
             // 
+            // cbManufacturer
+            // 
+            cbManufacturer.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            cbManufacturer.AutoCompleteMode = System.Windows.Forms.AutoCompleteMode.SuggestAppend;
+            cbManufacturer.AutoCompleteSource = System.Windows.Forms.AutoCompleteSource.ListItems;
+            cbManufacturer.FormattingEnabled = true;
+            cbManufacturer.Location = new System.Drawing.Point(152, 275);
+            cbManufacturer.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            cbManufacturer.MaxLength = 100;
+            cbManufacturer.Name = "cbManufacturer";
+            cbManufacturer.Size = new System.Drawing.Size(731, 23);
+            cbManufacturer.TabIndex = 23;
+            // 
+            // lblManufacturer
+            // 
+            lblManufacturer.AutoSize = true;
+            lblManufacturer.Location = new System.Drawing.Point(7, 278);
+            lblManufacturer.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            lblManufacturer.Name = "lblManufacturer";
+            lblManufacturer.Size = new System.Drawing.Size(79, 15);
+            lblManufacturer.TabIndex = 22;
+            lblManufacturer.Text = "Manufacturer";
+            // 
             // cbVideoSource
             // 
             cbVideoSource.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             cbVideoSource.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             cbVideoSource.FormattingEnabled = true;
-            cbVideoSource.Location = new System.Drawing.Point(152, 277);
+            cbVideoSource.Location = new System.Drawing.Point(152, 302);
             cbVideoSource.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             cbVideoSource.MaxLength = 50;
             cbVideoSource.Name = "cbVideoSource";
@@ -193,7 +233,7 @@
             // lblVideoSource
             // 
             lblVideoSource.AutoSize = true;
-            lblVideoSource.Location = new System.Drawing.Point(7, 280);
+            lblVideoSource.Location = new System.Drawing.Point(7, 305);
             lblVideoSource.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblVideoSource.Name = "lblVideoSource";
             lblVideoSource.Size = new System.Drawing.Size(75, 15);
@@ -718,6 +758,9 @@
         private System.Windows.Forms.Button btnExport;
         private System.Windows.Forms.SaveFileDialog saveFileDialog;
         private System.Windows.Forms.OpenFileDialog openFileDialog;
+        private System.Windows.Forms.Button btnFillCommands;
+        private System.Windows.Forms.ComboBox cbManufacturer;
+        private System.Windows.Forms.Label lblManufacturer;
         private System.Windows.Forms.ComboBox cbVideoSource;
         private System.Windows.Forms.Label lblVideoSource;
         private System.Windows.Forms.TabPage tpStreamUrl;

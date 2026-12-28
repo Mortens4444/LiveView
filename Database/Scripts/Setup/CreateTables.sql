@@ -68,6 +68,8 @@ BEGIN
         MotionRecording BIT NOT NULL CONSTRAINT DF_Cameras_MotionRecording DEFAULT 0,
         MotionRecordingFolder NVARCHAR(260) NULL,
         MotionPopup BIT NOT NULL CONSTRAINT DF_Cameras_MotionPopup DEFAULT 1,
+        Manufacturer NVARCHAR(100) NULL,
+        RecognizePlates BIT NOT NULL CONSTRAINT DF_Cameras_RecognizePlates DEFAULT 0,
         FOREIGN KEY (VideoServerId) REFERENCES VideoServers(Id) ON DELETE CASCADE,
         FOREIGN KEY (VideoSourceId) REFERENCES VideoSources(Id) ON DELETE SET NULL,
         FOREIGN KEY (PartnerCameraId) REFERENCES Cameras(Id) ON DELETE NO ACTION,
@@ -260,7 +262,9 @@ BEGIN
         Name NVARCHAR(MAX) NOT NULL,
         MapImage VARBINARY(MAX) NULL,
         OriginalWidth INT NOT NULL,
-        OriginalHeight INT NOT NULL
+        OriginalHeight INT NOT NULL,
+        ViewMode TINYINT NOT NULL DEFAULT 0,
+        Model VARBINARY(MAX) NULL
     );
 END;
 
@@ -276,7 +280,11 @@ BEGIN
         X INT NOT NULL,
         Y INT NOT NULL,
         Width INT NOT NULL,
-        Height INT NOT NULL
+        Height INT NOT NULL,
+        ShowPicture BIT NOT NULL DEFAULT 0,
+        PositionX FLOAT NULL,
+        PositionY FLOAT NULL,
+        PositionZ FLOAT NULL
     );
 END;
 
@@ -447,8 +455,35 @@ BEGIN
         CameraId INT NOT NULL,
         ImageId INT NOT NULL,
         Confidence INT NOT NULL,
+        Status TINYINT NOT NULL DEFAULT 0,
         FOREIGN KEY (ImageId) REFERENCES SavedImages(Id),
 		FOREIGN KEY (CameraId) REFERENCES Cameras(Id)
+    );
+END;
+
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[RoadSections]') AND type = N'U')
+BEGIN
+    CREATE TABLE RoadSections (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        FirstCameraId INT NOT NULL,
+        SecondCameraId INT NOT NULL,
+        DistanceInMeters INT NOT NULL,
+        SpeedLimit INT NOT NULL,
+        FOREIGN KEY (FirstCameraId) REFERENCES Cameras(Id),
+        FOREIGN KEY (SecondCameraId) REFERENCES Cameras(Id)
+    );
+END;
+
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[SpeedViolations]') AND type = N'U')
+BEGIN
+    CREATE TABLE SpeedViolations (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        FirstReadLicensePlateId INT NOT NULL,
+        SecondReadLicensePlateId INT NOT NULL,
+        DistanceInMeters INT NOT NULL,
+        SpeedLimit INT NOT NULL,
+        FOREIGN KEY (FirstReadLicensePlateId) REFERENCES ReadLicensePlates(Id),
+        FOREIGN KEY (SecondReadLicensePlateId) REFERENCES ReadLicensePlates(Id)
     );
 END;
 

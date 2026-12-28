@@ -418,6 +418,68 @@ namespace LiveView.Recorder.Tests
             Assert.That(logger.Messages.Where(message => message.StartsWith("Change of", StringComparison.Ordinal)), Is.Empty);
         }
 
+        [Test]
+        public void AContinuouslyRecordedCameraIsSavedWithoutMotionToo()
+        {
+            recorder = CreateContinuousRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesAfterMotion = 1, SaveVideo = false, MaxVideoMinutes = 1 });
+
+            // 90 s with a motion in it: the video goes on through the motion, and it is continued in a new file after a minute.
+            FeedFrames(Enumerable.Range(0, 180).Select(i => i >= 20 && i < 25 ? 30.0 : 0).ToArray());
+            recorder.Dispose();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(recorder.MotionCount, Is.EqualTo(1));
+                Assert.That(SavedFiles("*.avi"), Is.EqualTo(new[] { "10-00-00.000.avi", "10-01-00.250.avi" }));
+                Assert.That(SavedFiles("*.avi").Sum(ReadVideoFrameCount), Is.EqualTo(360));
+                Assert.That(SavedFiles("*.jpg"), Is.Empty);
+            }
+        }
+
+        [Test]
+        public void TheContinuousRecordingLeavesFreeSpaceForTheMotion()
+        {
+            long freeSpace = 1L << 30;
+            recorder = CreateContinuousRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesAfterMotion = 1, VideoSecondsBeforeMotion = 0 });
+            recorder.FreeSpace = _ => freeSpace;
+
+            FeedFrames(0, 0, 0, 0);
+            Assert.That(SavedFiles("*"), Is.Empty);
+
+            // The motion is saved on the nearly full disk too.
+            FeedFrames(30);
+            Assert.That(SavedFiles("*"), Has.Count.EqualTo(1));
+            FeedFrames(0, 0);
+            recorder.StreamLost();
+
+            freeSpace = 100L << 30;
+            now = now.AddSeconds(20);
+            var count = SavedFiles("*.avi").Count;
+            FeedFrames(0, 0);
+            recorder.Dispose();
+            Assert.That(SavedFiles("*.avi"), Has.Count.EqualTo(count + 1));
+        }
+
+        [Test]
+        public void AfterALostStreamTheContinuousRecordingGoesOnInANewVideo()
+        {
+            recorder = CreateContinuousRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2 });
+
+            FeedFrames(0, 0);
+            recorder.StreamLost();
+            Assert.That(SavedFiles("*"), Is.EqualTo(new[] { "10-00-00.000.avi" }));
+
+            now = now.AddSeconds(5);
+            FeedFrames(0, 0);
+            recorder.Dispose();
+            Assert.That(SavedFiles("*"), Is.EqualTo(new[] { "10-00-00.000.avi", "10-00-06.000.avi" }));
+        }
+
+        private CameraMotionRecorder CreateContinuousRecorder(MotionRecordingOptions options)
+        {
+            return new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera", Continuous = true }, options, motionMeter, NullLogger.Instance, () => now) { WarmUp = TimeSpan.Zero, FreeSpace = _ => null };
+        }
+
         private CameraMotionRecorder CreateRecorder(MotionRecordingOptions options)
         {
             return new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera" }, options, motionMeter, NullLogger.Instance, () => now) { WarmUp = TimeSpan.Zero };

@@ -88,6 +88,11 @@ public sealed class InMemoryCameraRepository : InMemoryRepository<Camera, int>, 
             partner.PartnerCameraId = null;
         }
 
+        foreach (var section in InMemoryStore<RoadSection>.Items.Where(section => section.FirstCameraId == camera.Id || section.SecondCameraId == camera.Id).ToList())
+        {
+            new InMemoryRoadSectionRepository().Delete(section.Id);
+        }
+
         new InMemoryCameraPermissionRepository().DeleteWhere(new { CameraId = camera.Id });
         new InMemoryCameraFunctionRepository().DeleteWhere(new { CameraId = camera.Id });
     }
