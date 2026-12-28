@@ -83,6 +83,18 @@ namespace LiveView.Services
                 {
                     result.Add(new PingReceivedCommand(messageParts[1]));
                 }
+                else if (message.StartsWith($"{NetworkCommand.VoiceStart}|"))
+                {
+                    result.Add(new VoiceStartCommand(messageParts[1], socket));
+                }
+                else if (message.StartsWith($"{NetworkCommand.VoiceData}|"))
+                {
+                    result.Add(new VoiceDataCommand(messageParts[1], messageParts[2], socket));
+                }
+                else if (message.StartsWith($"{NetworkCommand.VoiceStop}|"))
+                {
+                    result.Add(new VoiceStopCommand(socket));
+                }
                 else
                 {
                     DebugErrorBox.Show("Unknown message arrived", message);

@@ -109,6 +109,7 @@ The recorder service (`LiveViewRecorder`) saves the motion of the cameras in its
    - The placeholders (`{username}` etc.) do not work here.
    - `"Record": false`: the camera is not recorded, only served to the camera windows.
    - `"Continuous": true`: everything is recorded, not only the motion, see below.
+   - `"Sound": true`: the videos have the sound of the camera too, see below.
    - `"Folder"`: a folder of its own; otherwise the videos go to `MotionRecording.Folder\camera name\date`.
 3. Save the file. The service reads it again by itself, no restart is needed.
 4. Check it in the properties of the camera, on the **Motion recording** tab: it shows whether the recorder runs, records this camera and receives its images.
@@ -116,6 +117,8 @@ The recorder service (`LiveViewRecorder`) saves the motion of the cameras in its
 Only motion is saved by default. When small changes are missed, set a lower `MinimumChangedPercent` for the camera (1.5 by default). Every setting is explained in `LiveView.Recorder/recorder.sample.json`.
 
 **Continuous recording.** With `"Continuous": true` the camera is recorded all the time, in 10 minutes long videos (`MaxVideoMinutes`). It needs much space: a 640x480 camera with 15 images per second makes about 50 GB a day. `RetentionDays` deletes the old videos, set it to what the disk can hold. When less than 2 GB is free, the continuous recording waits, and only the motion is recorded.
+
+**Sound.** With `"Sound": true` the videos have the sound of the microphone of the camera. It works with Netwave cameras (Foscam FI89xx, Maginon IPC, Apexis, Tenvis: their stream URL has `videostream.cgi`), and needs about 1 MB a minute. When the camera refuses the username or the password, the recorder does not try the sound again until the settings of the camera change, because these cameras lock themselves after several refused logins. In many countries people have to be told, or have to agree, that they are recorded with sound.
 
 The screen of another computer can be recorded without the recorder too: **Tools > VNC client**, then **Start recording**. The video goes to the `LiveView` folder of the Videos of the user.
 

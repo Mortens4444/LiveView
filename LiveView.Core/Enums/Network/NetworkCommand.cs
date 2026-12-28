@@ -47,6 +47,10 @@
         RegisterCameraWithUrl,
         BarcodeDetected,
         UserLoggedIn,
-        UserLoggedOut
+        UserLoggedOut,
+        VoiceStart,
+        VoiceData,
+        VoiceStop,
+        VoiceAnswer
     }
 }

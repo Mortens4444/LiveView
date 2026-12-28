@@ -47,6 +47,16 @@ namespace LiveView.Agent.Maui
         /// </summary>
         public event EventHandler<string>? StatusChanged;
 
+        /// <summary>
+        /// Raised on a background thread with the answer of LiveView to a speech: empty when it is played, otherwise the reason why not.
+        /// </summary>
+        public event EventHandler<string>? VoiceAnswered;
+
+        /// <summary>
+        /// Raised on a background thread when the connection ended; the connector makes it again.
+        /// </summary>
+        public event EventHandler? Disconnected;
+
         public void Start(string serverHost, ushort serverPort)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
@@ -73,6 +83,17 @@ namespace LiveView.Agent.Maui
             disposed = true;
             StatusChanged = null;
             cancellationTokenSource.Cancel();
+        }
+
+        /// <returns>False when there is no connection to LiveView.</returns>
+        public bool Send(string message)
+        {
+            return Volatile.Read(ref client)?.Send(message, true) ?? false;
+        }
+
+        public void OnVoiceAnswered(string error)
+        {
+            VoiceAnswered?.Invoke(this, error);
         }
 
         public void SendVideoCaptureSourcesToLiveView()
@@ -127,6 +148,7 @@ namespace LiveView.Agent.Maui
                     _ = Interlocked.CompareExchange(ref client, null, connection);
                     connection.DataArrived -= ClientDataArrivedEventHandler;
                     connection.Dispose();
+                    Disconnected?.Invoke(this, EventArgs.Empty);
                 }
 
                 if (cancellationToken.IsCancellationRequested)

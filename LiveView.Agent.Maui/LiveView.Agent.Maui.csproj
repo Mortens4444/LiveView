@@ -73,5 +73,11 @@
     <PackageReference Include="Microsoft.Maui.Core" Version="11.0.20" />
     <PackageReference Include="Mtf.Extensions" Version="1.0.34" />
     <PackageReference Include="Mtf.Network" Version="3.2.1" />
+    <PackageReference Include="Plugin.Maui.Audio" Version="5.1.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The same encryption as in LiveView: LiveView.Core itself is a Windows library. -->
+    <Compile Include="..\LiveView.Core\Services\Net\SharedSecretProtector.cs" Link="Shared\SharedSecretProtector.cs" />
+    <Compile Include="..\LiveView.Core\Services\Net\VoiceCipher.cs" Link="Shared\VoiceCipher.cs" />
   </ItemGroup>
 </Project>

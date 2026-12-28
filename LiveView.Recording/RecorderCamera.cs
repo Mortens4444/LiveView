@@ -35,6 +35,12 @@ namespace LiveView.Recording
         public bool Continuous { get; set; }
 
         /// <summary>
+        /// True: the videos have the sound of the microphone of the camera too. Only the Netwave cameras (Foscam FI89xx, Maginon IPC...) can send it, see
+        /// <see cref="NetwaveSoundReader"/>.
+        /// </summary>
+        public bool Sound { get; set; }
+
+        /// <summary>
         /// The images of the camera are saved to Folder\yyyy-MM-dd\HH-mm-ss.fff.jpg. Empty: to MotionRecording.Folder\camera name\yyyy-MM-dd\ (see <see cref="MotionRecordingOptions.Folder"/>).
         /// </summary>
         public string Folder { get; set; }
@@ -76,7 +82,7 @@ namespace LiveView.Recording
 
         /// <summary>Everything the stream and the recording of the camera depend on: a change restarts the camera.</summary>
         [JsonIgnore]
-        public string Fingerprint => String.Join("\n", Id, Name, Url, UserName, Password, Record, Continuous, Folder,
+        public string Fingerprint => String.Join("\n", Id, Name, Url, UserName, Password, Record, Continuous, Sound, Folder,
             MinimumChangedPercent?.ToString("R", CultureInfo.InvariantCulture), NoiseThreshold?.ToString(CultureInfo.InvariantCulture), Tracking?.Fingerprint);
     }
 }

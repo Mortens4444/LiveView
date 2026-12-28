@@ -9,6 +9,7 @@ using LiveView.Core.Enums.Keyboard;
 using LiveView.Core.Enums.Network;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
+using LiveView.Core.Services.Net;
 using LiveView.Dto;
 using LiveView.Enums;
 using LiveView.Extensions;
@@ -23,6 +24,7 @@ using LiveView.Services.Network;
 using LiveView.Services.Serial;
 using LiveView.Services.Template;
 using LiveView.Services.VideoServer;
+using LiveView.Services.Voice;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.Extensions;
@@ -356,6 +358,7 @@ namespace LiveView.Presenters
             var serverPort = AppConfig.GetUInt16WithThrowOnError(Database.Constants.LiveViewServerListenerPort);
             if (serverPort != default)
             {
+                Globals.VoiceReceiver = new VoiceReceiver(CameraStreamPassword.Get, sampleRate => new WaveOutPlayer(sampleRate), Logger);
                 Globals.Server = new NetworkServer(listenerPort: serverPort);
                 Globals.Server.DataArrived += DataArrivedEventHandler;
                 var error = ServerStarter.TryStart(Globals.Server.Start, 10, TimeSpan.FromMilliseconds(500));

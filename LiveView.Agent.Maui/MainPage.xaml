@@ -9,7 +9,7 @@
     </ContentPage.ToolbarItems>
 
     <ScrollView>
-        <Grid RowDefinitions="Auto, Auto, Auto, Auto, Auto, *, Auto, Auto, Auto">
+        <Grid RowDefinitions="Auto, Auto, Auto, Auto, Auto, *, Auto, Auto, Auto, Auto, Auto">
 
             <Entry x:Name="serverEntry" Text="192.168.0.1:4444" Placeholder="LiveView server address (IP:port)" />
             <Entry Grid.Row="1" x:Name="passwordEntry" IsPassword="True" Placeholder="Camera stream password (LiveView: General options)" />
@@ -23,8 +23,10 @@
 
             <camera:CameraView Grid.Row="5" x:Name="cameraView" WidthRequest="300" HeightRequest="400" />
             <Button Grid.Row="6" x:Name="startStopButton" Text="Start" Clicked="StartStopButton_Clicked" />
-            <Label Grid.Row="7" x:Name="serverLabel" Text="Server: Not started" FontSize="14" />
-            <Label Grid.Row="8" x:Name="connectionLabel" Text="LiveView: Not connected" FontSize="14" />
+            <Button Grid.Row="7" x:Name="talkButton" Text="Talk" Margin="0,8,0,0" IsEnabled="False" Clicked="TalkButton_Clicked" />
+            <Label Grid.Row="8" x:Name="serverLabel" Text="Server: Not started" FontSize="14" />
+            <Label Grid.Row="9" x:Name="connectionLabel" Text="LiveView: Not connected" FontSize="14" />
+            <Label Grid.Row="10" x:Name="voiceLabel" Text="Microphone: Off" FontSize="14" />
 
         </Grid>
     </ScrollView>

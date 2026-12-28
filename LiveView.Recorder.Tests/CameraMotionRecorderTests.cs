@@ -475,6 +475,45 @@ namespace LiveView.Recorder.Tests
             Assert.That(SavedFiles("*"), Is.EqualTo(new[] { "10-00-00.000.avi", "10-00-06.000.avi" }));
         }
 
+        [Test]
+        public void TheVideoOfAMotionHasTheSoundFromItsBeginning()
+        {
+            recorder = new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera", Sound = true }, new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2, ImagesAfterMotion = 1, VideoSecondsBeforeMotion = 1 },
+                motionMeter, NullLogger.Instance, () => now) { WarmUp = TimeSpan.Zero };
+
+            // 10 s without motion, then a motion: the sound of the first seconds is not in the video.
+            for (var i = 0; i < 24; i++)
+            {
+                recorder.AddSound(Enumerable.Repeat(i < 16 ? (byte)1 : (byte)2, 8000).ToArray(), TimeSpan.Zero);
+                FeedFrames(i >= 20 && i < 22 ? 30 : 0);
+            }
+            recorder.Dispose();
+
+            var file = File.ReadAllBytes(Directory.GetFiles(folder, "*.avi", SearchOption.AllDirectories).Single());
+            var text = System.Text.Encoding.Latin1.GetString(file);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(text.Contains("auds", StringComparison.Ordinal), Is.True);
+                Assert.That(text.Contains(new String('\u0002', 8000), StringComparison.Ordinal), Is.True, "the sound of the video");
+                Assert.That(text.Contains(new String('\u0001', 100), StringComparison.Ordinal), Is.False, "the sound of the time before it");
+            }
+        }
+
+        [Test]
+        public void WithoutTheSoundSettingTheVideoHasNoSound()
+        {
+            recorder = CreateContinuousRecorder(new MotionRecordingOptions { Folder = folder, ImagesPerSecond = 2 });
+
+            recorder.AddSound(new byte[8000], TimeSpan.Zero);
+            FeedFrames(0, 0);
+            recorder.AddSound(new byte[8000], TimeSpan.Zero);
+            FeedFrames(0, 0);
+            recorder.Dispose();
+
+            var text = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(Directory.GetFiles(folder, "*.avi", SearchOption.AllDirectories).Single()));
+            Assert.That(text, Does.Not.Contain("auds").And.Not.Contain("01wb"));
+        }
+
         private CameraMotionRecorder CreateContinuousRecorder(MotionRecordingOptions options)
         {
             return new CameraMotionRecorder(new RecorderCamera { Id = 1, Name = "Kamera", Continuous = true }, options, motionMeter, NullLogger.Instance, () => now) { WarmUp = TimeSpan.Zero, FreeSpace = _ => null };

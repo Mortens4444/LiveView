@@ -252,3 +252,14 @@ The lists of police.hu (wanted persons and license plates) are in a database of 
 ---
 
 This document serves as a reference for setting up and configuring the LiveView application and its components.
+
+### Talking through LiveView from a phone
+
+`LiveView.Agent.Maui` (the "LiveView Agent" app) can send the microphone of the phone to LiveView, which plays it on the default sound output of its computer.
+
+1. In the app give the address of LiveView (`192.168.0.10:4444`) and the camera stream password of its general options, and tap **Start**. This also shares the camera of the phone.
+2. Tap **Talk** when the app shows that it is connected, and allow the use of the microphone the first time. **Stop talking** ends it; it also ends when the app goes to the background or the connection is lost.
+
+- The speech is encrypted with the camera stream password. LiveView refuses it when the password is different; the app shows the reason, and it is in the Log Viewer too.
+- LiveView does not record it, and it does not go to the speaker of a camera.
+- The volume is the one of LiveView in Windows. Near the loudspeaker the phone may howl.

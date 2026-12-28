@@ -43,6 +43,10 @@ namespace LiveView.Agent.Maui.Services
                 {
                     result.Add(new MauiAgentStopVideoCaptureCommand(stopVideoCapture, messageParts[1]));
                 }
+                else if (message.StartsWith($"{NetworkCommand.VoiceAnswer}|", StringComparison.InvariantCulture))
+                {
+                    result.Add(new MauiAgentVoiceAnswerCommand(liveViewConnector, messageParts[1]));
+                }
                 else if (message.StartsWith($"{NetworkCommand.PanToEast}|", StringComparison.InvariantCulture))
                 {
                     result.Add(new MauiAgentPanToEastCommand());

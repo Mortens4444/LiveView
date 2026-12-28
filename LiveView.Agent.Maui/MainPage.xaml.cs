@@ -30,6 +30,8 @@ namespace LiveView.Agent.Maui
         private bool restartWhenResumed;
         private ImageCaptureServer? imageCaptureServer;
         private LiveViewConnector? liveViewConnector;
+        private VoiceSender? voiceSender;
+        private string cameraStreamPassword = String.Empty;
         private string? cameraName;
         private Window? window;
 
@@ -131,6 +133,28 @@ namespace LiveView.Agent.Maui
             await RunExclusiveAsync(() => playing ? StopAsync() : StartAsync());
         }
 
+        private async void TalkButton_Clicked(object? sender, EventArgs e)
+        {
+            string? error = null;
+            await RunExclusiveAsync(async () =>
+            {
+                if (voiceSender == null)
+                {
+                    error = await StartVoiceAsync();
+                }
+                else
+                {
+                    await StopVoiceAsync("Off");
+                }
+            });
+
+            // After the operation: the camera could not be stopped in the background while the message is open.
+            if (error != null)
+            {
+                await DisplayAlertAsync("Error", error, "OK");
+            }
+        }
+
         private async void HelpToolbarItem_Clicked(object? sender, EventArgs e)
         {
             await Navigation.PushAsync(new HelpPage());
@@ -167,6 +191,7 @@ namespace LiveView.Agent.Maui
         private void Window_Destroying(object? sender, EventArgs e)
         {
             restartWhenResumed = false;
+            _ = StopVoiceAsync("Off");
             StopStreaming();
         }
 
@@ -174,6 +199,7 @@ namespace LiveView.Agent.Maui
         {
             await operationLock.WaitAsync();
             startStopButton.IsEnabled = false;
+            talkButton.IsEnabled = false;
             try
             {
                 await operation();
@@ -185,6 +211,7 @@ namespace LiveView.Agent.Maui
             finally
             {
                 startStopButton.IsEnabled = true;
+                talkButton.IsEnabled = playing;
                 operationLock.Release();
             }
         }
@@ -221,8 +248,84 @@ namespace LiveView.Agent.Maui
             await SavePasswordAsync(settings.Password);
         }
 
+        /// <summary>
+        /// The microphone is on until the button is tapped again, the app goes to the background or the connection is lost.
+        /// </summary>
+        /// <returns>The error, or null.</returns>
+        private async Task<string?> StartVoiceAsync()
+        {
+            if (liveViewConnector == null)
+            {
+                return null;
+            }
+
+            if (await Permissions.RequestAsync<Permissions.Microphone>() != PermissionStatus.Granted)
+            {
+                return "The app is not allowed to use the microphone.";
+            }
+
+            var sender = new VoiceSender(liveViewConnector, cameraStreamPassword);
+            sender.Failed += VoiceSender_Failed;
+            voiceSender = sender;
+            voiceLabel.Text = "Microphone: Starting...";
+            try
+            {
+                await sender.StartAsync();
+            }
+            catch (Exception) when (!ReferenceEquals(sender, voiceSender))
+            {
+                // The window was closed meanwhile.
+                return null;
+            }
+            catch (Exception ex)
+            {
+                await StopVoiceAsync("Off");
+                return $"LiveView cannot play your voice. {ex.Message}";
+            }
+
+            talkButton.Text = "Stop talking";
+            voiceLabel.Text = "Microphone: On, LiveView plays your voice";
+            return null;
+        }
+
+        private async Task StopVoiceAsync(string status)
+        {
+            var sender = voiceSender;
+            if (sender == null)
+            {
+                return;
+            }
+
+            voiceSender = null;
+            sender.Failed -= VoiceSender_Failed;
+            talkButton.Text = "Talk";
+            voiceLabel.Text = $"Microphone: {status}";
+            await sender.StopAsync();
+        }
+
+        private void VoiceSender_Failed(object? sender, string reason)
+        {
+            MainThread.BeginInvokeOnMainThread(async () => await RunExclusiveAsync(async () =>
+            {
+                if (sender != null && ReferenceEquals(sender, voiceSender))
+                {
+                    await StopVoiceAsync($"Off. {reason}");
+                }
+            }));
+        }
+
         private async Task StopAsync()
         {
+            try
+            {
+                await StopVoiceAsync("Off");
+            }
+            catch (Exception ex)
+            {
+                // The rest has to be stopped too.
+                Console.Error.WriteLine($"The microphone cannot be stopped: {ex}");
+            }
+
             // The network goes down even if the camera cannot be stopped.
             StopStreaming();
             playing = false;
@@ -251,6 +354,7 @@ namespace LiveView.Agent.Maui
             // from, and that is only known once connected. The capture server owns (and disposes) the token source.
             var listener = server.StartVideoCaptureServer(new CancellationTokenSource());
             cameraName = settings.CameraName;
+            cameraStreamPassword = settings.Password;
             cameraCaptureServerPort = ((IPEndPoint)listener.Socket.LocalEndPoint!).Port;
             serverLabel.Text = $"Server: listening on port {cameraCaptureServerPort}";
 

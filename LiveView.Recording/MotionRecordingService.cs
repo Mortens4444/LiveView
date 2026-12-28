@@ -198,6 +198,7 @@ namespace LiveView.Recording
                         Name = camera.DisplayName,
                         Recorded = recorder != null,
                         Continuous = recorder != null && camera.Continuous,
+                        ReceivingSound = item?.SoundReader?.LastSoundTime != null && now - item.SoundReader.LastSoundTime.Value < ReceivingWindow,
                         Connected = reader != null,
                         Receiving = reader?.LastImageTime != null && now - reader.LastImageTime.Value < ReceivingWindow,
                         LastImageUtc = reader?.LastImageTime,
@@ -276,10 +277,12 @@ namespace LiveView.Recording
                 logger.LogWarning($"Camera {camera.Description} has Tracking, but it is not recorded (Record is false): it does not move.");
             }
 
+            var soundReader = recorder != null && camera.Sound ? new NetwaveSoundReader(camera, recorder.AddSound, logger) : null;
             var reader = new CameraStreamReader(camera, logger, streamServer, recorder);
             var cancellationToken = streamCancellation.Token;
             var task = Task.Run(async () =>
             {
+                var soundTask = soundReader?.RunAsync(cancellationToken) ?? Task.CompletedTask;
                 try
                 {
                     await reader.RunAsync(cancellationToken).ConfigureAwait(false);
@@ -288,8 +291,9 @@ namespace LiveView.Recording
                 {
                     recorder?.Dispose();
                 }
+                await soundTask.ConfigureAwait(false);
             });
-            running[camera.Id] = new RunningStream(reader, streamCancellation, task);
+            running[camera.Id] = new RunningStream(reader, soundReader, streamCancellation, task);
         }
 
         /// <summary>Called under the lock.</summary>
@@ -417,14 +421,18 @@ namespace LiveView.Recording
             private readonly CancellationTokenSource cancellation;
             private CancellationTokenSource pendingStop;
 
-            public RunningStream(CameraStreamReader reader, CancellationTokenSource cancellation, Task task)
+            public RunningStream(CameraStreamReader reader, NetwaveSoundReader soundReader, CancellationTokenSource cancellation, Task task)
             {
                 Reader = reader;
+                SoundReader = soundReader;
                 this.cancellation = cancellation;
                 Task = task;
             }
 
             public CameraStreamReader Reader { get; }
+
+            /// <summary>Null when the sound of the camera is not recorded.</summary>
+            public NetwaveSoundReader SoundReader { get; }
 
             /// <summary>Reads the stream; ends after <see cref="Stop"/> (the video of the recorder is finished by then).</summary>
             public Task Task { get; }

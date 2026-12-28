@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable // The phone app, which checks the nulls, uses this file too.
+using System;
 using System.Security.Cryptography;
 using System.Text;
 

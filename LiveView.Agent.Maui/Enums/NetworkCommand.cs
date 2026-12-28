@@ -44,6 +44,10 @@
         SecondsLeftFromGrid,
         CheckSequenceProcess,
         RegisterCameraWithUrl,
-        BarcodeDetected
+        BarcodeDetected,
+        VoiceStart,
+        VoiceData,
+        VoiceStop,
+        VoiceAnswer
     }
 }

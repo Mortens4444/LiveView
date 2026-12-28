@@ -33,6 +33,9 @@ namespace LiveView.Recording
         /// <summary>Everything is recorded, not only the motion.</summary>
         public bool Continuous { get; set; }
 
+        /// <summary>Its sound is recorded with the videos, and it arrived in the last seconds.</summary>
+        public bool ReceivingSound { get; set; }
+
         /// <summary>Its stream is being read (recorded, or watched by a camera window).</summary>
         public bool Connected { get; set; }
 

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -17,9 +18,10 @@ namespace LiveView.Recording
     /// (<see cref="MotionRecordingOptions.SaveVideo"/>, see <see cref="MjpegAviWriter"/>).</item>
     /// </list>
     /// With <see cref="RecorderCamera.Continuous"/> every image of the stream goes into the videos, whether there is motion or not.
+    /// With <see cref="RecorderCamera.Sound"/> the videos have the sound of the camera too, see <see cref="AddSound"/>.
     /// The images are saved as the camera sent them (no re-encoding).
     /// Only the cameras of the settings with <see cref="RecorderCamera.Record"/> have one; the other cameras are only shown.
-    /// Not thread safe: the reader of the camera calls it from one task.
+    /// Not thread safe: the reader of the camera calls it from one task. Only <see cref="AddSound"/> may be called from another one.
     /// </summary>
     public sealed class CameraMotionRecorder : IDisposable
     {
@@ -59,6 +61,9 @@ namespace LiveView.Recording
         /// <summary>At most this many images are kept for the start of a video (a camera with a very high frame rate).</summary>
         private const int MaxVideoFramesBeforeMotion = 1000;
 
+        /// <summary>At most this many pieces of the sound wait for an image (a minute of a Netwave camera).</summary>
+        private const int MaxWaitingSounds = 1500;
+
         private readonly RecorderCamera camera;
         private readonly MotionRecordingOptions options;
         private readonly IMotionMeter motionMeter;
@@ -67,6 +72,9 @@ namespace LiveView.Recording
         private readonly TimeSpan sampleInterval;
         private readonly Queue<KeyValuePair<DateTime, byte[]>> imagesBeforeMotion = new Queue<KeyValuePair<DateTime, byte[]>>();
         private readonly Queue<KeyValuePair<DateTime, byte[]>> videoFramesBeforeMotion = new Queue<KeyValuePair<DateTime, byte[]>>();
+
+        /// <summary>The sound waiting for the next image: only the task of the images writes the video.</summary>
+        private readonly ConcurrentQueue<KeyValuePair<DateTime, byte[]>> sounds = new ConcurrentQueue<KeyValuePair<DateTime, byte[]>>();
 
         /// <summary>The videos that could not be finished, with the number of the attempts.</summary>
         private readonly Dictionary<MjpegAviWriter, int> unfinishedVideos = new Dictionary<MjpegAviWriter, int>();
@@ -164,6 +172,10 @@ namespace LiveView.Recording
                     {
                         WriteRememberedVideoFrames();
                     }
+                    if (video == null)
+                    {
+                        ForgetOldSounds(now);
+                    }
                 }
             }
 
@@ -227,6 +239,34 @@ namespace LiveView.Recording
             }
         }
 
+        /// <summary>
+        /// A piece of the sound of the camera (16-bit samples, <see cref="NetwaveSoundReader.SampleRate"/>) that has just arrived, for the videos. It can be called from any thread.
+        /// </summary>
+        /// <param name="late">How much later it arrived than it should have.</param>
+        public void AddSound(byte[] samples, TimeSpan late)
+        {
+            if (!SaveVideo)
+            {
+                return;
+            }
+
+            sounds.Enqueue(new KeyValuePair<DateTime, byte[]>(clock() - late, samples));
+            if (sounds.Count > MaxWaitingSounds)
+            {
+                _ = sounds.TryDequeue(out _);
+            }
+        }
+
+        /// <summary>Without a video only the sound of the remembered images is needed: it is the beginning of the next video.</summary>
+        private void ForgetOldSounds(DateTime now)
+        {
+            var first = videoFramesBeforeMotion.Count > 0 ? videoFramesBeforeMotion.Peek().Key : now;
+            while (sounds.TryPeek(out var sound) && sound.Key < first)
+            {
+                _ = sounds.TryDequeue(out _);
+            }
+        }
+
         /// <summary>Logs the biggest change below the motion threshold, see <see cref="NearMissFraction"/>.</summary>
         private void NoteNearMiss(double changedPercent, DateTime now)
         {
@@ -259,6 +299,7 @@ namespace LiveView.Recording
             CloseVideo();
             imagesBeforeMotion.Clear();
             videoFramesBeforeMotion.Clear();
+            sounds.Clear();
             lastSampleTime = DateTime.MinValue;
             lastNearMissLog = DateTime.MinValue;
             videoRetryTime = DateTime.MinValue;
@@ -277,6 +318,7 @@ namespace LiveView.Recording
             CloseVideo();
             imagesBeforeMotion.Clear();
             videoFramesBeforeMotion.Clear();
+            sounds.Clear();
             motionMeter.Reset();
             lastSampleTime = DateTime.MinValue;
             warmUpEnd = null;
@@ -403,11 +445,15 @@ namespace LiveView.Recording
                 {
                     path = GetPath(frame.Key, ".avi");
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
-                    video = new MjpegAviWriter(path);
+                    video = new MjpegAviWriter(path, camera.Sound ? NetwaveSoundReader.SampleRate : 0);
                 }
 
                 path = video.Path;
                 video.WriteFrame(frame.Value, frame.Key);
+                while (sounds.TryDequeue(out var sound))
+                {
+                    video.WriteSound(sound.Value, sound.Key);
+                }
                 lastVideoError = null;
                 return true;
             }

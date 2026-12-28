@@ -58,6 +58,16 @@
             <Label Style="{StaticResource Body}"
                    Text="3. While the phone is connected, it can also be put on a grid in Grid management, like the other cameras." />
 
+            <Label Style="{StaticResource Heading}" Text="Talk through LiveView" />
+            <Label Style="{StaticResource Body}"
+                   Text="1. Tap Start, and wait until the &quot;LiveView:&quot; status line shows that the phone is connected." />
+            <Label Style="{StaticResource Body}"
+                   Text="2. Tap Talk, and allow the use of the microphone when Android asks for it. The LiveView computer plays your voice on its default sound output; the volume is set there, in Windows." />
+            <Label Style="{StaticResource Body}"
+                   Text="3. Tap Stop talking at the end. The microphone also goes off when you leave the app or the connection is lost." />
+            <Label Style="{StaticResource Body}"
+                   Text="Your voice goes encrypted with the camera stream password, only to LiveView. Near the loudspeaker of the computer the phone may howl: go farther away or turn it down." />
+
             <Label Style="{StaticResource Heading}" Text="Keep the app open" />
             <Label Style="{StaticResource Body}"
                    Text="Leave the app in the foreground; it keeps the screen on. Android does not let apps in the background use the camera, so when you switch to another app or lock the screen, the phone disconnects from LiveView. It connects again when you come back to the app." />

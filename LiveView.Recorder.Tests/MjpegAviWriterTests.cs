@@ -115,6 +115,125 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        public void TheSoundIsPutToItsPlaceByItsTime()
+        {
+            var path = Path.Combine(folder, "sound.avi");
+            using (var writer = new MjpegAviWriter(path, 1000))
+            {
+                writer.WriteSound(CreateSound(100, 1), Start.AddSeconds(-1));
+                writer.WriteFrame(CreateJpeg(10), Start);
+                // Half of it was before the first image.
+                writer.WriteSound(CreateSound(100, 2), Start.AddMilliseconds(50));
+                writer.WriteSound(CreateSound(100, 3), Start.AddMilliseconds(170));
+                writer.WriteFrame(CreateJpeg(20), Start.AddSeconds(1));
+                // 1830 ms are missing before it.
+                writer.WriteSound(CreateSound(100, 4), Start.AddMilliseconds(2100));
+                writer.WriteFrame(CreateJpeg(30), Start.AddSeconds(2));
+
+                Assert.That(writer.Frames, Is.EqualTo(3));
+            }
+
+            var avi = Avi.Read(path);
+            var expected = Enumerable.Repeat((short)2, 50).Concat(Enumerable.Repeat((short)3, 100)).Concat(new short[1830]).Concat(Enumerable.Repeat((short)4, 100));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(avi.Streams, Is.EqualTo(2));
+                Assert.That(avi.StreamTypes, Is.EqualTo(new[] { "vids", "auds" }));
+                Assert.That(avi.TotalFrames, Is.EqualTo(3));
+                Assert.That(avi.Frames, Has.Count.EqualTo(3));
+                Assert.That(avi.IndexedFrames, Is.EqualTo(avi.Frames));
+                Assert.That(avi.SoundLength, Is.EqualTo(2080));
+                Assert.That(avi.SoundSampleRate, Is.EqualTo(1000));
+                Assert.That(avi.Sound, Is.EqualTo(expected));
+                Assert.That(avi.IndexedSound, Is.EqualTo(avi.Sound));
+            }
+        }
+
+        [Test]
+        public void TheSoundOfASlowMicrophoneStaysWithThePicture()
+        {
+            var path = Path.Combine(folder, "slow.avi");
+            using (var writer = new MjpegAviWriter(path, 1000))
+            {
+                // 97 samples come in 100 ms.
+                for (var i = 0; i < 300; i++)
+                {
+                    writer.WriteFrame(CreateJpeg(10), Start.AddMilliseconds(100 * i));
+                    writer.WriteSound(CreateSound(97, 1), Start.AddMilliseconds((100 * i) + 97));
+                }
+            }
+
+            var avi = Avi.Read(path);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(avi.Sound, Has.Count.EqualTo(300 * 97).And.All.EqualTo((short)1), "no silence in it");
+                Assert.That(avi.SoundSampleRate, Is.EqualTo(970));
+            }
+        }
+
+        [Test]
+        public void AVideoWhoseSoundDidNotComeHasNoSoundStream()
+        {
+            var path = Path.Combine(folder, "silent.avi");
+            using (var writer = new MjpegAviWriter(path, 8000))
+            {
+                writer.WriteFrame(CreateJpeg(10), Start);
+                writer.WriteFrame(CreateJpeg(20), Start.AddSeconds(1));
+            }
+
+            var avi = Avi.Read(path);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(avi.Streams, Is.EqualTo(1));
+                Assert.That(avi.StreamTypes, Is.EqualTo(new[] { "vids" }));
+                Assert.That(avi.IndexedFrames, Has.Count.EqualTo(2).And.EqualTo(avi.Frames));
+            }
+        }
+
+        /// <summary>The file is read by the program that plays the recordings in LiveView. It is skipped where the output of LiveView is not built.</summary>
+        [Test]
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+        [Platform("Win", Reason = "The ffmpeg.exe of LiveView is a Windows program.")]
+        public void FfmpegReadsThePictureAndTheSound()
+        {
+            var root = TestContext.CurrentContext.TestDirectory;
+            while (root != null && !File.Exists(Path.Combine(root, "LiveView.sln")))
+            {
+                root = Path.GetDirectoryName(root);
+            }
+            var ffmpeg = root == null ? null : Path.Combine(root, "LiveView", "bin", "Release", "net11.0-windows", "ffmpeg.exe");
+            Assume.That(ffmpeg != null && File.Exists(ffmpeg), "ffmpeg.exe is in the Release output of LiveView");
+
+            var path = Path.Combine(folder, "ffmpeg.avi");
+            using (var writer = new MjpegAviWriter(path, 8000))
+            {
+                for (var i = 0; i < 50; i++)
+                {
+                    var time = Start.AddMilliseconds(40 * i);
+                    writer.WriteFrame(CreateJpeg((byte)i), time);
+                    writer.WriteSound(CreateSound(320, (short)(i % 2 == 0 ? 1000 : -1000)), time.AddMilliseconds(40));
+                }
+            }
+
+            var startInfo = new System.Diagnostics.ProcessStartInfo(ffmpeg) { RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+            foreach (var argument in new[] { "-hide_banner", "-i", path, "-f", "null", "-" })
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+            using (var process = System.Diagnostics.Process.Start(startInfo))
+            {
+                var output = process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(process.ExitCode, Is.Zero, output);
+                    Assert.That(output, Does.Contain("Video: mjpeg").And.Contain("Audio: pcm_s16le").And.Contain("8000 Hz").And.Contain("Duration: 00:00:02.0"));
+                    Assert.That(output, Does.Not.Contain("rror").And.Not.Contain("nvalid"));
+                }
+            }
+        }
+
+        [Test]
         public void AFileWithoutFramesIsNotKept()
         {
             var path = Path.Combine(folder, "empty.avi");
@@ -131,6 +250,11 @@ namespace LiveView.Recorder.Tests
             Assert.That(MjpegAviWriter.TryGetJpegSize(CreateJpeg(10), out var width, out var height), Is.True);
             Assert.That((width, height), Is.EqualTo((64, 48)));
             Assert.That(MjpegAviWriter.TryGetJpegSize(new byte[] { 1, 2, 3, 4, 5 }, out _, out _), Is.False);
+        }
+
+        private static byte[] CreateSound(int samples, short value)
+        {
+            return Enumerable.Repeat(value, samples).SelectMany(BitConverter.GetBytes).ToArray();
         }
 
         private static byte[] CreateJpeg(byte gray, int width = 64)
@@ -163,6 +287,18 @@ namespace LiveView.Recorder.Tests
 
             public string Handler { get; private set; }
 
+            public uint Streams { get; private set; }
+
+            public List<string> StreamTypes { get; } = new List<string>();
+
+            public uint SoundLength { get; private set; }
+
+            public uint SoundSampleRate { get; private set; }
+
+            public List<short> Sound { get; } = new List<short>();
+
+            public List<short> IndexedSound { get; } = new List<short>();
+
             public List<byte[]> Frames { get; } = new List<byte[]>();
 
             public List<byte[]> IndexedFrames { get; } = new List<byte[]>();
@@ -182,11 +318,24 @@ namespace LiveView.Recorder.Tests
                         case "avih":
                             avi.MicroSecondsPerFrame = BitConverter.ToUInt32(data, start);
                             avi.TotalFrames = BitConverter.ToUInt32(data, start + 16);
+                            avi.Streams = BitConverter.ToUInt32(data, start + 24);
                             avi.Width = BitConverter.ToInt32(data, start + 32);
                             avi.Height = BitConverter.ToInt32(data, start + 36);
                             break;
                         case "strh":
-                            avi.Handler = Encoding.ASCII.GetString(data, start + 4, 4);
+                            avi.StreamTypes.Add(Encoding.ASCII.GetString(data, start, 4));
+                            if (avi.StreamTypes.Count == 1)
+                            {
+                                avi.Handler = Encoding.ASCII.GetString(data, start + 4, 4);
+                            }
+                            else
+                            {
+                                avi.SoundLength = BitConverter.ToUInt32(data, start + 32);
+                                Assert.That(BitConverter.ToUInt32(data, start + 24) / BitConverter.ToUInt32(data, start + 20), Is.EqualTo(BitConverter.ToUInt32(data, start + 56 + 8 + 4)), "rate / scale is the sample rate");
+                            }
+                            break;
+                        case "strf" when avi.StreamTypes.Count == 2:
+                            avi.SoundSampleRate = BitConverter.ToUInt32(data, start + 4);
                             break;
                         case "movi":
                             moviStart = start - 4;
@@ -194,17 +343,32 @@ namespace LiveView.Recorder.Tests
                         case "00dc":
                             avi.Frames.Add(data.Skip(start).Take(size).ToArray());
                             break;
+                        case "01wb":
+                            avi.Sound.AddRange(ReadSound(data, start, size));
+                            break;
                         case "idx1":
                             for (var entry = start; entry < start + size; entry += 16)
                             {
                                 var offset = (int)BitConverter.ToUInt32(data, entry + 8);
                                 var length = (int)BitConverter.ToUInt32(data, entry + 12);
-                                avi.IndexedFrames.Add(data.Skip(moviStart + offset + 8).Take(length).ToArray());
+                                if (Encoding.ASCII.GetString(data, entry, 4) == "01wb")
+                                {
+                                    avi.IndexedSound.AddRange(ReadSound(data, moviStart + offset + 8, length));
+                                }
+                                else
+                                {
+                                    avi.IndexedFrames.Add(data.Skip(moviStart + offset + 8).Take(length).ToArray());
+                                }
                             }
                             break;
                     }
                 });
                 return avi;
+            }
+
+            private static IEnumerable<short> ReadSound(byte[] data, int start, int size)
+            {
+                return Enumerable.Range(0, size / 2).Select(i => BitConverter.ToInt16(data, start + (2 * i)));
             }
 
             /// <summary>Calls <paramref name="visit"/> for every chunk; a LIST is visited with its type as the id, then its chunks.</summary>
