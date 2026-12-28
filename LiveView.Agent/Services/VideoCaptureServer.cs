@@ -3,7 +3,6 @@ using LiveView.Core.Extensions;
 using LiveView.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mtf.Controls.Video.OpenCvSharp;
 using Mtf.Extensions;
 using Mtf.Network;
 using Mtf.Network.Interfaces;
@@ -26,7 +25,7 @@ namespace LiveView.Agent.Services
         private int bufferSize;
         private ILogger<VideoCaptureServer> logger;
         private List<ImageCaptureServer> imageCaptureServers = new List<ImageCaptureServer>();
-        private readonly List<VideoFileImageSource> videoFiles = new List<VideoFileImageSource>();
+        private readonly List<IDisposable> imageSources = new List<IDisposable>();
         private bool disposed;
 
         /// <summary>The images of the video files are encoded as WebP, which is slow: a full HD image takes half a second.</summary>
@@ -61,7 +60,7 @@ namespace LiveView.Agent.Services
                 }
 
                 cancellationTokenSource?.CancelAndDispose();
-                videoFiles.ForEach(videoFile => videoFile.Dispose());
+                imageSources.ForEach(imageSource => imageSource.Dispose());
             }
 
             disposed = true;
@@ -79,6 +78,7 @@ namespace LiveView.Agent.Services
             }
 
             Console.WriteLine("Starting video capture servers...");
+            OpenCvCaptureDevice.OpenWebcamsFast();
             foreach (var videoCaptureId in GetVideoCaptureIds())
             {
                 Start(videoCaptureId, liveViewConnector, password);
@@ -109,8 +109,8 @@ namespace LiveView.Agent.Services
                 var isVideoFile = IsVideoFile(videoCaptureId);
 
                 // The one of a video file is empty: it is only for the pan, tilt and zoom commands, which do nothing to a file.
-                var videoCapture = isVideoFile ? new VideoCapture() :
-                    Int32.TryParse(videoCaptureId, out var videoCaptureIndex) ? new VideoCapture(videoCaptureIndex) : new VideoCapture(videoCaptureId);
+                var camera = isVideoFile ? null : new OpenCvCaptureDevice(videoCaptureId);
+                var videoCapture = camera?.VideoCapture ?? new VideoCapture();
 
                 // Cameras should have unique values
                 //var exposure = generalOptionsRepository.Get<int>(Database.Enums.Setting.Exposure, 0);
@@ -123,18 +123,24 @@ namespace LiveView.Agent.Services
                 //videoCapture.Set(VideoCaptureProperties.Gain, gain); // 10
 
                 var videoFile = isVideoFile ? new VideoFileImageSource(videoCaptureId) { MaxWidth = MaxVideoFileWidth } : null;
-                var imageCaptureServer = new ImageCaptureServer(videoFile ?? (IImageSource)new VideoCaptureImageSource(videoCapture), videoCaptureId)
+                var cameraImages = isVideoFile ? null : new OnDemandImageSource(camera, logger);
+                imageSources.Add(videoFile ?? (IDisposable)cameraImages);
+                var imageCaptureServer = new ImageCaptureServer(videoFile ?? (IImageSource)cameraImages, videoCaptureId)
                 {
                     BufferSize = bufferSize,
                     Password = password
                 };
                 imageCaptureServers.Add(imageCaptureServer);
                 imageCaptureServer.FPS = AppConfig.GeByte(Database.Constants.LiveViewAgentImageCaptureServerFps, 4);
+                bool IsWatched() => imageCaptureServer.Server?.ConnectedClients.IsEmpty == false;
                 if (isVideoFile)
                 {
-                    videoFiles.Add(videoFile);
-                    videoFile.IsWatched = () => imageCaptureServer.Server?.ConnectedClients.IsEmpty == false;
+                    videoFile.IsWatched = IsWatched;
                     imageCaptureServer.FPS = Math.Min(imageCaptureServer.FPS, MaxVideoFileFps);
+                }
+                else
+                {
+                    cameraImages.IsWatched = IsWatched;
                 }
 
                 var videoCaptureServer = imageCaptureServer.StartVideoCaptureServer(cancellationTokenSource);

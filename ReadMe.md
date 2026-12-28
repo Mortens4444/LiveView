@@ -64,7 +64,7 @@ Where its settings come from:
 
 - **Modify** needs the permission to change the general options. The password is stored encrypted in the database, and a running agent restarts with it at once, so its cameras stop for a few seconds. Set the new password in the cameras that show the screens, and in `recorder.json`, too.
 - The password of the agent of another computer, or of one started by hand, cannot be set here: it is in the `LiveView.Agent.dll.config` next to that agent.
-- A webcam in `StartCameras` is in use while the agent runs, so other programs may not be able to open it. Set `[]` to share no webcam.
+- A webcam in `StartCameras` is turned on only while somebody watches its picture (a window, the map, the license plate recognition), and a few seconds longer; it takes 1-2 seconds until the first picture. Other programs may not be able to open it meanwhile. Set `[]` to share no webcam.
 - The agent also runs a VNC server, as on every computer, even when the screens are not shared as cameras: the desktop can be seen and controlled with it. It accepts connections from the network too, with a new random password at every start, which LiveView gets by itself.
 - It is not started when this user already runs an agent on the computer. The reason is in the Log viewer.
 

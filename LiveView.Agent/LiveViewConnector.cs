@@ -204,7 +204,10 @@ namespace LiveView.Agent
             {
                 try
                 {
-                    videoCapture.Value.Release();
+                    if (!videoCapture.Value.IsDisposed)
+                    {
+                        videoCapture.Value.Release();
+                    }
                 }
                 catch (Exception ex)
                 {
