@@ -90,10 +90,19 @@ Without the permission the camera window opens, but it shows a "no permission" t
 
 ## 6. Record it
 
-The recorder service (`LiveViewRecorder`) saves the motion of the cameras in its own settings file, not of the ones in LiveView. It can record only HTTP(S) MJPEG streams.
+The recorder service (`LiveViewRecorder`) saves the motion of the cameras, also when LiveView does not run. It can record only HTTP(S) MJPEG streams.
 
-1. Find the id of the camera: open it from the Control center, then look for `Opening camera '...' (id: 5, ...)` in **Tools > Log viewer**. With SQL Server this works too: `SELECT Id, CameraName FROM Cameras`.
-2. Open `C:\ProgramData\Sziltech\LiveView\Recorder\recorder.json` as administrator (Linux: `/etc/liveview-recorder/recorder.json`) and add the camera to `Cameras`:
+1. Select the camera in **Main > Server and camera management**, press **Modify**, and open the **Motion recording** tab. It shows whether the recorder runs, records this camera and receives its images.
+2. Turn on **Record the motion of this camera**, and press **Save**. A camera that the recorder does not know yet is added to its settings with the stream URL, the username and the password of its **General** tab.
+3. After a few seconds the tab shows the new state. To turn the recording off, clear the box and press **Save** again.
+
+- **Record everything, not only the motion**: see continuous recording below.
+- **Record its sound too**: see sound below.
+- The boxes are disabled when the recorder does not run or is older than LiveView, the stream of the camera is not an MJPEG one, or the user may not change cameras.
+- The recorder needs a folder for the recordings (`MotionRecording.Folder`, see below). When there is none, **Save** tells it.
+- When the address or the password of the camera changes later, it has to be changed in the settings file of the recorder too.
+
+**The settings file.** The rest is set in the settings file of the recorder: `C:\ProgramData\Sziltech\LiveView\Recorder\recorder.json` (open it as administrator), on Linux `/etc/liveview-recorder/recorder.json`. On Linux the service may only read this file, so the cameras have to be added and changed in it too. A camera is an item of `Cameras`:
 
    ```json
    {
@@ -105,20 +114,20 @@ The recorder service (`LiveViewRecorder`) saves the motion of the cameras in its
    }
    ```
 
-   - Every `Id` can be used only once. With the same id as in LiveView, the camera windows in `MortoGraphy` mode watch the camera through the recorder, so the camera sends its stream only once.
-   - The placeholders (`{username}` etc.) do not work here.
-   - `"Record": false`: the camera is not recorded, only served to the camera windows.
-   - `"Continuous": true`: everything is recorded, not only the motion, see below.
-   - `"Sound": true`: the videos have the sound of the camera too, see below.
-   - `"Folder"`: a folder of its own; otherwise the videos go to `MotionRecording.Folder\camera name\date`.
-3. Save the file. The service reads it again by itself, no restart is needed.
-4. Check it in the properties of the camera, on the **Motion recording** tab: it shows whether the recorder runs, records this camera and receives its images.
+- `"Id"` is the id of the camera in LiveView: `Opening camera '...' (id: 5, ...)` in **Tools > Log viewer** shows it after the camera was opened from the Control center. Every `Id` can be used only once. With the same id as in LiveView, the camera windows in `MortoGraphy` mode watch the camera through the recorder, so the camera sends its stream only once.
+- The placeholders (`{username}` etc.) do not work here.
+- `"Record": false`: the camera is not recorded, only served to the camera windows.
+- `"Continuous": true` and `"Sound": true`: the other two boxes of the tab.
+- `"Folder"`: a folder of its own; otherwise the videos go to `MotionRecording.Folder\camera name\date`.
+- `ImagesAfterMotion` / `ImagesPerSecond` is how many seconds are still recorded after the motion (20 / 2 = 10 seconds by default).
+
+Save the file. The service reads it again by itself, no restart is needed.
 
 Only motion is saved by default. When small changes are missed, set a lower `MinimumChangedPercent` for the camera (1.5 by default). Every setting is explained in `LiveView.Recorder/recorder.sample.json`.
 
-**Continuous recording.** With `"Continuous": true` the camera is recorded all the time, in 10 minutes long videos (`MaxVideoMinutes`). It needs much space: a 640x480 camera with 15 images per second makes about 50 GB a day. `RetentionDays` deletes the old videos, set it to what the disk can hold. When less than 2 GB is free, the continuous recording waits, and only the motion is recorded.
+**Continuous recording.** With **Record everything, not only the motion** (`"Continuous": true`) the camera is recorded all the time, in 10 minutes long videos (`MaxVideoMinutes`). It needs much space: a 640x480 camera with 15 images per second makes about 50 GB a day. `RetentionDays` deletes the old videos, set it to what the disk can hold. When less than 2 GB is free, the continuous recording waits, and only the motion is recorded.
 
-**Sound.** With `"Sound": true` the videos have the sound of the microphone of the camera. It works with Netwave cameras (Foscam FI89xx, Maginon IPC, Apexis, Tenvis: their stream URL has `videostream.cgi`), and needs about 1 MB a minute. When the camera refuses the username or the password, the recorder does not try the sound again until the settings of the camera change, because these cameras lock themselves after several refused logins. In many countries people have to be told, or have to agree, that they are recorded with sound.
+**Sound.** With **Record its sound too** (`"Sound": true`) the videos have the sound of the microphone of the camera. It works with Netwave cameras (Foscam FI89xx, Maginon IPC, Apexis, Tenvis: their stream URL has `videostream.cgi`), and needs about 1 MB a minute. When the camera refuses the username or the password, the recorder does not try the sound again until the settings of the camera change, because these cameras lock themselves after several refused logins. In many countries people have to be told, or have to agree, that they are recorded with sound.
 
 The screen of another computer can be recorded without the recorder too: **Tools > VNC client**, then **Start recording**. The video goes to the `LiveView` folder of the Videos of the user.
 

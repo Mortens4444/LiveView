@@ -17,6 +17,7 @@ namespace LiveView.Services.MotionRecording
     /// <summary>
     /// Asks the recorder service several times a second whether there is motion on its recorded cameras, and shows such a camera in a <see cref="MotionWindow"/>
     /// until <see cref="CloseDelay"/> after the end of the motion. A popup the user closes comes back only at the next motion.
+    /// A camera that is open in full screen gets no popup: it would cover the same picture with a delayed one, for example while the user moves the camera.
     /// Only the cameras whose <see cref="Camera.MotionPopup"/> is set (Camera properties, Motion recording tab) and the logged in user may view are shown. Everything runs on the UI thread, except the queries of the recorder.
     /// </summary>
     public sealed class RecorderMotionMonitor : IDisposable
@@ -24,26 +25,32 @@ namespace LiveView.Services.MotionRecording
         /// <summary>Short: the popup should open while there is still something to see.</summary>
         private const int PollIntervalInMs = 300;
 
-        /// <summary>The recorder reports a motion until its last image after the motion, so the popup does not have to wait long.</summary>
-        private static readonly TimeSpan CloseDelay = TimeSpan.FromSeconds(5);
+        /// <summary>The motions often follow each other in a few seconds: the popup should not close and open again between them.</summary>
+        private static readonly TimeSpan CloseDelay = TimeSpan.FromSeconds(10);
 
         private readonly ICameraRepository cameraRepository;
         private readonly PermissionManager<User> permissionManager;
         private readonly Func<Rectangle> getWindowBounds;
+        private readonly Func<int, bool> isOpenInFullScreen;
         private readonly ILogger logger;
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = PollIntervalInMs };
         private readonly RecorderMotionTracker tracker = new RecorderMotionTracker();
         private readonly Dictionary<int, OpenPopup> popups = new Dictionary<int, OpenPopup>();
+
+        /// <summary>When the last popup of the camera was closed.</summary>
+        private readonly Dictionary<int, DateTime> closedPopups = new Dictionary<int, DateTime>();
         private bool polling;
         private bool disposed;
         private string lastError;
 
         /// <param name="getWindowBounds">Where a full screen camera window opens now; asked at every new popup.</param>
-        public RecorderMotionMonitor(ICameraRepository cameraRepository, PermissionManager<User> permissionManager, Func<Rectangle> getWindowBounds, ILogger logger)
+        /// <param name="isOpenInFullScreen">Whether the camera (by its id) is open in full screen on this computer now.</param>
+        public RecorderMotionMonitor(ICameraRepository cameraRepository, PermissionManager<User> permissionManager, Func<Rectangle> getWindowBounds, Func<int, bool> isOpenInFullScreen, ILogger logger)
         {
             this.cameraRepository = cameraRepository ?? throw new ArgumentNullException(nameof(cameraRepository));
             this.permissionManager = permissionManager ?? throw new ArgumentNullException(nameof(permissionManager));
             this.getWindowBounds = getWindowBounds ?? throw new ArgumentNullException(nameof(getWindowBounds));
+            this.isOpenInFullScreen = isOpenInFullScreen ?? throw new ArgumentNullException(nameof(isOpenInFullScreen));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
             timer.Tick += Timer_Tick;
         }
@@ -124,7 +131,7 @@ namespace LiveView.Services.MotionRecording
                 ShowPopup(cameraStatus.Id, status.CanReplay, now);
             }
 
-            foreach (var popup in popups.Values.Where(item => now - item.LastMotionUtc > CloseDelay || !MayView(item.Camera)).ToList())
+            foreach (var popup in popups.Values.Where(item => now - item.LastMotionUtc > CloseDelay || !MayView(item.Camera) || isOpenInFullScreen(item.Camera.Id)).ToList())
             {
                 popup.Form.Close();
             }
@@ -141,12 +148,14 @@ namespace LiveView.Services.MotionRecording
             // The id in recorder.json is the id of the camera in LiveView; an unknown one has no permissions, so it is not shown.
             // Read at every new motion: a change of the camera's popup setting counts from its next motion.
             var camera = cameraRepository.Select(cameraId);
-            if (camera == null || !camera.MotionPopup || !MayView(camera))
+            if (camera == null || !camera.MotionPopup || !MayView(camera) || isOpenInFullScreen(cameraId))
             {
                 return;
             }
 
             // The popup starts with the seconds before it opened (the motion that opened it), then catches up with the live image.
+            // Not when these were seen in the previous popup.
+            replay &= !closedPopups.TryGetValue(cameraId, out var closed) || now - closed > CameraStreamServer.ReplayDuration;
             var source = RecorderLocator.Default.GetStreamSource(cameraId, replay);
             if (source == null)
             {
@@ -158,8 +167,9 @@ namespace LiveView.Services.MotionRecording
             form.FormClosed += (sender, e) =>
             {
                 popups.Remove(cameraId);
+                closedPopups[cameraId] = DateTime.UtcNow;
             };
-            form.Show();
+            form.Open();
         }
 
         private bool MayView(Camera camera)

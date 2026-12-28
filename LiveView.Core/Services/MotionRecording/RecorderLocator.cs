@@ -8,7 +8,9 @@ using LiveView.Recording;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -100,6 +102,7 @@ namespace LiveView.Core.Services.MotionRecording
             return new RecorderStreamSource
             {
                 Url = $"{endpoint.BaseUrl}camera/{cameraId}{(replay ? "/replay" : String.Empty)}",
+                LiveUrl = $"{endpoint.BaseUrl}camera/{cameraId}",
                 Username = CameraStreamServer.UserName,
                 Password = endpoint.AccessKey,
                 CertificateHash = endpoint.CertificateHash,
@@ -112,6 +115,43 @@ namespace LiveView.Core.Services.MotionRecording
         {
             var endpoint = Find();
             return endpoint == null ? null : await GetStatusAsync(endpoint, RecorderHttpClient.DefaultTimeout, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Turns the recording of a camera on or off in the settings of the recorder. Returns null, or the reason why it cannot be done.</summary>
+        public async Task<string> ChangeCameraAsync(int cameraId, RecorderCameraSettings settings, CancellationToken cancellationToken = default)
+        {
+            var endpoint = Find();
+            if (endpoint == null)
+            {
+                return "The recorder service does not run.";
+            }
+
+            try
+            {
+                using (var client = RecorderHttpClient.Create(endpoint))
+                using (var content = new StringContent(JsonSerializer.Serialize(settings), Encoding.UTF8, "application/json"))
+                using (var response = await client.PutAsync($"{endpoint.BaseUrl}camera/{cameraId}/settings", content, cancellationToken).ConfigureAwait(false))
+                {
+                    if (response.IsSuccessStatusCode)
+                    {
+                        lock (sync)
+                        {
+                            // The recorder may serve one more camera now.
+                            cachedCameraIds = null;
+                        }
+
+                        return null;
+                    }
+
+                    return response.StatusCode == HttpStatusCode.Conflict
+                        ? await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)
+                        : $"The recorder service refused it: {(int)response.StatusCode} {response.ReasonPhrase}.";
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException)
+            {
+                return ex.Message;
+            }
         }
 
         private static async Task<RecorderStatus> GetStatusAsync(RecorderEndpoint endpoint, TimeSpan timeout, CancellationToken cancellationToken)
@@ -199,6 +239,9 @@ namespace LiveView.Core.Services.MotionRecording
     public sealed class RecorderStreamSource
     {
         public string Url { get; set; }
+
+        /// <summary>The same stream without the images of the last seconds at its start.</summary>
+        public string LiveUrl { get; set; }
 
         public string Username { get; set; }
 

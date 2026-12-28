@@ -55,6 +55,9 @@ namespace LiveView.Interfaces
 
         PictureBox PbStreamUrl { get; }
 
+        /// <summary>The QR code of the stream URL holds the username and the password of the camera too.</summary>
+        CheckBox ChkCredentialsInCode { get; }
+
         CheckBox ChkMotionPopup { get; }
 
         CheckBox ChkRecognizePlates { get; }

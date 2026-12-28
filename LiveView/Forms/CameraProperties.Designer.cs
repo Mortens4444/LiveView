@@ -479,7 +479,6 @@
             tbStreamUrl.Name = "tbStreamUrl";
             tbStreamUrl.Size = new System.Drawing.Size(704, 23);
             tbStreamUrl.TabIndex = 15;
-            tbStreamUrl.TextChanged += TbStreamUrl_TextChanged;
             // 
             // tpCustomCommands
             // 
@@ -678,9 +677,9 @@
             lblMotionRecordingFolderInfo.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             lblMotionRecordingFolderInfo.Location = new System.Drawing.Point(6, 15);
             lblMotionRecordingFolderInfo.Name = "lblMotionRecordingFolderInfo";
-            lblMotionRecordingFolderInfo.Size = new System.Drawing.Size(878, 60);
+            lblMotionRecordingFolderInfo.Size = new System.Drawing.Size(878, 34);
             lblMotionRecordingFolderInfo.TabIndex = 0;
-            lblMotionRecordingFolderInfo.Text = "Which cameras are recorded, and where, is set in the settings file of the recorder service (recorder.json).";
+            lblMotionRecordingFolderInfo.Text = "The recorder service records the cameras, also when LiveView does not run. The folder, the sensitivity and the length of the recordings are set in its settings file (recorder.json).";
             // 
             // CameraProperties
             // 

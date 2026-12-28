@@ -1,5 +1,6 @@
 ﻿using Database.Models;
 using Database.Services;
+using LiveView.Controls;
 using LiveView.Core.Services.MotionRecording;
 using LiveView.Interfaces;
 using LiveView.Presenters;
@@ -67,6 +68,8 @@ namespace LiveView.Forms
 
         public PictureBox PbStreamUrl => pbStreamUrl;
 
+        public CheckBox ChkCredentialsInCode => chkCredentialsInCode;
+
         public CameraProperties(IServiceProvider serviceProvider, Camera camera) : base(serviceProvider, typeof(CameraPropertiesPresenter))
         {
             InitializeComponent();
@@ -86,22 +89,33 @@ namespace LiveView.Forms
             ttHint.SetToolTip(tbCameraFunctionCallback, placeholderHint);
             ttHint.SetToolTip(btnFillCommands, Lng.Elem("Asks the camera which commands it knows, and adds the missing ones to the custom commands."));
 
-            lblRecorderStatus = new Label
+            chkCredentialsInCode = new CheckBox
             {
-                Name = "lblRecorderStatus",
-                AutoSize = false,
-                Location = new System.Drawing.Point(6, lblMotionRecordingFolderInfo.Bottom + 12),
-                Size = new System.Drawing.Size(tpMotionRecording.ClientSize.Width - 12, 60),
+                Name = "chkCredentialsInCode",
+                Text = Lng.Elem("Put the username and the password into the code too (anyone who sees it can read them)"),
+                AutoSize = true,
+                Dock = DockStyle.Top,
+                Padding = new Padding(3)
+            };
+            chkCredentialsInCode.CheckedChanged += (sender, e) => presenter.CreateQuickResponseCode();
+            tpStreamUrl.Controls.Add(chkCredentialsInCode);
+            pbStreamUrl.BringToFront(); // It fills what the check box leaves.
+            tpStreamUrl.Enter += TpStreamUrl_Enter;
+
+            recorderView = new RecorderCameraView(RecorderLocator.Default, camera, permissionManager.HasPermission(CameraManagementPermissions.Update) == AccessResult.Allowed)
+            {
+                Location = new System.Drawing.Point(6, lblMotionRecordingFolderInfo.Bottom + 6),
+                Width = tpMotionRecording.ClientSize.Width - 12,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
-            tpMotionRecording.Controls.Add(lblRecorderStatus);
+            tpMotionRecording.Controls.Add(recorderView);
 
             chkMotionPopup = new CheckBox
             {
                 Name = "chkMotionPopup",
                 Text = Lng.Elem("Open a popup window when the recorder service records a motion on this camera"),
                 AutoSize = true,
-                Location = new System.Drawing.Point(9, lblRecorderStatus.Bottom + 12)
+                Location = new System.Drawing.Point(9, recorderView.Bottom + 12)
             };
             tpMotionRecording.Controls.Add(chkMotionPopup);
 
@@ -196,8 +210,8 @@ namespace LiveView.Forms
             presenter.RunSelectedCameraFunctions();
         }
 
-        /// <summary>Whether the recorder service runs, and what it does with this camera.</summary>
-        private readonly Label lblRecorderStatus;
+        private readonly RecorderCameraView recorderView;
+        private readonly CheckBox chkCredentialsInCode;
 
         private readonly CheckBox chkMotionPopup;
 
@@ -208,10 +222,11 @@ namespace LiveView.Forms
         public CheckBox ChkRecognizePlates => chkRecognizePlates;
 
         [RequirePermission(CameraManagementPermissions.Update)]
-        private void BtnSave_Click(object sender, EventArgs e)
+        private async void BtnSave_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
             presenter.Save();
+            await presenter.SaveRecordingAsync(recorderView.SaveAsync);
         }
 
         private void BtnClose_Click(object sender, EventArgs e)
@@ -223,42 +238,7 @@ namespace LiveView.Forms
         {
             presenter = Presenter as CameraPropertiesPresenter;
             presenter.Load();
-            _ = ShowRecorderStatusAsync();
-        }
-
-        /// <summary>Whether the recorder service runs, and what it does with this camera (it is set in its recorder.json, not here).</summary>
-        private async Task ShowRecorderStatusAsync()
-        {
-            lblRecorderStatus.Text = Lng.Elem("Checking the recorder service...");
-            var locator = RecorderLocator.Default;
-            var status = await Task.Run(() => locator.GetStatusAsync()).ConfigureAwait(true);
-            if (IsDisposed)
-            {
-                return;
-            }
-
-            if (status == null)
-            {
-                lblRecorderStatus.ForeColor = System.Drawing.Color.DarkRed;
-                lblRecorderStatus.Text = locator.Find() == null
-                    ? Lng.Elem("The recorder service (LiveViewRecorder) does not run: nothing is recorded, the camera windows connect to the cameras themselves.")
-                    : Lng.Elem("The recorder service is set or registered, but it does not answer.");
-                return;
-            }
-
-            var cameraStatus = status.Cameras.FirstOrDefault(item => item.Id == Camera?.Id);
-            if (cameraStatus == null)
-            {
-                lblRecorderStatus.ForeColor = System.Drawing.Color.DarkOrange;
-                lblRecorderStatus.Text = $"{Lng.Elem("The recorder service runs on")} {status.MachineName}, {Lng.Elem("but this camera is not in its recorder.json (with its id), so it is not recorded and the camera windows connect to it themselves.")}";
-                return;
-            }
-
-            var receiving = cameraStatus.Receiving ? Lng.Elem("it receives the images of the camera") : Lng.Elem("it does not receive images from the camera now");
-            lblRecorderStatus.ForeColor = cameraStatus.Recorded && !cameraStatus.Receiving ? System.Drawing.Color.DarkRed : System.Drawing.Color.DarkGreen;
-            lblRecorderStatus.Text = cameraStatus.Recorded
-                ? $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem(cameraStatus.Continuous ? "records this camera continuously" : "records this camera")}{(cameraStatus.ReceivingSound ? $" ({Lng.Elem("with sound")})" : String.Empty)}, {receiving}. {Lng.Elem("The images are saved to")} {cameraStatus.Folder}, {Lng.Elem("saved since its start")}: {cameraStatus.SavedImages} {Lng.Elem("images")}, {cameraStatus.SavedVideos} {Lng.Elem("videos")}."
-                : $"{Lng.Elem("The recorder service on")} {status.MachineName} {Lng.Elem("does not record this camera, it only serves its stream to the camera windows")} ({Lng.Elem("viewers")}: {cameraStatus.Viewers}).";
+            _ = recorderView.LoadAsync();
         }
 
         private void BtnSearch_Click(object sender, EventArgs e)
@@ -293,8 +273,11 @@ namespace LiveView.Forms
             presenter.ImportCustomFunctions();
         }
 
-        private void TbStreamUrl_TextChanged(object sender, EventArgs e)
+        /// <summary>The code is made from what is on the other page now. Who may not change the camera cannot see its password here either.</summary>
+        private void TpStreamUrl_Enter(object sender, EventArgs e)
         {
+            chkCredentialsInCode.Enabled = CameraUrl.HasCredentialPlaceholder(tbStreamUrl.Text) && permissionManager.HasPermission(CameraManagementPermissions.Update) == AccessResult.Allowed;
+            chkCredentialsInCode.Checked &= chkCredentialsInCode.Enabled;
             presenter.CreateQuickResponseCode();
         }
     }

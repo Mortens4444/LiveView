@@ -113,6 +113,17 @@ namespace LiveView.Tests.Presenters
             }
         }
 
+        [TestCase(5, "127.0.0.1:5000", 1L, true)]
+        [TestCase(6, "127.0.0.1:5000", 1L, false, Description = "Another camera.")]
+        [TestCase(5, "192.0.2.1:5000", 1L, false, Description = "On the computer of an agent.")]
+        [TestCase(5, "127.0.0.1:5000", null, false, Description = "Not in full screen.")]
+        public void ACameraInFullScreenOnThisComputerNeedsNoMotionWindow(int cameraId, string endPoint, long? displayId, bool expected)
+        {
+            var cameras = new[] { new CameraProcessInfo { CameraId = null, DisplayId = 1 }, new CameraProcessInfo { CameraId = cameraId, LocalEndPoint = endPoint, DisplayId = displayId } };
+
+            Assert.That(MainPresenter.IsOpenInFullScreen(cameras, 5), Is.EqualTo(expected));
+        }
+
         [Test]
         public void ACameraThatClosedItselfIsRemovedFromTheProcessesOfItsAgentOnly()
         {

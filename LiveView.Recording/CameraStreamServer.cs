@@ -13,6 +13,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -29,6 +30,7 @@ namespace LiveView.Recording
     /// <item><c>GET /camera/{id}/replay</c>: the same, but it starts with the images of the last <see cref="ReplayDuration"/>, played faster until the viewer
     /// reaches the newest image: a motion window that opens after the motion started shows its beginning too.</item>
     /// <item><c>GET /status</c>: JSON from <see cref="StatusProvider"/>. <c>POST /reload</c>: raises <see cref="ReloadRequested"/>.</item>
+    /// <item><c>PUT /camera/{id}/settings</c>: a <see cref="RecorderCameraSettings"/> as JSON for <see cref="ChangeCamera"/>. 204, or 409 with the reason as plain text.</item>
     /// </list>
     /// </summary>
     public sealed class CameraStreamServer : IDisposable
@@ -92,6 +94,11 @@ namespace LiveView.Recording
 
         /// <summary>The body of GET /status (JSON).</summary>
         public Func<string> StatusProvider { get; set; }
+
+        /// <summary>
+        /// Changes a camera (by its id) in the settings of the recorder, or adds it. Returns null, or the reason why it cannot be done. It is called on a thread of the thread pool.
+        /// </summary>
+        public Func<int, RecorderCameraSettings, string> ChangeCamera { get; set; }
 
         /// <summary>The port it listens on, after <see cref="Start"/>.</summary>
         public int Port { get; private set; }
@@ -253,6 +260,7 @@ namespace LiveView.Recording
         private async Task RouteAsync(SslStream stream, Request request, string remote, CancellationToken cancellationToken)
         {
             const string cameraPrefix = "/camera/";
+            const string settingsSuffix = "/settings";
             var replay = request.Path.EndsWith(ReplaySuffix, StringComparison.Ordinal);
             var path = replay ? request.Path.Substring(0, request.Path.Length - ReplaySuffix.Length) : request.Path;
             if (request.Method == "GET" && path.StartsWith(cameraPrefix, StringComparison.Ordinal)
@@ -260,6 +268,12 @@ namespace LiveView.Recording
                 && feeds.TryGetValue(cameraId, out var feed))
             {
                 await ServeCameraAsync(stream, cameraId, feed, replay, remote, cancellationToken).ConfigureAwait(false);
+            }
+            else if (request.Method == "PUT" && ChangeCamera != null && request.Path.StartsWith(cameraPrefix, StringComparison.Ordinal) && request.Path.EndsWith(settingsSuffix, StringComparison.Ordinal)
+                && Int32.TryParse(request.Path.AsSpan(cameraPrefix.Length)[..^settingsSuffix.Length], NumberStyles.None, CultureInfo.InvariantCulture, out var changedCameraId))
+            {
+                logger.LogInformation($"Camera stream server: change of the settings of camera {changedCameraId.ToString(CultureInfo.InvariantCulture)} requested by {remote}.");
+                await ChangeCameraAsync(stream, changedCameraId, request.Body, cancellationToken).ConfigureAwait(false);
             }
             else if (request.Method == "GET" && request.Path == "/status")
             {
@@ -277,6 +291,27 @@ namespace LiveView.Recording
             {
                 await WriteAsync(stream, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        private async Task ChangeCameraAsync(SslStream stream, int cameraId, byte[] json, CancellationToken cancellationToken)
+        {
+            string error;
+            try
+            {
+                var settings = JsonSerializer.Deserialize<RecorderCameraSettings>(json);
+                error = settings == null ? "There are no settings in the request." : ChangeCamera(cameraId, settings);
+            }
+            catch (JsonException)
+            {
+                // Its message may hold a part of the request, with a password.
+                error = "The request is not valid JSON.";
+            }
+
+            var body = Encoding.UTF8.GetBytes(error ?? String.Empty);
+            await WriteAsync(stream, error == null
+                ? "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"
+                : $"HTTP/1.1 409 Conflict\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {body.Length.ToString(CultureInfo.InvariantCulture)}\r\nConnection: close\r\n\r\n", cancellationToken).ConfigureAwait(false);
+            await stream.WriteAsync(body, 0, body.Length, cancellationToken).ConfigureAwait(false);
         }
 
         private async Task ServeCameraAsync(SslStream stream, int cameraId, Feed feed, bool replay, string remote, CancellationToken cancellationToken)
@@ -375,7 +410,7 @@ namespace LiveView.Recording
             return CryptographicOperations.FixedTimeEquals(credentials, expectedCredentials);
         }
 
-        /// <summary>Reads the request line and the headers; null when the client sent no valid request.</summary>
+        /// <summary>Reads the request line and the headers, and the body of a PUT; null when the client sent no valid request.</summary>
         private static async Task<Request> ReadRequestAsync(Stream stream, CancellationToken cancellationToken)
         {
             using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
@@ -396,12 +431,38 @@ namespace LiveView.Recording
                     var end = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
                     if (end >= 0)
                     {
-                        return Request.Parse(text.Substring(0, end));
+                        var request = Request.Parse(text.Substring(0, end));
+                        return request?.Method == "PUT" && !await ReadBodyAsync(stream, request, buffer.AsMemory(end + 4, total - end - 4), timeout.Token).ConfigureAwait(false) ? null : request;
                     }
                 }
 
                 return null;
             }
+        }
+
+        /// <param name="start">What arrived together with the headers.</param>
+        private static async Task<bool> ReadBodyAsync(Stream stream, Request request, ReadOnlyMemory<byte> start, CancellationToken cancellationToken)
+        {
+            if (!request.Headers.TryGetValue("Content-Length", out var value) || !Int32.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var length)
+                || length > MaxRequestSize || start.Length > length)
+            {
+                return false;
+            }
+
+            request.Body = new byte[length];
+            start.CopyTo(request.Body);
+            for (var total = start.Length; total < length;)
+            {
+                var read = await stream.ReadAsync(request.Body, total, length - total, cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                {
+                    return false;
+                }
+
+                total += read;
+            }
+
+            return true;
         }
 
         private static Task WriteAsync(Stream stream, string text, CancellationToken cancellationToken)
@@ -415,6 +476,9 @@ namespace LiveView.Recording
             public string Method { get; private set; }
 
             public string Path { get; private set; }
+
+            /// <summary>Only of a PUT.</summary>
+            public byte[] Body { get; set; } = Array.Empty<byte>();
 
             public Dictionary<string, string> Headers { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 

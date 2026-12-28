@@ -175,7 +175,7 @@ ALTER TABLE ActionObjects ADD ShowPicture BIT NOT NULL DEFAULT 0, PositionX FLOA
 ALTER TABLE ReadLicensePlates ADD Status TINYINT NOT NULL DEFAULT 0;
 ```
 
-Then run `Database/Scripts/Setup/CreateTables.sql`: it creates the missing tables (`RoadSections`, `SpeedViolations`), and leaves the others alone.
+Then run `Database/Scripts/Setup/CreateTables.sql`: it creates the missing tables (`RoadSections`, `SpeedViolations`, `SeenLicensePlates`), and leaves the others alone.
 
 ---
 
@@ -206,7 +206,13 @@ It works while LiveView runs, with the cameras that the logged in user may watch
 - The time is when the picture of the first reading has arrived, so it can be wrong by about a second: 4% on a section that takes 25 s. Longer sections are more accurate.
 - It is not a certified speed meter, a fine cannot be based on it.
 
-**What is stored.** Only the wanted cars and the ones that were too fast, with their pictures, until somebody deletes them. The other plates stay in the memory (the last 100), they are not stored, logged or sent anywhere. License plates are personal data: whoever runs the cameras has to have a legal basis for reading them, and has to tell people about it.
+**What is stored.** Only the wanted cars and the ones that were too fast, with their pictures, until somebody deletes them. The other plates stay in the memory (the last 100), they are not stored, logged or sent anywhere, unless the next setting is turned on. License plates are personal data: whoever runs the cameras has to have a legal basis for reading them, and has to tell people about it.
+
+**Storing every plate.** Turn on **Store every license plate that is read** on the **All plates** page, and set after how many days they are deleted (7 by default, at most 365). It is off by default, and changing it needs the permission to change the general options.
+
+- The time, the camera, the plate, the certainty of the reading and its status go into the `SeenLicensePlates` table, without a picture. A car that stays at the camera, or comes back within 5 minutes, is one row.
+- The page shows the newest 1000 rows of the cameras that the user may watch, and searches a part of a plate among all of them. **Delete all** empties the table.
+- LiveView deletes the old rows every hour while it runs, also after the setting was turned off. The rows of a deleted camera are deleted with it.
 
 The wanted list is read by the `Mtf.Police` and `Mtf.Police.Database` packages, which Kalmar uses too. The two recognition models and their license (MIT) are in `LiveView/Resources/LicensePlates`.
 

@@ -60,6 +60,51 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
+        public async Task TheSettingsOfACameraAreChanged()
+        {
+            (int Id, RecorderCameraSettings Settings)? change = null;
+            string error = null;
+            server.ChangeCamera = (id, settings) =>
+            {
+                change = (id, settings);
+                return error;
+            };
+            Task<HttpResponseMessage> Put(string path, string json) => client.PutAsync($"{endpoint.BaseUrl}{path}", new StringContent(json, Encoding.UTF8, "application/json"));
+
+            using (var response = await Put("camera/12/settings", "{\"Record\":true,\"Name\":\"Kapu, őrség\"}"))
+            {
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That((change?.Id, change?.Settings.Record, change?.Settings.Sound, change?.Settings.Name), Is.EqualTo((12, true, false, "Kapu, őrség")));
+            }
+
+            error = "Nincs mappa: őrség.";
+            using (var response = await Put("camera/12/settings", "{}"))
+            {
+                Assert.That((response.StatusCode, await response.Content.ReadAsStringAsync()), Is.EqualTo((HttpStatusCode.Conflict, error)));
+            }
+
+            change = null;
+            using (var response = await Put("camera/12/settings", "{\"Password\":\"secret\", oops}"))
+            {
+                Assert.That((response.StatusCode, await response.Content.ReadAsStringAsync()), Is.EqualTo((HttpStatusCode.Conflict, "The request is not valid JSON.")));
+            }
+
+            using (var response = await Put("camera/x/settings", "{}"))
+            {
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            }
+
+            Assert.That(async () => await Put("camera/12/settings", new string(' ', 10000) + "{}"), Throws.InstanceOf<HttpRequestException>(), "too long");
+            client.DefaultRequestHeaders.Authorization = null;
+            using (var response = await Put("camera/12/settings", "{}"))
+            {
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            }
+
+            Assert.That(change, Is.Null);
+        }
+
+        [Test]
         public async Task AViewerGetsTheNewestImageAtOnceThenTheNextOnes()
         {
             server.Publish(1, FrameA);

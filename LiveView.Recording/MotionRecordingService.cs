@@ -196,6 +196,7 @@ namespace LiveView.Recording
                     {
                         Id = camera.Id,
                         Name = camera.DisplayName,
+                        Settings = new RecorderCameraSwitches { Record = camera.Record, Continuous = camera.Continuous, Sound = camera.Sound },
                         Recorded = recorder != null,
                         Continuous = recorder != null && camera.Continuous,
                         ReceivingSound = item?.SoundReader?.LastSoundTime != null && now - item.SoundReader.LastSoundTime.Value < ReceivingWindow,
@@ -216,6 +217,7 @@ namespace LiveView.Recording
                     MachineName = Environment.MachineName,
                     Options = options.ToString(),
                     DefaultFolder = options.Folder,
+                    CanChangeCameras = streamServer?.ChangeCamera != null,
                     CanReplay = streamServer != null,
                     Cameras = list
                 });

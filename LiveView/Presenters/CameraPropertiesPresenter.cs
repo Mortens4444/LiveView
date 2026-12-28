@@ -1,6 +1,7 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services;
 using Database.Services.PasswordHashers;
 using LiveView.Core.Services;
 using LiveView.Dto;
@@ -65,6 +66,24 @@ namespace LiveView.Presenters
 
             cameraRepository.Update(view.Camera);
             logger.LogInfo(CameraManagementPermissions.Update, "Camera '{0}' properties has been changed.", view.Camera.CameraName);
+        }
+
+        /// <summary>The switches of the recording are stored by the recorder service, not in the database: it may refuse them, or it may not run.</summary>
+        /// <param name="save">Returns null, or the reason why they cannot be stored.</param>
+        public async Task SaveRecordingAsync(Func<Task<string>> save)
+        {
+            try
+            {
+                var error = await save().ConfigureAwait(true);
+                if (error != null)
+                {
+                    ShowError($"{Lng.Elem("The recording of the camera cannot be changed.")} {error}");
+                }
+            }
+            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            {
+                ShowError(ex);
+            }
         }
 
         public override void Load()
@@ -417,10 +436,23 @@ namespace LiveView.Presenters
             }
         }
 
+        /// <summary>
+        /// The QR code of the stream URL for the player of a phone, with the IP address in it. The username and the password are only in it when the user asks for them:
+        /// anyone who sees the code can read them.
+        /// </summary>
         public void CreateQuickResponseCode()
         {
-            var qrCode = CodeCrafter.CreateQuickResponseCode(view.TbStreamUrl.Text);
-            view.PbStreamUrl.Image = qrCode;
+            var url = view.TbStreamUrl.Text;
+            var camera = new Camera
+            {
+                IpAddress = view.TbCameraIpAddress.Text,
+                EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt(view.TbCameraUsername.Text),
+                EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt(view.TbCameraPassword.Password)
+            };
+            var text = view.ChkCredentialsInCode.Checked ? CameraUrl.Resolve(url, camera) : CameraUrl.GetDisplayText(url, camera);
+            var previous = view.PbStreamUrl.Image;
+            view.PbStreamUrl.Image = String.IsNullOrWhiteSpace(text) ? null : CodeCrafter.CreateQuickResponseCode(text);
+            previous?.Dispose();
         }
     }
 }

@@ -17,7 +17,10 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -70,6 +73,41 @@ namespace LiveView.Tests.Presenters
             presenter.Save();
 
             cameraRepository.Received(1).Update(Arg.Is<Camera>(camera => camera.Manufacturer == expected));
+        }
+
+        [TestCase("rtsp://{username}:{password}@{ip_address}/stream", false, "rtsp://{username}:{password}@192.0.2.1/stream")]
+        [TestCase("rtsp://{username}:{password}@{ip_address}/stream", true, "rtsp://operator:p%40ss@192.0.2.1/stream")]
+        [TestCase("http://192.0.2.7/video.cgi", true, "http://192.0.2.7/video.cgi")]
+        [TestCase("", false, null)]
+        public void TheCodeOfTheStreamUrlHoldsThePasswordOnlyOnRequest(string url, bool withCredentials, string expected)
+        {
+            var view = CreateView(new Camera { Id = 5 }, out var presenter);
+            view.TbStreamUrl.Text = url;
+            view.TbCameraIpAddress.Text = "192.0.2.1";
+            view.TbCameraUsername.Text = "operator";
+            view.TbCameraPassword.Password = "p@ss";
+            view.ChkCredentialsInCode.Checked = withCredentials;
+
+            presenter.CreateQuickResponseCode();
+
+            Assert.That(ReadCode(view.PbStreamUrl.Image), Is.EqualTo(expected));
+        }
+
+        private static string ReadCode(Image image)
+        {
+            if (image == null)
+            {
+                return null;
+            }
+
+            using (var bitmap = new Bitmap(image))
+            {
+                var data = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+                var pixels = new byte[data.Stride * data.Height];
+                Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
+                bitmap.UnlockBits(data);
+                return new ZXing.BarcodeReaderGeneric().Decode(pixels, bitmap.Width, bitmap.Height, ZXing.RGBLuminanceSource.BitmapFormat.BGRA32)?.Text;
+            }
         }
 
         [Test]

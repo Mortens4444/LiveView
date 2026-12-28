@@ -93,6 +93,7 @@ public sealed class InMemoryCameraRepository : InMemoryRepository<Camera, int>, 
             new InMemoryRoadSectionRepository().Delete(section.Id);
         }
 
+        new InMemorySeenLicensePlateRepository().DeleteWhere(new { CameraId = camera.Id });
         new InMemoryCameraPermissionRepository().DeleteWhere(new { CameraId = camera.Id });
         new InMemoryCameraFunctionRepository().DeleteWhere(new { CameraId = camera.Id });
     }

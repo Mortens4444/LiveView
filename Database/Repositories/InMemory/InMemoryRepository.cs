@@ -250,7 +250,7 @@ public class InMemoryRepository<TModel, TKey> : IRepository<TModel, TKey>
         }
     }
 
-    private void RemoveRange(List<TModel> toRemove)
+    protected void RemoveRange(List<TModel> toRemove)
     {
         foreach (var item in toRemove)
         {

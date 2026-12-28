@@ -2,10 +2,13 @@
 using Database.Interfaces;
 using Database.Models;
 using Database.Repositories.InMemory;
+using LiveView.Controls;
 using LiveView.Dto;
+using LiveView.Forms;
 using LiveView.Services;
 using LiveView.Services.LicensePlates;
 using Microsoft.Extensions.Logging.Abstractions;
+using Mtf.Permissions.Services;
 using Mtf.Police.Interfaces;
 using Mtf.Police.Models;
 using Mtf.Police.Services;
@@ -141,7 +144,7 @@ namespace LiveView.Tests.Services
                 LicensePlateSighting seen = null;
                 var sections = Substitute.For<IRoadSectionRepository>();
                 sections.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<RoadSection>(new List<RoadSection>()));
-                using (var monitor = new LicensePlateMonitor(cameras, stored, sections, Substitute.For<ISpeedViolationRepository>(), wanted, _ => true, item => CameraPictureSource.Open(item, _ => null, NullLogger.Instance), NullLogger.Instance))
+                using (var monitor = new LicensePlateMonitor(cameras, stored, sections, Substitute.For<ISpeedViolationRepository>(), CreateLog(new InMemorySeenLicensePlateRepository(), false), wanted, _ => true, item => CameraPictureSource.Open(item, _ => null, NullLogger.Instance), NullLogger.Instance))
                 {
                     monitor.Seen += (sender, sighting) => seen = sighting;
                     monitor.Start();
@@ -160,6 +163,116 @@ namespace LiveView.Tests.Services
                         Assert.That(stored.SelectAll().Select(plate => plate.LicensePlate), Is.EqualTo(isWanted ? new[] { "KFG608" } : Array.Empty<string>()));
                         Assert.That(monitor.Sightings, Has.Count.EqualTo(isWanted ? 0 : 1));
                     }
+                }
+            }
+        }
+
+        /// <summary>The plate is on two pictures: it is stored once, without a picture, and only when it is turned on.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        [Apartment(ApartmentState.STA)]
+        public void EveryPlateIsStoredWhenItIsTurnedOn(bool isOn)
+        {
+            using (var camera = new MjpegCamera())
+            using (var car = CreateCar("KFG-608"))
+            using (var carPicture = new MemoryStream())
+            {
+                car.Save(carPicture, ImageFormat.Jpeg);
+                camera.Picture = carPicture.ToArray();
+                var cameras = Substitute.For<ICameraRepository>();
+                cameras.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<Camera>(new List<Camera> { new Camera { Id = 5, CameraName = "Gate", StreamUrl = camera.Address, RecognizePlates = true } }));
+                var sections = Substitute.For<IRoadSectionRepository>();
+                sections.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<RoadSection>(new List<RoadSection>()));
+                var plates = new InMemorySeenLicensePlateRepository();
+                plates.DeleteAll();
+                plates.Insert(new SeenLicensePlate { CameraId = 5, LicensePlate = "OLD123", SeenDate = DateTime.UtcNow.AddDays(-4) });
+                LicensePlateSighting seen = null;
+                using (var monitor = new LicensePlateMonitor(cameras, new InMemoryReadLicensePlateRepository(), sections, Substitute.For<ISpeedViolationRepository>(), CreateLog(plates, isOn, 3), CreateWantedPlates("AAA111"),
+                    _ => true, item => CameraPictureSource.Open(item, _ => null, NullLogger.Instance), NullLogger.Instance))
+                {
+                    monitor.Seen += (sender, sighting) => seen = sighting;
+                    monitor.Start();
+                    var end = DateTime.UtcNow.AddSeconds(20);
+                    while (seen == null && DateTime.UtcNow < end)
+                    {
+                        Application.DoEvents();
+                        Thread.Sleep(10);
+                    }
+                }
+
+                Assert.That(seen?.LicensePlate, Is.EqualTo("KFG608"));
+                Assert.That(seen.IsLogged, Is.EqualTo(isOn));
+                Assert.That(plates.SelectAll().Select(plate => (plate.LicensePlate, plate.CameraId, plate.SeenDate, plate.Status)),
+                    Is.EqualTo(isOn ? new[] { ("KFG608", 5, seen.TimeUtc, LicensePlateStatus.NotWanted) } : Array.Empty<(string, int, DateTime, LicensePlateStatus)>()), "the old one is deleted in both cases");
+            }
+        }
+
+        [Test]
+        public async Task TheOldPlatesAreDeletedAtOnceWhenTheDaysAreChangedAndOnceInAnHourOtherwise()
+        {
+            var plates = new InMemorySeenLicensePlateRepository();
+            plates.DeleteAll();
+            void See(string plate, int daysAgo) => plates.Insert(new SeenLicensePlate { CameraId = 5, LicensePlate = plate, SeenDate = DateTime.UtcNow.AddDays(-daysAgo).AddMinutes(-1) });
+            string Stored() => String.Join(" ", plates.SelectAll().Select(plate => plate.LicensePlate));
+            See("AAA008", 8);
+            See("AAA005", 5);
+            See("AAA001", 1);
+            var log = CreateLog(plates, true, SeenLicensePlateLog.DefaultRetentionDays);
+
+            await log.DeleteOldAsync();
+            Assert.That(Stored(), Is.EqualTo("AAA005 AAA001"));
+
+            See("BBB008", 8);
+            await log.DeleteOldAsync();
+            Assert.That(Stored(), Is.EqualTo("AAA005 AAA001 BBB008"), "it was cleaned just now");
+
+            await log.SaveSettingsAsync(false, 3);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(Stored(), Is.EqualTo("AAA001"));
+                Assert.That((log.IsEnabled, log.RetentionDays), Is.EqualTo((false, 3)));
+            }
+        }
+
+        /// <summary>E.g. the table is missing from an older database: the wanted cars have to be shown all the same.</summary>
+        [Test]
+        public async Task AnErrorOfTheDatabaseDoesNotStopTheRecognition()
+        {
+            var plates = Substitute.For<ISeenLicensePlateRepository>();
+            plates.When(repository => repository.Insert(Arg.Any<SeenLicensePlate>())).Do(_ => throw new InvalidOperationException("no table"));
+            plates.When(repository => repository.DeleteBefore(Arg.Any<DateTime>())).Do(_ => throw new InvalidOperationException("no table"));
+            var log = CreateLog(plates, true);
+
+            await log.DeleteOldAsync();
+
+            Assert.That(await log.AddAsync(new LicensePlateSighting { LicensePlate = "ABC123" }), Is.False);
+        }
+
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void ThePageOfAllPlatesSearchesAndShowsTheNewOnes()
+        {
+            var plates = new InMemorySeenLicensePlateRepository();
+            plates.DeleteAll();
+            foreach (var (camera, plate) in new[] { (5, "ABC123"), (5, "XYZ987"), (6, "ABC456") })
+            {
+                plates.Insert(new SeenLicensePlate { CameraId = camera, LicensePlate = plate, SeenDate = DateTime.UtcNow, Status = LicensePlateStatus.NotWanted });
+            }
+
+            using (var monitor = new LicensePlateMonitor(Substitute.For<ICameraRepository>(), Substitute.For<IReadLicensePlateRepository>(), Substitute.For<IRoadSectionRepository>(), Substitute.For<ISpeedViolationRepository>(),
+                CreateLog(plates, true), CreateWantedPlates("AAA111"), _ => true, _ => null, NullLogger.Instance))
+            using (var view = new SeenLicensePlatesView(monitor, new Dictionary<int, Camera> { { 5, new Camera { Id = 5, CameraName = "Gate" } } }, new PermissionManager<User>(), NullLogger<MainForm>.Instance))
+            {
+                IEnumerable<Control> All(Control parent) => parent.Controls.Cast<Control>().SelectMany(child => All(child).Prepend(child));
+                var list = All(view).OfType<ListView>().Single();
+                string Shown() => String.Join(" ", list.Items.Cast<ListViewItem>().Select(item => item.SubItems[2].Text));
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(Shown(), Is.EqualTo("XYZ987 ABC123"), "without the camera that the user may not watch");
+                    Assert.That(All(view).OfType<CheckBox>().Single().Checked, Is.True);
+                    Assert.That(All(view).OfType<CheckBox>().Single().Parent.Enabled, Is.False, "nobody is logged in");
+                    Assert.That(All(view).OfType<Button>().Last().Enabled, Is.False);
                 }
             }
         }
@@ -202,7 +315,7 @@ namespace LiveView.Tests.Services
                 var violations = new InMemorySpeedViolationRepository();
                 var wanted = CreateWantedPlates("AAA111");
                 SpeedViolation violation = null;
-                using (var monitor = new LicensePlateMonitor(cameras, plates, sections, violations, wanted, _ => true, item => CameraPictureSource.Open(item, _ => null, NullLogger.Instance), NullLogger.Instance))
+                using (var monitor = new LicensePlateMonitor(cameras, plates, sections, violations, CreateLog(new InMemorySeenLicensePlateRepository(), false), wanted, _ => true, item => CameraPictureSource.Open(item, _ => null, NullLogger.Instance), NullLogger.Instance))
                 {
                     var secondStart = DateTime.MaxValue;
                     monitor.Seen += (sender, sighting) =>
@@ -264,6 +377,17 @@ namespace LiveView.Tests.Services
             }
 
             return result;
+        }
+
+        private static SeenLicensePlateLog CreateLog(ISeenLicensePlateRepository repository, bool isOn, int days = 7)
+        {
+            var values = new Dictionary<Setting, object> { { Setting.StoreSeenLicensePlates, isOn }, { Setting.SeenLicensePlateRetentionDays, days } };
+            var options = Substitute.For<IGeneralOptionsRepository>();
+            options.Get(Arg.Any<Setting>(), Arg.Any<bool>()).Returns(call => (bool)values[call.Arg<Setting>()]);
+            options.Get(Arg.Any<Setting>(), Arg.Any<int>()).Returns(call => (int)values[call.Arg<Setting>()]);
+            options.When(repository => repository.Set(Arg.Any<Setting>(), Arg.Any<bool>())).Do(call => values[call.Arg<Setting>()] = call.Arg<bool>());
+            options.When(repository => repository.Set(Arg.Any<Setting>(), Arg.Any<int>())).Do(call => values[(Setting)call.Args()[0]] = (int)call.Args()[1]);
+            return new SeenLicensePlateLog(repository, options, NullLogger.Instance);
         }
 
         /// <summary>A list of one wanted plate. <paramref name="isWantedNow"/>: what police.hu answers about it; null when it cannot be asked.</summary>

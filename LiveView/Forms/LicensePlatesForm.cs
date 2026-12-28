@@ -25,7 +25,7 @@ namespace LiveView.Forms
 {
     /// <summary>
     /// The license plates that were seen since the start of LiveView, and the stored (wanted) ones, with their pictures.
-    /// The other pages hold the cars that were too fast between two cameras, and the settings of these road sections.
+    /// The other pages hold the cars that were too fast between two cameras, the settings of these road sections, and every plate when they are stored.
     /// Only those of the cameras the logged in user may view. A double click opens the page of the plate on police.hu.
     /// </summary>
     public sealed class LicensePlatesForm : Form
@@ -64,7 +64,7 @@ namespace LiveView.Forms
             plates.Columns.Add(Lng.Elem("Date"), 130);
             plates.Columns.Add(Lng.Elem("Camera"), 130);
             plates.Columns.Add(Lng.Elem("License-plate"), 90);
-            plates.Columns.Add("%", 40);
+            plates.Columns.Add(Lng.Elem("Confidence"), 80, HorizontalAlignment.Right);
             plates.Columns.Add(Lng.Elem("Status"), 140);
             plates.SelectedIndexChanged += (sender, e) => ShowSelected();
             plates.DoubleClick += (sender, e) => OpenPage();
@@ -89,11 +89,13 @@ namespace LiveView.Forms
             pages.TabPages.Add(Lng.Elem("License-plate"));
             pages.TabPages.Add(Lng.Elem("Average speed"));
             pages.TabPages.Add(Lng.Elem("Road sections"));
+            pages.TabPages.Add(Lng.Elem("All plates"));
             pages.TabPages[0].Controls.Add(split);
             pages.TabPages[0].Controls.Add(tools);
             speeding = new SpeedingView(monitor, speedViolationRepository, repository, cameras, permissionManager, logger) { Dock = DockStyle.Fill };
             pages.TabPages[1].Controls.Add(speeding);
             pages.TabPages[2].Controls.Add(new RoadSectionsView(monitor, roadSectionRepository, cameras, permissionManager, logger) { Dock = DockStyle.Fill });
+            pages.TabPages[3].Controls.Add(new SeenLicensePlatesView(monitor, cameras, permissionManager, logger) { Dock = DockStyle.Fill });
             Controls.Add(pages);
 
             var stored = repository.SelectAll().Select(plate => new LicensePlateSighting
@@ -152,23 +154,31 @@ namespace LiveView.Forms
 
         private ListViewItem ToItem(LicensePlateSighting sighting)
         {
-            var state = sighting.Status == LicensePlateStatus.Wanted ? "Wanted" : sighting.Status == LicensePlateStatus.MayBeWanted ? "May be wanted" : "Not wanted";
             var result = new ListViewItem(new[]
             {
                 sighting.TimeUtc.ToLocalTime().ToString(),
                 cameras[sighting.CameraId].CameraName,
                 sighting.LicensePlate,
-                sighting.Confidence.ToString(),
-                Lng.Elem(state)
+                $"{sighting.Confidence}%",
+                Lng.Elem(GetStatusName(sighting.Status))
             })
             { Tag = sighting };
-            if (sighting.Status != LicensePlateStatus.NotWanted)
-            {
-                result.BackColor = Color.MistyRose;
-                result.ForeColor = Color.DarkRed;
-            }
-
+            SetColors(result, sighting.Status);
             return result;
+        }
+
+        internal static string GetStatusName(LicensePlateStatus status)
+        {
+            return status == LicensePlateStatus.Wanted ? "Wanted" : status == LicensePlateStatus.MayBeWanted ? "May be wanted" : "Not wanted";
+        }
+
+        internal static void SetColors(ListViewItem item, LicensePlateStatus status)
+        {
+            if (status != LicensePlateStatus.NotWanted)
+            {
+                item.BackColor = Color.MistyRose;
+                item.ForeColor = Color.DarkRed;
+            }
         }
 
         private void ShowSelected()

@@ -24,6 +24,7 @@ namespace LiveView.Recorder
         private readonly ILogger<RecorderWorker> logger;
         private readonly RecorderPaths paths;
         private readonly SemaphoreSlim reloadSignal = new SemaphoreSlim(0);
+        private readonly object changeLock = new object();
         private string lastSettingsError;
         private string lastRegistrationError;
 
@@ -68,6 +69,7 @@ namespace LiveView.Recorder
                 {
                     server.StatusProvider = recording.GetStatusJson;
                     server.ReloadRequested += (sender, e) => RequestReload();
+                    server.ChangeCamera = ChangeCamera;
                     server.Start();
                     recording.Start(settings);
 
@@ -175,6 +177,34 @@ namespace LiveView.Recorder
                 }
 
                 return null;
+            }
+        }
+
+        /// <summary>LiveView turned something on or off at a camera, or added a camera. Returns null, or the reason why it cannot be done.</summary>
+        internal string ChangeCamera(int id, RecorderCameraSettings settings)
+        {
+            lock (changeLock)
+            {
+                try
+                {
+                    var changed = RecorderSettingsEditor.SetCamera(File.ReadAllText(paths.SettingsFile), id, settings);
+                    var recorderSettings = RecorderSettings.Parse(changed, paths.SettingsFile);
+                    var camera = recorderSettings.Cameras.Find(item => item.Id == id);
+                    if (camera.Record && String.IsNullOrWhiteSpace(recorderSettings.MotionRecording.GetCameraFolder(camera)))
+                    {
+                        return $"The recorder has no folder for the recordings: set the Folder of MotionRecording in {paths.SettingsFile} on {Environment.MachineName}.";
+                    }
+
+                    SettingsFileAccess.Replace(paths.SettingsFile, changed);
+                    logger.LogInformation($"The settings of camera {camera.Description} were changed by LiveView: record: {camera.Record}, continuous: {camera.Continuous}, sound: {camera.Sound}.");
+                    RequestReload();
+                    return null;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException)
+                {
+                    logger.LogError($"The settings of camera {id} cannot be changed: {ex.Message}");
+                    return ex.Message;
+                }
             }
         }
 

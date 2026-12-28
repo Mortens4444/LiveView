@@ -487,6 +487,20 @@ BEGIN
     );
 END;
 
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[SeenLicensePlates]') AND type = N'U')
+BEGIN
+    CREATE TABLE SeenLicensePlates (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        SeenDate DATETIME NOT NULL,
+        LicensePlate NVARCHAR(50) NOT NULL,
+        CameraId INT NOT NULL,
+        Confidence INT NOT NULL,
+        Status TINYINT NOT NULL,
+        FOREIGN KEY (CameraId) REFERENCES Cameras(Id) ON DELETE CASCADE,
+        INDEX IX_SeenLicensePlates_SeenDate (SeenDate)
+    );
+END;
+
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[DatabaseServers]') AND type in (N'U'))
 BEGIN
     CREATE TABLE DatabaseServers (

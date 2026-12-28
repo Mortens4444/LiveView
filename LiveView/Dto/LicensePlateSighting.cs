@@ -21,6 +21,9 @@ namespace LiveView.Dto
 
         public LicensePlateStatus Status { get; set; }
 
+        /// <summary>It is in the table of all plates (SeenLicensePlates).</summary>
+        public bool IsLogged { get; set; }
+
         /// <summary>The whole picture (JPEG); null for a stored one, it is read from the database when it is shown.</summary>
         public byte[] Picture { get; set; }
     }

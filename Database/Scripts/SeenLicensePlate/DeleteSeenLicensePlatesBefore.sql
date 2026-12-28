@@ -1,0 +1,1 @@
+﻿DELETE FROM SeenLicensePlates WHERE SeenDate < @Before;

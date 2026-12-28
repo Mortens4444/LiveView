@@ -8,6 +8,7 @@ namespace Database.Services
     /// The stream URL and the custom commands of a camera may hold {username}, {password} and {ip_address} instead of the ones of the camera
     /// (e.g. rtsp://{username}:{password}@{ip_address}/stream or http://{ip_address}/ptz.cgi?user={username}&amp;pwd={password}).
     /// The URL is stored and shown with the placeholders; only the code that connects to the camera may call <see cref="Resolve"/>, and it must not show or log the result.
+    /// The one exception is the QR code of the camera properties, when the user asks for the credentials in it.
     /// </summary>
     public static class CameraUrl
     {
@@ -38,6 +39,12 @@ namespace Database.Services
             return String.IsNullOrEmpty(url) || camera == null
                 ? url
                 : url.Replace(IpAddressPlaceholder, camera.IpAddress?.Trim() ?? String.Empty, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Whether <see cref="Resolve"/> would put the username or the password of the camera into the URL.</summary>
+        public static bool HasCredentialPlaceholder(string url)
+        {
+            return url != null && (url.Contains(UsernamePlaceholder, StringComparison.OrdinalIgnoreCase) || url.Contains(PasswordPlaceholder, StringComparison.OrdinalIgnoreCase));
         }
 
         private static string ReplaceCredential(string url, string placeholder, string encryptedValue, Func<string, string> decrypt)

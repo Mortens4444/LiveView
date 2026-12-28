@@ -45,10 +45,16 @@ namespace LiveView.Recording
         /// <summary>Reads and checks the file. Throws <see cref="InvalidDataException"/> when it is not valid (the message tells why).</summary>
         public static RecorderSettings Load(string path)
         {
+            return Parse(File.ReadAllText(path), path);
+        }
+
+        /// <summary>Reads and checks the text of a settings file. Throws <see cref="InvalidDataException"/> when it is not valid (the message tells why).</summary>
+        public static RecorderSettings Parse(string json, string path = "recorder.json")
+        {
             RecorderSettings settings;
             try
             {
-                settings = JsonSerializer.Deserialize<RecorderSettings>(File.ReadAllText(path), JsonOptions);
+                settings = JsonSerializer.Deserialize<RecorderSettings>(json, JsonOptions);
             }
             catch (JsonException ex)
             {

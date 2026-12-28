@@ -74,5 +74,9 @@
         StartAgentWhenProgramStarts,
         /// <summary>The password of the screen cameras of that agent, encrypted like the ones of the cameras; empty: the one in the configuration file of the agent.</summary>
         ScreenCamerasPassword,
+        /// <summary>Every license plate that is read is stored in the SeenLicensePlates table, not only the wanted and the too fast ones; off by default.</summary>
+        StoreSeenLicensePlates,
+        /// <summary>The rows of the SeenLicensePlates table are deleted after this many days.</summary>
+        SeenLicensePlateRetentionDays,
     }
 }

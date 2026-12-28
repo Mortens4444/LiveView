@@ -17,8 +17,8 @@ namespace LiveView.Services.LicensePlates
     /// <summary>
     /// Reads the license plates on the pictures of the cameras whose <see cref="Camera.RecognizePlates"/> is set (Camera properties, Motion recording tab)
     /// or that are at an end of a road section, when the logged in user may view them. The plates are looked for among the wanted ones, and the average speed of the cars
-    /// is calculated on the road sections. Only the wanted and the too fast ones are stored; the others are kept in the memory,
-    /// the last <see cref="MaxSightings"/> of them. Everything runs on the UI thread, except the recognition, the database and the network.
+    /// is calculated on the road sections. Only the wanted and the too fast ones are stored with their pictures; the others are kept in the memory,
+    /// the last <see cref="MaxSightings"/> of them. All of them are stored without a picture too when <see cref="SeenPlates"/> is turned on. Everything runs on the UI thread, except the recognition, the database and the network.
     /// </summary>
     public sealed class LicensePlateMonitor : IDisposable
     {
@@ -52,7 +52,7 @@ namespace LiveView.Services.LicensePlates
         private DateTime lastErrorTime;
 
         public LicensePlateMonitor(ICameraRepository cameraRepository, IReadLicensePlateRepository readLicensePlateRepository, IRoadSectionRepository roadSectionRepository,
-            ISpeedViolationRepository speedViolationRepository, WantedPlateCache wantedPlates, Func<Camera, bool> mayView, Func<Camera, CameraPictureSource> openPictures, ILogger logger)
+            ISpeedViolationRepository speedViolationRepository, SeenLicensePlateLog seenPlates, WantedPlateCache wantedPlates, Func<Camera, bool> mayView, Func<Camera, CameraPictureSource> openPictures, ILogger logger)
         {
             this.cameraRepository = cameraRepository;
             this.readLicensePlateRepository = readLicensePlateRepository;
@@ -61,6 +61,7 @@ namespace LiveView.Services.LicensePlates
             this.mayView = mayView;
             this.openPictures = openPictures;
             this.logger = logger;
+            SeenPlates = seenPlates;
             WantedPlates = wantedPlates;
             timer.Tick += Timer_Tick;
         }
@@ -72,6 +73,8 @@ namespace LiveView.Services.LicensePlates
         public event EventHandler<SpeedViolation> Speeding;
 
         public WantedPlateCache WantedPlates { get; }
+
+        public SeenLicensePlateLog SeenPlates { get; }
 
         /// <summary>The number of the cameras whose plates are read now.</summary>
         public int CameraCount => watchedCameras.Count;
@@ -153,6 +156,8 @@ namespace LiveView.Services.LicensePlates
             if (DateTime.UtcNow >= nextCameraRefresh)
             {
                 nextCameraRefresh = DateTime.UtcNow + CameraRefreshInterval;
+                // Without a camera too: the plates of the previous days have to be deleted in any case.
+                await SeenPlates.DeleteOldAsync();
                 var sections = await Task.Run(() => roadSectionRepository.SelectAll());
                 var cameras = await Task.Run(() => cameraRepository.SelectAll()
                     .Where(camera => camera.RecognizePlates || sections.Any(section => section.FirstCameraId == camera.Id || section.SecondCameraId == camera.Id)).ToList());
@@ -249,6 +254,7 @@ namespace LiveView.Services.LicensePlates
                 await StoreAsync(sighting);
             }
 
+            sighting.IsLogged = await SeenPlates.AddAsync(sighting);
             if (disposed)
             {
                 return;

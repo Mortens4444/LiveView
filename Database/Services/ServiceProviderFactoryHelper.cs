@@ -50,6 +50,7 @@ namespace Database.Services
             services.AddScoped<IReadLicensePlateRepository, ReadLicensePlateRepository>();
             services.AddScoped<IRoadSectionRepository, RoadSectionRepository>();
             services.AddScoped<ISpeedViolationRepository, SpeedViolationRepository>();
+            services.AddScoped<ISeenLicensePlateRepository, SeenLicensePlateRepository>();
             services.AddScoped<ISequenceRepository, SequenceRepository>();
             services.AddScoped<IVideoServerRepository, VideoServerRepository>();
             services.AddScoped<ITemplateRepository, TemplateRepository>();
@@ -91,6 +92,7 @@ namespace Database.Services
             services.AddScoped<IReadLicensePlateRepository, InMemoryReadLicensePlateRepository>();
             services.AddScoped<IRoadSectionRepository, InMemoryRoadSectionRepository>();
             services.AddScoped<ISpeedViolationRepository, InMemorySpeedViolationRepository>();
+            services.AddScoped<ISeenLicensePlateRepository, InMemorySeenLicensePlateRepository>();
             services.AddScoped<ISequenceRepository, InMemorySequenceRepository>();
             services.AddScoped<IVideoServerRepository, InMemoryVideoServerRepository>();
             services.AddScoped<ITemplateRepository, InMemoryTemplateRepository>();

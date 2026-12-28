@@ -145,6 +145,38 @@ namespace Database.Tests.Repositories
         }
 
         [Test]
+        public void EverySeenLicensePlateIsFoundUntilItIsTooOldOrItsCameraIsDeleted()
+        {
+            var cameras = new[] { InsertCamera("gate"), InsertCamera("bridge"), InsertCamera("not permitted") };
+            var repository = new SeenLicensePlateRepository();
+            var now = new DateTime(2026, 12, 28, 10, 0, 0);
+            void See(int camera, string plate, int daysAgo) => repository.Insert(new SeenLicensePlate { CameraId = cameras[camera], LicensePlate = plate, SeenDate = now.AddDays(-daysAgo), Confidence = 97, Status = LicensePlateStatus.MayBeWanted });
+            string Find(string part, int maxRows = 10) => String.Join(" ", repository.Find(part, cameras.Take(2), maxRows).Select(plate => plate.LicensePlate));
+            repository.DeleteAll();
+            See(0, "ABC123", 8);
+            See(1, "XYZ123", 6);
+            See(0, "ABC999", 0);
+            See(2, "ABC000", 0);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((Find(null), Find("123"), Find("abc"), Find(String.Empty, 1), Find("%")), Is.EqualTo(("ABC999 XYZ123 ABC123", "XYZ123 ABC123", "ABC999 ABC123", "ABC999", "")));
+                var newest = repository.Find("ABC999", cameras, 10).Single();
+                Assert.That((newest.CameraId, newest.SeenDate, newest.Confidence, newest.Status), Is.EqualTo((cameras[0], now, 97, LicensePlateStatus.MayBeWanted)));
+                Assert.That(repository.Find(null, Array.Empty<int>(), 10), Is.Empty, "a user who may not watch any camera");
+            }
+
+            repository.DeleteBefore(now.AddDays(-7));
+            Assert.That(Find(null), Is.EqualTo("ABC999 XYZ123"));
+
+            new CameraRepository().Delete(cameras[0]);
+            Assert.That(Find(null), Is.EqualTo("XYZ123"));
+
+            repository.DeleteAll();
+            Assert.That(Scalar("SELECT COUNT(*) FROM SeenLicensePlates"), Is.Zero);
+        }
+
+        [Test]
         public void TheRoadSectionsOfADeletedCameraAreDeleted()
         {
             var cameras = new[] { InsertCamera("start"), InsertCamera("middle"), InsertCamera("end") };

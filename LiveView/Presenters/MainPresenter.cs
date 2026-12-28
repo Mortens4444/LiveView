@@ -446,7 +446,7 @@ namespace LiveView.Presenters
         /// <summary>A popup shows the cameras of the recorder service while there is motion on them.</summary>
         private void StartRecorderMotionMonitor()
         {
-            recorderMotionMonitor = new RecorderMotionMonitor(cameraRepository, permissionManager, GetFullscreenCameraBounds, Logger);
+            recorderMotionMonitor = new RecorderMotionMonitor(cameraRepository, permissionManager, GetFullscreenCameraBounds, cameraId => IsOpenInFullScreen(Globals.CameraProcessInfo.Values, cameraId), Logger);
             recorderMotionMonitor.Start();
         }
 
@@ -458,6 +458,7 @@ namespace LiveView.Presenters
             var pictures = serviceProvider.GetRequiredService<MapObjectPictures>();
             licensePlateMonitor = new LicensePlateMonitor(cameraRepository, serviceProvider.GetRequiredService<IReadLicensePlateRepository>(),
                 serviceProvider.GetRequiredService<IRoadSectionRepository>(), serviceProvider.GetRequiredService<ISpeedViolationRepository>(),
+                new SeenLicensePlateLog(serviceProvider.GetRequiredService<ISeenLicensePlateRepository>(), generalOptionsRepository, Logger),
                 new WantedPlateCache(new KoralService(), WantedPlatesFileName, Logger, () => PoliceLists.GetWantedPlates(Logger)),
                 camera => CameraPermissionChecker.MayView(permissionManager.CurrentUser, camera),
                 camera => pictures.Open(MapActionType.OpenCamera, camera.Id), Logger);
@@ -642,6 +643,12 @@ namespace LiveView.Presenters
                 .Where(camera => camera.Value.DisplayId != null)
                 .OrderByDescending(camera => camera.Value.ProcessId == cameraProcessId)
                 .FirstOrDefault();
+        }
+
+        /// <summary>On this computer: a camera that an agent shows on another one cannot be seen here.</summary>
+        public static bool IsOpenInFullScreen(IEnumerable<CameraProcessInfo> cameras, int cameraId)
+        {
+            return cameras.Any(camera => camera.CameraId == cameraId && camera.DisplayId != null && LocalIpAddressChecker.IsLocal(camera.LocalEndPoint));
         }
 
         private static int? GetProcessId(Process process)

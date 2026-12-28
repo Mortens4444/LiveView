@@ -17,6 +17,9 @@ namespace LiveView.Recording
         /// <summary>GET /camera/{id}/replay is served, see <see cref="CameraStreamServer"/>; false from an older recorder.</summary>
         public bool CanReplay { get; set; }
 
+        /// <summary>PUT /camera/{id}/settings is served, see <see cref="CameraStreamServer"/>; false from an older recorder.</summary>
+        public bool CanChangeCameras { get; set; }
+
         public List<RecorderCameraStatus> Cameras { get; set; } = new List<RecorderCameraStatus>();
     }
 
@@ -26,6 +29,9 @@ namespace LiveView.Recording
         public int Id { get; set; }
 
         public string Name { get; set; }
+
+        /// <summary>What is turned on in the settings of the recorder; the other properties tell what happens now. Null from an older recorder.</summary>
+        public RecorderCameraSwitches Settings { get; set; }
 
         /// <summary>Its motion is recorded (it is read all the time).</summary>
         public bool Recorded { get; set; }
