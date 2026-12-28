@@ -693,7 +693,7 @@ namespace LiveView.Presenters
                 agentTreeNode.Nodes.Add(new TreeNode(screenAddress, CameraIconIndex, CameraIconIndex)
                 {
                     Name = screenAddress,
-                    ToolTipText = $"{Lng.Elem("Username")}: {ScreenCameras.UserName}"
+                    ToolTipText = $"{Lng.Elem("Username")}: {ScreenCameras.UserName}{Environment.NewLine}{Lng.Elem("The New camera button of a video server offers it")}"
                 });
             }
 

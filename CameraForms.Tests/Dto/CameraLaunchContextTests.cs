@@ -22,6 +22,7 @@ namespace CameraForms.Tests.Dto
             {
                 Assert.That(context.IsInRectangle, Is.True);
                 Assert.That(context.GetDisplay(), Is.Null);
+                Assert.That(context.GetOsd(), Is.Null);
             }
         }
 
@@ -39,6 +40,7 @@ namespace CameraForms.Tests.Dto
                 {
                     Assert.That(context.IsInRectangle, Is.False);
                     Assert.That(context.GetDisplay(), Is.SameAs(display));
+                    Assert.That(context.GetOsd().Osd, Is.True);
                 }
             }
         }

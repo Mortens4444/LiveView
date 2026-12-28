@@ -263,7 +263,6 @@ BEGIN
         MapImage VARBINARY(MAX) NULL,
         OriginalWidth INT NOT NULL,
         OriginalHeight INT NOT NULL,
-        ViewMode TINYINT NOT NULL DEFAULT 0,
         Model VARBINARY(MAX) NULL
     );
 END;

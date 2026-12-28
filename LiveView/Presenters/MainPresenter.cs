@@ -131,6 +131,21 @@ namespace LiveView.Presenters
 
             var cancellationToken = cancellationTokenSource.Token;
             Task.Run(() => MonitorApplications(cancellationToken));
+            Globals.CameraAccessChanged += (sender, e) => RefreshCameraAccess();
+        }
+
+        /// <summary>The permissions are read at login: without this a new camera would have no picture on the map until the next login.</summary>
+        private void RefreshCameraAccess()
+        {
+            if (permissionManager.CurrentUser?.Tag == null)
+            {
+                return;
+            }
+
+            permissionSetter.SetGroups(permissionManager.CurrentUser);
+            permissionManager.ApplyPermissionsOnControls(view.GetSelf());
+            mapLoader?.RefreshCameraPictures();
+            licensePlateMonitor?.RefreshCameras();
         }
 
         /// <summary>Watches the sequences, the cameras and the agents. An error of one of them must not stop the others or the monitoring.</summary>
@@ -610,7 +625,7 @@ namespace LiveView.Presenters
             {
                 if (sequenceProcess.Value.IsShownOn(display))
                 {
-                    Globals.Server.SendMessageToClient(sequenceProcess.Value.SequenceSocket, message, true);
+                    _ = Globals.SendMessage(sequenceProcess.Value.SequenceSocket, message);
                 }
             }
         }
@@ -626,7 +641,7 @@ namespace LiveView.Presenters
             var info = GetFullScreenInfo();
             if (info.Key != null)
             {
-                Globals.Server.SendMessageToClient(info.Key, message, true);
+                _ = Globals.SendMessage(info.Key, message);
             }
         }
 
@@ -851,14 +866,7 @@ namespace LiveView.Presenters
 
             foreach (var cameraProcessInfo in Globals.CameraProcessInfo)
             {
-                try
-                {
-                    Globals.Server.SendMessageToClient(cameraProcessInfo.Key, NetworkCommand.Close.ToString(), true);
-                }
-                catch (Exception ex)
-                {
-                    DebugErrorBox.Show(ex);
-                }
+                _ = Globals.SendMessage(cameraProcessInfo.Key, NetworkCommand.Close.ToString());
             }
             foreach (var cameraProcess in Globals.CameraProcesses)
             {
@@ -873,14 +881,7 @@ namespace LiveView.Presenters
             }
             foreach (var sequenceProcess in Globals.SequenceProcesses)
             {
-                try
-                {
-                    Globals.Server.SendMessageToClient(sequenceProcess.Value.SequenceSocket, NetworkCommand.Close.ToString(), true);
-                }
-                catch (Exception ex)
-                {
-                    DebugErrorBox.Show(ex);
-                }
+                _ = Globals.SendMessage(sequenceProcess.Value.SequenceSocket, NetworkCommand.Close.ToString());
             }
         }
 

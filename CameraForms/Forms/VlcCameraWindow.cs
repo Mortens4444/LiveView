@@ -85,6 +85,7 @@ namespace CameraForms.Forms
             var permission = cameraLaunchContext.CreatePermission(this);
             permissionManager = permission.Item1;
             permissionSetter = permission.Item2;
+            gridCamera = cameraLaunchContext.GetOsd();
 
             camera = cameraRepository.Select(cameraLaunchContext.CameraId);
             cameraFunctionRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<ICameraFunctionRepository>();
@@ -150,7 +151,7 @@ namespace CameraForms.Forms
         private void Initialize()
         {
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
-            var text = personalOptionsRepository.GetCameraName(userId, CameraUrl.GetDisplayText(url, camera));
+            var text = personalOptionsRepository.GetOsdText(userId, CameraUrl.GetDisplayText(url, camera), camera, gridCamera);
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             OsdSetter.SetInfo(this, vlcWindow, gridCamera, osdSettings, text, newText => vlcWindow.MediaPlayer?.SetMarqueeString(LibVLCSharp.Shared.VideoMarqueeOption.Text, newText));
         }

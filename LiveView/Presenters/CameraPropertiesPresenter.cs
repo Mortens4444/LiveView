@@ -66,6 +66,7 @@ namespace LiveView.Presenters
 
             cameraRepository.Update(view.Camera);
             logger.LogInfo(CameraManagementPermissions.Update, "Camera '{0}' properties has been changed.", view.Camera.CameraName);
+            Globals.OnCameraAccessChanged();
         }
 
         /// <summary>The switches of the recording are stored by the recorder service, not in the database: it may refuse them, or it may not run.</summary>

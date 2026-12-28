@@ -1,7 +1,10 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services;
+using Database.Services.PasswordHashers;
 using CameraForms.Services;
+using LiveView.Core.Services.Net;
 using LiveView.Dto;
 using LiveView.Extensions;
 using LiveView.Forms;
@@ -18,6 +21,7 @@ using Mtf.Windows.Forms.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using VideoServer = Database.Models.VideoServer;
@@ -100,7 +104,7 @@ namespace LiveView.Presenters
             }
 
             // They can be added also when the video server is not available.
-            var otherCameras = GetCamerasOutsideOfTheServer(server, CameraListProvider.GetVideoSources());
+            var otherCameras = GetCamerasOutsideOfTheServer(server, CameraListProvider.GetVideoSources(), Globals.AgentInfos.Values);
             ShowOfferedCameras(new List<VideoServerCamera>(), otherCameras);
             view.LblServerCameras.Text = Lng.Elem("Server cameras");
 
@@ -123,10 +127,10 @@ namespace LiveView.Presenters
         }
 
         /// <summary>
-        /// The video sources of the agents that no camera shows yet, or that are shown by a camera of this video server (then it is that camera), and
-        /// one camera to be set up by hand.
+        /// The video sources and the IP cameras (screens, programs, video files) of the agents that no camera shows yet, or that are shown by a camera of this
+        /// video server (then it is that camera), and one camera to be set up by hand.
         /// </summary>
-        public List<Camera> GetCamerasOutsideOfTheServer(VideoServer server, IEnumerable<VideoSourceDto> videoSources)
+        public List<Camera> GetCamerasOutsideOfTheServer(VideoServer server, IEnumerable<VideoSourceDto> videoSources, IEnumerable<AgentInfo> agents)
         {
             var result = new List<Camera>();
             foreach (var videoSource in videoSources)
@@ -148,8 +152,50 @@ namespace LiveView.Presenters
                 }
             }
 
+            var allCameras = cameraRepository.SelectAll();
+            foreach (var agent in agents)
+            {
+                // Every program of an agent can be shared: then its address is only a pattern.
+                foreach (var address in agent.ScreenAddresses.Where(address => !address.Contains('<')))
+                {
+                    var cameras = allCameras.Where(camera => ShowsAddress(camera, address)).ToList();
+                    if (cameras.Count == 0)
+                    {
+                        result.Add(CreateCamera(agent, new Uri(address)));
+                    }
+                    else
+                    {
+                        result.AddRange(cameras.Where(camera => camera.VideoServerId == server.Id));
+                    }
+                }
+            }
+
             otherCamera = CreateCamera(Lng.Elem("Camera"));
             result.Add(otherCamera);
+            return result;
+        }
+
+        private static bool ShowsAddress(Camera camera, string address)
+        {
+            // Without the user name and the password, which are placeholders or real ones.
+            var url = camera.StreamUrl?.Replace(CameraUrl.IpAddressPlaceholder, camera.IpAddress, StringComparison.OrdinalIgnoreCase);
+            return url != null && String.Equals(Regex.Replace(url, "//[^/]*@", "//"), address, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>The user name and the password are those of the screen cameras. LiveView knows the password only of the agent of this computer.</summary>
+        private Camera CreateCamera(AgentInfo agent, Uri address)
+        {
+            var path = address.AbsolutePath.TrimStart('/');
+            var result = CreateCamera($"{agent.HostName} {Uri.UnescapeDataString(path).Replace('/', ' ')}".Trim());
+            result.FullscreenMode = CameraMode.MortoGraphy;
+            result.IpAddress = address.Host;
+            result.StreamUrl = $"{Uri.UriSchemeHttp}://{CameraUrl.UsernamePlaceholder}:{CameraUrl.PasswordPlaceholder}@{CameraUrl.IpAddressPlaceholder}:{address.Port}/{path}";
+            result.EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt(ScreenCameras.UserName);
+            var password = LocalAgentStarter.IsOnThisComputer(agent) ? LocalAgentStarter.GetScreenCamerasPassword(generalOptionsRepository) : String.Empty;
+            if (password.Length > 0)
+            {
+                result.EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt(password);
+            }
             return result;
         }
 
@@ -174,9 +220,17 @@ namespace LiveView.Presenters
 
         private string GetOfferedName(Camera camera)
         {
-            return ReferenceEquals(camera, otherCamera)
-                ? Lng.Elem("Other camera (its properties have to be set)")
-                : camera.StreamUrl?.Replace("|", " - ") ?? camera.CameraName;
+            if (ReferenceEquals(camera, otherCamera))
+            {
+                return Lng.Elem("Other camera (its properties have to be set)");
+            }
+
+            if (camera.StreamUrl?.Contains('|') == true)
+            {
+                return camera.StreamUrl.Replace("|", " - ");
+            }
+
+            return camera.Id == 0 && camera.EncryptedPassword == null ? $"{camera.CameraName} ({Lng.Elem("its password has to be set")})" : camera.CameraName;
         }
 
         /// <summary>Shows the cameras the video server already has in the right-hand list.</summary>

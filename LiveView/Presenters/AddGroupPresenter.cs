@@ -341,6 +341,7 @@ namespace LiveView.Presenters
                 }
             }
             logger.LogInfo(PermissionManagementPermissions.Update, "Permission has been changed for group {0}.", group.Name);
+            Globals.OnCameraAccessChanged();
         }
 
         public void SelectAllCameras()

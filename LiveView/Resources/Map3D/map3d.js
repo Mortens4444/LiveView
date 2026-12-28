@@ -9,6 +9,8 @@ import { MeshoptDecoder } from './three/jsm/libs/meshopt_decoder.module.js';
 
 const PICTURE_REFRESH_INTERVAL = 200;
 const MIN_MARKER_SIZE = 16;
+// An object can be this many times as far from the middle of the model as the edge of the model.
+const MAX_OBJECT_DISTANCE = 4;
 
 const element = id => document.getElementById(id);
 const canvas = element('canvas');
@@ -20,6 +22,7 @@ const markers = new Map();
 let texts = {};
 let editable = false;
 let model = null;
+let modelBounds = null;
 let modelRadius = 1;
 let loadCount = 0;
 let renderPending = false;
@@ -99,6 +102,8 @@ async function loadModel(version) {
 
         model = gltf.scene;
         scene.add(model);
+        model.updateWorldMatrix(true, true);
+        modelBounds = new THREE.Box3().setFromObject(model);
         frameModel();
         showMessage('');
         element('tools').hidden = false;
@@ -138,29 +143,27 @@ function dispose(object) {
     });
 }
 
-/** Shows the whole model, from above at an angle. */
+/** Shows the whole model and the objects next to it, from above at an angle. */
 function frameModel() {
-    const sphere = getBounds().getBoundingSphere(new THREE.Sphere());
-    modelRadius = sphere.radius > 0 ? sphere.radius : 1;
+    modelRadius = modelBounds.getBoundingSphere(new THREE.Sphere()).radius || 1;
+    const bounds = modelBounds.clone();
+    markers.forEach(marker => bounds.expandByPoint(marker.position));
+    const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+    const radius = sphere.radius || 1;
     const verticalAngle = THREE.MathUtils.degToRad(camera.fov / 2);
     const horizontalAngle = Math.atan(Math.tan(verticalAngle) * camera.aspect);
-    const distance = modelRadius / Math.sin(Math.min(verticalAngle, horizontalAngle));
+    const distance = radius / Math.sin(Math.min(verticalAngle, horizontalAngle));
 
     controls.minDistance = modelRadius * 0.02;
     controls.maxDistance = distance * 4;
     camera.near = modelRadius * 0.004;
-    camera.far = controls.maxDistance + modelRadius * 4;
+    camera.far = controls.maxDistance + radius * 4 + modelRadius * MAX_OBJECT_DISTANCE;
     camera.updateProjectionMatrix();
     controls.target.copy(sphere.center);
     camera.position.set(0.6, 0.55, 1).setLength(distance).add(sphere.center);
     controls.update();
     showZoom();
     requestRender();
-}
-
-function getBounds() {
-    model.updateWorldMatrix(true, true);
-    return new THREE.Box3().setFromObject(model);
 }
 
 // ---- Zoom: every step of the slider changes the distance by the same factor ----
@@ -212,9 +215,7 @@ function createMarker(id) {
     image.alt = '';
     image.draggable = false;
     button.append(image);
-    const size = document.createElement('span');
-    size.className = 'size';
-    root.append(button, size);
+    root.append(button);
     element('markers').append(root);
 
     const marker = { id, root, button, img: image, live: false, version: '', pictureUrl: null, busy: false };
@@ -226,7 +227,14 @@ function createMarker(id) {
         }
     });
     button.addEventListener('pointerdown', event => startDrag(marker, button, event, moveMarker));
-    size.addEventListener('pointerdown', event => startDrag(marker, size, event, resizeMarker));
+    // The middle of the bottom edge is fixed to the model, so the upper corners can follow the mouse.
+    for (const [side, direction] of [['left', -1], ['right', 1]]) {
+        const corner = document.createElement('span');
+        corner.className = `size ${side}`;
+        corner.addEventListener('pointerdown', event => startDrag(marker, corner, event,
+            (_, start, deltaX, deltaY) => resizeMarker(marker, start, deltaX * direction, deltaY)));
+        root.append(corner);
+    }
     root.addEventListener('contextmenu', event => {
         event.preventDefault();
         if (editable) {
@@ -256,7 +264,7 @@ function setSize(marker, width, height) {
 }
 
 function setTitle(marker, message) {
-    marker.button.title = [marker.comment, message].filter(text => text).join('\n');
+    marker.button.title = [marker.comment, message, editable ? texts.moving : null].filter(text => text).join('\n');
     marker.button.setAttribute('aria-label', marker.comment || texts.object || '');
 }
 
@@ -272,31 +280,54 @@ function placeMarkers() {
             marker.x = (point.x + 1) / 2 * width;
             marker.y = (1 - point.y) / 2 * height;
             marker.root.style.transform = `translate(-50%, -100%) translate(${marker.x}px, ${marker.y}px)`;
+            // The corners can be reached when the top of the object is out of the window too.
+            marker.root.style.setProperty('--hidden', `${Math.max(0, marker.root.offsetHeight - marker.y)}px`);
             // The nearer one is in front.
             marker.root.style.zIndex = Math.round((1 - point.z) * 1e6);
         }
     }
 }
 
-function findPoint(x, y) {
+/**
+ * The place that is seen at a point of the window: on the model, or next to it on the ground (as low as the bottom of the model).
+ * Where there is no ground either, and always when it is lifted: in the vertical plane of the given place. Null when it would be too far.
+ */
+function findPlace(x, y, reference, lifted) {
     if (!model) {
         return null;
     }
 
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(new THREE.Vector2(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2), camera);
-    return raycaster.intersectObject(model, true)[0]?.point ?? null;
+    if (!lifted) {
+        const point = raycaster.intersectObject(model, true)[0]?.point
+            ?? findInPlane(raycaster.ray, new THREE.Plane(new THREE.Vector3(0, 1, 0), -modelBounds.min.y));
+        if (point) {
+            return point;
+        }
+    }
+
+    const normal = camera.getWorldDirection(new THREE.Vector3());
+    if (Math.hypot(normal.x, normal.z) > 0.1) {
+        normal.setY(0).normalize();
+    }
+    return findInPlane(raycaster.ray, new THREE.Plane().setFromNormalAndCoplanarPoint(normal, reference));
 }
 
-/** Finds the place of a new object: the given point of the window or its center; next to the model, the middle of the model. */
+function findInPlane(ray, plane) {
+    const point = ray.intersectPlane(plane, new THREE.Vector3());
+    return point && point.distanceTo(modelBounds.getCenter(new THREE.Vector3())) <= modelRadius * MAX_OBJECT_DISTANCE ? point : null;
+}
+
+/** Finds the place of a new object: the given point of the window or its center. */
 function pick(x, y) {
     if (!model) {
         return;
     }
 
     const ratio = window.devicePixelRatio;
-    const point = (x === null ? findPoint(canvas.clientWidth / 2, canvas.clientHeight / 2) : findPoint(x / ratio, y / ratio))
-        ?? getBounds().getCenter(new THREE.Vector3());
+    const center = modelBounds.getCenter(new THREE.Vector3());
+    const point = (x === null ? findPlace(canvas.clientWidth / 2, canvas.clientHeight / 2, center) : findPlace(x / ratio, y / ratio, center)) ?? center;
     send({ type: 'picked', position: point.toArray() });
 }
 
@@ -307,12 +338,12 @@ function startDrag(marker, target, event, drag) {
         return;
     }
 
-    const start = { pointerX: event.clientX, pointerY: event.clientY, x: marker.x, y: marker.y, width: marker.width, height: marker.height };
+    const start = { pointerX: event.clientX, pointerY: event.clientY, x: marker.x, y: marker.y, width: marker.width, height: marker.height, position: marker.position.clone() };
     let last = null;
     let changed = false;
     const step = () => {
         if (last) {
-            changed = drag(marker, start, last.clientX - start.pointerX, last.clientY - start.pointerY) || changed;
+            changed = drag(marker, start, last.clientX - start.pointerX, last.clientY - start.pointerY, last.shiftKey) || changed;
             last = null;
         }
     };
@@ -337,9 +368,9 @@ function startDrag(marker, target, event, drag) {
     target.addEventListener('pointercancel', end);
 }
 
-/** The marker is moved on the surface of the model; next to the model it stays where it was. */
-function moveMarker(marker, start, deltaX, deltaY) {
-    const point = findPoint(start.x + deltaX, start.y + deltaY);
+/** With Shift it is lifted from the surface of the model or from the ground. */
+function moveMarker(marker, start, deltaX, deltaY, lifted) {
+    const point = findPlace(start.x + deltaX, start.y + deltaY, start.position, lifted);
     if (point) {
         marker.position.copy(point);
         requestRender();
@@ -348,8 +379,9 @@ function moveMarker(marker, start, deltaX, deltaY) {
 }
 
 function resizeMarker(marker, start, deltaX, deltaY) {
-    // The middle of the bottom edge is fixed to the model: the right edge moves by half of the change.
+    // Both sides move, so the width changes twice as much as the place of the corner.
     setSize(marker, start.width + 2 * deltaX, start.height - deltaY);
+    requestRender();
     return true;
 }
 
@@ -439,6 +471,7 @@ host?.addEventListener('message', event => {
         case 'model':
             editable = message.editable;
             document.body.classList.toggle('editable', editable);
+            markers.forEach(marker => setTitle(marker, ''));
             loadModel(message.version);
             break;
         case 'clear':

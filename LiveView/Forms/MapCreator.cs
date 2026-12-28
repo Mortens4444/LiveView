@@ -39,8 +39,6 @@ namespace LiveView.Forms
 
         public Panel PModelObjects => pModelObjects;
 
-        public ComboBox CbViewMode => cbViewMode;
-
         public ImageList IlImages => ilImages;
 
         public MapCreator(IServiceProvider serviceProvider) : base(serviceProvider, typeof(MapCreatorPresenter))
@@ -161,11 +159,6 @@ namespace LiveView.Forms
         private void PCanvas_BackgroundImageChanged(object sender, EventArgs e)
         {
             presenter.SetImageLocationAndSize();
-        }
-
-        private void CbViewMode_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            presenter?.ShowSelectedView();
         }
 
         private void CmsObjectMenu_Opening(object sender, CancelEventArgs e)

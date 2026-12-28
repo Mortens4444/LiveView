@@ -270,7 +270,8 @@ namespace LiveView.Controls
                             zoom = Lng.Elem("Zoom"),
                             zoomIn = Lng.Elem("Zoom in"),
                             zoomOut = Lng.Elem("Zoom out"),
-                            @object = Lng.Elem("Object")
+                            @object = Lng.Elem("Object"),
+                            moving = Lng.Elem("It can be on the model or next to it. Hold down Shift to lift it.")
                         }
                     });
                     SendObjects();

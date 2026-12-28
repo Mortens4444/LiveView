@@ -76,8 +76,9 @@ namespace LiveView.Agent
         /// to ask for it; the connection itself is plain text. Empty: LiveView asks for it.
         /// </param>
         /// <param name="screenCameras">LiveView shows their addresses. Null: the screens are not shared as cameras.</param>
+        /// <param name="videoCameras">LiveView shows their addresses too. Null: no video file is shared.</param>
         /// <param name="vncSoundPort">The port of <see cref="VncSound"/>, 0: no sound is shared.</param>
-        public async Task ConnectAsync(string serverIp, ushort serverPort, ushort vncServerPort, string protectedVncPassword, ScreenCameras screenCameras, ushort vncSoundPort, CancellationToken cancellationToken = default)
+        public async Task ConnectAsync(string serverIp, ushort serverPort, ushort vncServerPort, string protectedVncPassword, ScreenCameras screenCameras, VideoCameras videoCameras, ushort vncSoundPort, CancellationToken cancellationToken = default)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -88,7 +89,7 @@ namespace LiveView.Agent
                     client.DataArrived += ClientDataArrivedEventHandler;
                     client.Connect();
                     var hostInfo = client.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
-                    if (await client.SendAsync($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|{vncServerPort}|{protectedVncPassword}|{GetScreenAddresses(screenCameras, client.Socket)}|{vncSoundPort}", true).ConfigureAwait(false))
+                    if (await client.SendAsync($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|{vncServerPort}|{protectedVncPassword}|{GetCameraAddresses(screenCameras, videoCameras, client.Socket)}|{vncSoundPort}", true).ConfigureAwait(false))
                     {
                         foreach (var display in GetDisplays())
                         {
@@ -136,16 +137,20 @@ namespace LiveView.Agent
             return LocalAgent.IsStartedByLiveView ? new List<DisplayDto>() : displayManager.GetAll();
         }
 
-        /// <summary>The addresses of the screen cameras that the computer of LiveView can reach, separated by semicolons.</summary>
-        private static string GetScreenAddresses(ScreenCameras screenCameras, Socket socket)
+        /// <summary>The addresses of the screens and the video files that the computer of LiveView can reach, separated by semicolons.</summary>
+        private static string GetCameraAddresses(ScreenCameras screenCameras, VideoCameras videoCameras, Socket socket)
         {
-            if (screenCameras == null)
-            {
-                return String.Empty;
-            }
-
             var isLiveViewOnThisComputer = ((IPEndPoint)socket.LocalEndPoint).Address.Equals(((IPEndPoint)socket.RemoteEndPoint).Address);
-            return screenCameras.IsLocalOnly && !isLiveViewOnThisComputer ? String.Empty : String.Join(";", screenCameras.Addresses);
+            var addresses = new List<string>();
+            if (screenCameras != null && (isLiveViewOnThisComputer || !screenCameras.IsLocalOnly))
+            {
+                addresses.AddRange(screenCameras.Addresses);
+            }
+            if (videoCameras != null && (isLiveViewOnThisComputer || !videoCameras.IsLocalOnly))
+            {
+                addresses.AddRange(videoCameras.Addresses);
+            }
+            return String.Join(";", addresses);
         }
 
         private void ClientDataArrivedEventHandler(object sender, DataArrivedEventArgs e)

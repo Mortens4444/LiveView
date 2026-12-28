@@ -113,6 +113,7 @@ namespace CameraForms.Forms
             var permission = cameraLaunchContext.CreatePermission(this);
             permissionManager = permission.Item1;
             permissionSetter = permission.Item2;
+            gridCamera = cameraLaunchContext.GetOsd();
 
             var generalOptionsRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<IGeneralOptionsRepository>();
             var cameraMoveValue = generalOptionsRepository.Get<short>(Setting.CameraMoveValue, 7500);

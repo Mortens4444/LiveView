@@ -22,6 +22,26 @@ namespace Database.Tests.Services
             return CameraUrl.Resolve(url, CreateCamera("admin", "secret"));
         }
 
+        [TestCase("http://127.0.0.1:4447/screen/1", ExpectedResult = "http://admin:secret@127.0.0.1:4447/screen/1")]
+        [TestCase("rtsp://{ip_address}/stream?channel=1", ExpectedResult = "rtsp://admin:secret@10.0.0.9/stream?channel=1")]
+        [TestCase("http://10.0.0.2/a@b", ExpectedResult = "http://admin:secret@10.0.0.2/a@b")]
+        [TestCase("http://user:pass@10.0.0.2/video", ExpectedResult = "http://user:pass@10.0.0.2/video")]
+        [TestCase("http://10.0.0.2/video?user=other&pwd=x", ExpectedResult = "http://10.0.0.2/video?user=other&pwd=x")]
+        [TestCase("http://10.0.0.2/video?user={username}&pwd={password}", ExpectedResult = "http://10.0.0.2/video?user=admin&pwd=secret")]
+        [TestCase("10.0.0.2|Webcam", ExpectedResult = "10.0.0.2|Webcam")]
+        public string AStreamWithoutLoginDataGetsTheOnesOfTheCamera(string url)
+        {
+            var camera = CreateCamera("admin", "secret");
+            camera.StreamUrl = url;
+            return CameraUrl.Resolve(url, camera);
+        }
+
+        [Test]
+        public void ACameraWithoutUsernameKeepsItsStreamUrl()
+        {
+            Assert.That(CameraUrl.Resolve("http://10.0.0.2/video", new Camera { StreamUrl = "http://10.0.0.2/video" }), Is.EqualTo("http://10.0.0.2/video"));
+        }
+
         [Test]
         public void SpecialCharactersOfTheCredentialsAreEscaped()
         {

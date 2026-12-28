@@ -40,6 +40,9 @@
 
         /// <summary>The default microphone of this computer is mixed into that sound; false by default.</summary>
         public const string ScreenCamerasMicrophone = "ScreenCameras.Microphone";
+
+        /// <summary>The video files of <see cref="StartCameras"/> are IP cameras too, on this port. They have the address and the password of the screen cameras.</summary>
+        public const string VideoCamerasPort = "VideoCameras.Port";
         public const string ShowDebugInfo = "ShowDebugInfo";
 
         /// <summary>The log is written to a file per day too (always in in-memory mode, where the log repository is lost at exit).</summary>

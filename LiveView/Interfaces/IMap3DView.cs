@@ -28,7 +28,7 @@ namespace LiveView.Interfaces
 
         void ShowObjects(IReadOnlyCollection<Map3DObject> objects);
 
-        /// <summary>Asks for the point of the model that is seen at the given point of the view, or in its middle; <see cref="PointPicked"/> brings the answer.</summary>
+        /// <summary>Asks for the place on the model or next to it that is seen at the given point of the view, or in its middle; <see cref="PointPicked"/> brings the answer.</summary>
         void PickPoint(Point? location);
     }
 }

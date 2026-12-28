@@ -6,9 +6,11 @@ using Microsoft.Extensions.Logging;
 using Mtf.Controls.Video.OpenCvSharp;
 using Mtf.Extensions;
 using Mtf.Network;
+using Mtf.Network.Interfaces;
 using OpenCvSharp;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 
 namespace LiveView.Agent.Services
@@ -24,7 +26,12 @@ namespace LiveView.Agent.Services
         private int bufferSize;
         private ILogger<VideoCaptureServer> logger;
         private List<ImageCaptureServer> imageCaptureServers = new List<ImageCaptureServer>();
+        private readonly List<VideoFileImageSource> videoFiles = new List<VideoFileImageSource>();
         private bool disposed;
+
+        /// <summary>The images of the video files are encoded as WebP, which is slow: a full HD image takes half a second.</summary>
+        private const int MaxVideoFileWidth = 800;
+        private const int MaxVideoFileFps = 10;
 
         public VideoCaptureServer(IServiceProvider serviceProvider)
         {
@@ -54,6 +61,7 @@ namespace LiveView.Agent.Services
                 }
 
                 cancellationTokenSource?.CancelAndDispose();
+                videoFiles.ForEach(videoFile => videoFile.Dispose());
             }
 
             disposed = true;
@@ -71,12 +79,26 @@ namespace LiveView.Agent.Services
             }
 
             Console.WriteLine("Starting video capture servers...");
-            var json = AppConfig.GetString(Database.Constants.StartCameras);
-            var videoCaptureIds = Json.Deserialize<List<string>>(json);
-            foreach (var videoCaptureId in videoCaptureIds)
+            foreach (var videoCaptureId in GetVideoCaptureIds())
             {
                 Start(videoCaptureId, liveViewConnector, password);
             }
+        }
+
+        /// <summary>The video files of the StartCameras setting. The others are the numbers of the webcams and the URLs of streams.</summary>
+        public static List<string> GetVideoFiles()
+        {
+            return GetVideoCaptureIds().Where(IsVideoFile).ToList();
+        }
+
+        private static List<string> GetVideoCaptureIds()
+        {
+            return Json.Deserialize<List<string>>(AppConfig.GetString(Database.Constants.StartCameras));
+        }
+
+        private static bool IsVideoFile(string videoCaptureId)
+        {
+            return !Int32.TryParse(videoCaptureId, out _) && !videoCaptureId.Contains("://", StringComparison.Ordinal);
         }
 
         private void Start(string videoCaptureId, LiveViewConnector liveViewConnector, string password)
@@ -84,8 +106,11 @@ namespace LiveView.Agent.Services
             try
             {
                 Console.WriteLine($"Starting video capture server ({videoCaptureId})");
-                var videoCapture = Int32.TryParse(videoCaptureId, out var videoCaptureIndex) ?
-                    new VideoCapture(videoCaptureIndex) : new VideoCapture(videoCaptureId);
+                var isVideoFile = IsVideoFile(videoCaptureId);
+
+                // The one of a video file is empty: it is only for the pan, tilt and zoom commands, which do nothing to a file.
+                var videoCapture = isVideoFile ? new VideoCapture() :
+                    Int32.TryParse(videoCaptureId, out var videoCaptureIndex) ? new VideoCapture(videoCaptureIndex) : new VideoCapture(videoCaptureId);
 
                 // Cameras should have unique values
                 //var exposure = generalOptionsRepository.Get<int>(Database.Enums.Setting.Exposure, 0);
@@ -97,13 +122,20 @@ namespace LiveView.Agent.Services
                 //var gain = generalOptionsRepository.Get<int>(Database.Enums.Setting.Gain, 0);
                 //videoCapture.Set(VideoCaptureProperties.Gain, gain); // 10
 
-                var imageCaptureServer = new ImageCaptureServer(new VideoCaptureImageSource(videoCapture), videoCaptureId)
+                var videoFile = isVideoFile ? new VideoFileImageSource(videoCaptureId) { MaxWidth = MaxVideoFileWidth } : null;
+                var imageCaptureServer = new ImageCaptureServer(videoFile ?? (IImageSource)new VideoCaptureImageSource(videoCapture), videoCaptureId)
                 {
                     BufferSize = bufferSize,
                     Password = password
                 };
                 imageCaptureServers.Add(imageCaptureServer);
                 imageCaptureServer.FPS = AppConfig.GeByte(Database.Constants.LiveViewAgentImageCaptureServerFps, 4);
+                if (isVideoFile)
+                {
+                    videoFiles.Add(videoFile);
+                    videoFile.IsWatched = () => imageCaptureServer.Server?.ConnectedClients.IsEmpty == false;
+                    imageCaptureServer.FPS = Math.Min(imageCaptureServer.FPS, MaxVideoFileFps);
+                }
 
                 var videoCaptureServer = imageCaptureServer.StartVideoCaptureServer(cancellationTokenSource);
                 //var videoCaptureServer = new VideoCaptureServer();

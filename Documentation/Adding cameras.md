@@ -51,7 +51,7 @@ Select the camera in the tree, press **Modify**, and fill in the **General** tab
    - MJPEG: `http://{username}:{password}@{ip_address}/videostream.cgi`
    - RTSP: `rtsp://{username}:{password}@{ip_address}/stream`
 
-   **The username and the password are sent to the camera only when they are in the URL.** Filling in the two fields is not enough: without `{username}:{password}@` a camera with a password shows no picture. The path after the address depends on the camera, see its manual, or let LiveView find it:
+   When the URL has no login data, LiveView sends the username and the password of the camera as if `{username}:{password}@` were in it. A camera that wants them somewhere else (e.g. `?user={username}&pwd={password}`) needs the placeholders there. The path after the address depends on the camera, see its manual, or let LiveView find it:
 
    - Press the button with the magnifier. The window opens with the IP address, the username, the password and the manufacturer of the camera; correct them if needed.
    - Choose the **Manufacturer** (or **All**, which takes longer) and press **Search**. LiveView tries the known URLs of the manufacturer. It prefers a video to a still picture.
@@ -139,7 +139,7 @@ The screen of another computer can be recorded without the recorder too: **Tools
    <add key="ScreenCameras.Programs" value="notepad" />
    ```
 2. Turn on **Options > General options > General > Start agent on this computer when program starts**. In the server and camera management select the agent of this computer under **Agents**, press **Start** if it does not run, then **Modify**, and give the screens a password of their own (8-32 characters). A few seconds later the addresses of the screens are under the agent. What else the agent does: [ReadMe](../ReadMe.md#the-agent-of-the-liveview-computer).
-3. Add an "Other camera" (step 2) with these properties (step 3):
+3. Select a video server (e.g. `localhost`) and press **New camera**: the list has the screens, e.g. `MYPC screen 1`. Put them on the right side, then save. Every property is set, go on with step 4 below. By hand: add an "Other camera" (step 2) with these properties (step 3):
 
    | Property | Value |
    |---|---|
@@ -197,4 +197,4 @@ The screen of another computer can be recorded without the recorder too: **Tools
 | Tools > Log viewer / VNC client | Eszközök > Log néző / VNC kliens |
 | Options > General options | Beállítások > Általános beállítások |
 
-"Other camera (its properties have to be set)", "Motion recording", "Camera streams", "Start agent on this computer when program starts", "Its sound has the microphone of this computer too", "Agents", "Web server", "LiveView server", "Use for the camera", "Fill in the custom commands", "Start recording", "VNC clients", "Messages", "What to show", "Update the list", "Wanted", "Average speed", "Road sections", "First camera", "Second camera" and "Speed limit" have no translation yet, they are in English in every language.
+"Other camera (its properties have to be set)", "Motion recording", "Camera streams", "Start agent on this computer when program starts", "Its sound has the microphone of this computer too", "Agents", "Web server", "LiveView server", "Use for the camera", "Fill in the custom commands", "Start recording", "VNC clients", "Messages", "It can be on the model or next to it. Hold down Shift to lift it.", "The map name cannot be empty.", "its password has to be set", "The New camera button of a video server offers it", "Update the list", "Wanted", "Average speed", "Road sections", "First camera", "Second camera" and "Speed limit" have no translation yet, they are in English in every language.

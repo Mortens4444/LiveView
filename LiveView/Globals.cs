@@ -48,6 +48,11 @@ namespace LiveView
             return AgentInfos.FirstOrDefault(agent => String.Equals(GetVncPasswordKey(agent.Key.GetIpAddressFromEndPoint(), agent.Value.VncServerPort), key, StringComparison.OrdinalIgnoreCase)).Value?.VncSoundPort ?? 0;
         }
 
+        /// <summary>The permissions of a group or the properties of a camera were changed: what is shown now (e.g. the pictures on the map) may be out of date.</summary>
+        public static event EventHandler CameraAccessChanged;
+
+        public static void OnCameraAccessChanged() => CameraAccessChanged?.Invoke(null, EventArgs.Empty);
+
         public static string Uptime { get; set; }
 
         public static string SystemUptime { get; set; }
@@ -75,6 +80,23 @@ namespace LiveView
 
         /// <summary>False when the server could not be started (its port is in use): the agents cannot connect.</summary>
         public static bool IsServerStarted { get; set; }
+
+        /// <summary>
+        /// Sends a message to a camera window, a sequence or a phone. Each of them may stop at any time, and its connection is known for a moment after that:
+        /// there is nobody to tell anything then, which is not an error.
+        /// </summary>
+        /// <returns>False when it could not be sent.</returns>
+        public static bool SendMessage(Socket client, string message)
+        {
+            try
+            {
+                return Server?.SendMessageToClient(client, message, true) ?? false;
+            }
+            catch (Exception ex) when (ex is SocketException || ex is ObjectDisposedException || ex is InvalidOperationException)
+            {
+                return false;
+            }
+        }
 
         /// <summary>A camera window has closed itself. When an agent started it, there is nothing to stop on the computer of that agent any more.</summary>
         public static void RemoveCamera(Socket cameraSocket)

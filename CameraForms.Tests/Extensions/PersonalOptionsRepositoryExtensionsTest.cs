@@ -1,6 +1,7 @@
 ﻿using CameraForms.Extensions;
 using Database.Enums;
 using Database.Interfaces;
+using Database.Models;
 using NSubstitute;
 using NUnit.Framework;
 using System.Drawing;
@@ -10,6 +11,18 @@ namespace CameraForms.Tests.Extensions
     [TestFixture]
     public class PersonalOptionsRepositoryExtensionsTests
     {
+        [Test]
+        public void AFullScreenCameraShowsItsNameAndAGridCellTheAddress()
+        {
+            var repository = Substitute.For<IPersonalOptionsRepository>();
+            repository.GetCameraName(1, "address").Returns("address");
+            var camera = new Camera { CameraName = "Screen" };
+
+            Assert.That(repository.GetOsdText(1, "address", camera, new GridCamera { Osd = true }), Is.EqualTo("Screen"));
+            Assert.That(repository.GetOsdText(1, "address", camera, new GridCamera { Osd = true, CameraId = 2 }), Is.EqualTo("address"));
+            Assert.That(repository.GetOsdText(1, "address", null, null), Is.EqualTo("address"));
+        }
+
         [Test]
         public void ReturnExpectedValues()
         {

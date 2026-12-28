@@ -97,13 +97,11 @@ namespace LiveView.Presenters
             this.view.Map3DView.ObjectChanged += Map3DView_ObjectChanged;
         }
 
-        private bool ShowsModel => MapDto.ShowsModelOf((MapViewMode)Math.Max(0, view.CbViewMode.SelectedIndex), model != null, view.PCanvas.BackgroundImage != null);
-
         public void AddObject(DragEventArgs e = null)
         {
-            if (ShowsModel)
+            if (model != null)
             {
-                // The view answers with the point of the model, see AddModelObject.
+                // The view answers with the place, see AddModelObject.
                 view.Map3DView.PickPoint(e == null ? (Point?)null : view.PCanvas.PointToClient(new Point(e.X, e.Y)));
                 return;
             }
@@ -182,12 +180,6 @@ namespace LiveView.Presenters
                 Image = GetImage(item.Key),
                 Picture = cameraPictures.TryGetValue(item.Key, out var picture) ? picture : null
             }).ToList());
-        }
-
-        /// <summary>The picture or the 3D model, as it is selected: the map will show the same.</summary>
-        public void ShowSelectedView()
-        {
-            view.Map3DView.Visible = ShowsModel;
         }
 
         public void PrepareObjectMenu()
@@ -273,10 +265,6 @@ namespace LiveView.Presenters
         public override void Load()
         {
             var maps = mapRepository.SelectAll();
-            if (view.CbViewMode.SelectedIndex < 0)
-            {
-                view.CbViewMode.SelectedIndex = (int)MapViewMode.Automatic;
-            }
             view.CbMap.AddItemsAndSelectFirst(maps);
             view.TsmiOpenMap.DropDownItems.Clear();
             foreach (var map in maps)
@@ -379,7 +367,6 @@ namespace LiveView.Presenters
             deletedObjectIds.Clear();
             view.PCanvas.BackgroundImage = Services.ImageConverter.ByteArrayToImage(map.MapImage);
             SetModel(map.HasModel ? mapRepository.SelectModel(map.Id) : null, false);
-            view.CbViewMode.SelectedIndex = (int)map.ViewMode;
 
             foreach (ActionObject mapObject in mapObjects)
             {
@@ -458,7 +445,6 @@ namespace LiveView.Presenters
             }
             PlaceObjects(imageLocationAndSize);
             ShowModelObjects();
-            ShowSelectedView();
         }
 
         private void ClearObjects()
@@ -494,6 +480,7 @@ namespace LiveView.Presenters
             this.model = model;
             modelChanged = changed;
             view.Map3DView.ShowModel(model, true);
+            view.Map3DView.Visible = model != null;
         }
 
         public void DeleteMap()
@@ -524,7 +511,9 @@ namespace LiveView.Presenters
             }
         }
 
-        /// <summary>A glb file becomes the 3D model of the map, an image its picture. A map may have both, with their own objects.</summary>
+        /// <summary>
+        /// A map is a picture or a 3D model (glb file). A file of the other kind makes a new map, so the picture and the model of a building are two maps, which can open each other.
+        /// </summary>
         public void LoadMapFile(string fileName)
         {
             if (GlbFile.HasExtension(fileName))
@@ -534,6 +523,10 @@ namespace LiveView.Presenters
             }
 
             image = Image.FromFile(fileName);
+            if (model != null)
+            {
+                CreateNewMap();
+            }
             view.PCanvas.BackgroundImage = image;
 
             // The objects of the previous image are deleted from the database too when the map is saved.
@@ -542,7 +535,6 @@ namespace LiveView.Presenters
                 MarkAsDeleted(control);
             }
             ClearPictureObjects();
-            ShowLoadedView(MapViewMode.Picture);
         }
 
         private void LoadMapModel(string fileName)
@@ -554,23 +546,16 @@ namespace LiveView.Presenters
                 return;
             }
 
+            if (view.PCanvas.BackgroundImage != null)
+            {
+                CreateNewMap();
+            }
             foreach (Control control in view.PModelObjects.Controls)
             {
                 MarkAsDeleted(control);
             }
             ClearModelObjects();
             SetModel(content, true);
-            ShowLoadedView(MapViewMode.Model);
-        }
-
-        /// <summary>What was loaded is seen at once: when the selected view would hide it, the selection is changed.</summary>
-        private void ShowLoadedView(MapViewMode loaded)
-        {
-            if (ShowsModel != (loaded == MapViewMode.Model))
-            {
-                view.CbViewMode.SelectedIndex = (int)loaded;
-            }
-            ShowSelectedView();
         }
 
         public void CreateNewMap()
@@ -583,8 +568,6 @@ namespace LiveView.Presenters
             loadedMap = null;
             view.PCanvas.BackgroundImage = null;
             SetModel(null, false);
-            view.CbViewMode.SelectedIndex = (int)MapViewMode.Automatic;
-            ShowSelectedView();
         }
 
         public bool SaveMap()
@@ -592,6 +575,12 @@ namespace LiveView.Presenters
             if (imageLocationAndSize == null && model == null)
             {
                 ShowError("Load an image for the map before saving it.");
+                return false;
+            }
+
+            if (String.IsNullOrWhiteSpace(view.CbMap.Text))
+            {
+                ShowError("The map name cannot be empty.");
                 return false;
             }
 
@@ -754,8 +743,7 @@ namespace LiveView.Presenters
                 // A failed conversion must not be saved as a missing image: it would delete the image of the map.
                 MapImage = Services.ImageConverter.ImageToByteArray(view.PCanvas.BackgroundImage),
                 OriginalHeight = imageLocationAndSize?.Height ?? 0,
-                OriginalWidth = imageLocationAndSize?.Width ?? 0,
-                ViewMode = (MapViewMode)Math.Max(0, view.CbViewMode.SelectedIndex)
+                OriginalWidth = imageLocationAndSize?.Width ?? 0
             };
         }
 

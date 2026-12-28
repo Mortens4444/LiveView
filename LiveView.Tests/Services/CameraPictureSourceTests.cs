@@ -1,6 +1,10 @@
 using Database.Models;
+using LiveView.Core.Services.Net;
+using Database.Services.PasswordHashers;
 using LiveView.Services;
 using Microsoft.Extensions.Logging.Abstractions;
+using Mtf.Network;
+using Mtf.Network.Interfaces;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
@@ -61,6 +65,54 @@ namespace LiveView.Tests.Services
         }
 
         [Test]
+        public void TheNewPortOfARestartedAgentIsFound()
+        {
+            var closed = new TcpListener(IPAddress.Loopback, 0);
+            closed.Start();
+            var oldPort = ((IPEndPoint)closed.LocalEndpoint).Port;
+            closed.Stop();
+            using (var stop = new CancellationTokenSource())
+            using (var agent = new ImageCaptureServer(new TestPicture(), "0") { Password = "made up password" })
+            {
+                var ports = new Queue<int>(new[] { oldPort, agent.StartVideoCaptureServer(stop).ListenerPortOfServer });
+                using (var source = CameraPictureSource.Open("127.0.0.1", "test", () => ports.Count > 1 ? ports.Dequeue() : ports.Peek(), () => "made up password", NullLogger.Instance))
+                {
+                    WaitUntil(() => source.Latest != null, 20);
+                    Assert.That(source.Message, Is.Null);
+                }
+                stop.Cancel();
+            }
+        }
+
+        [Test]
+        public void AScreenCameraWithoutLoginDataInItsUrlIsShown()
+        {
+            using (var server = new VideoCameras(new[] { "gate.avi" }, "made up password", IPAddress.Loopback, 0, file => new TestPicture(), NullLogger.Instance))
+            {
+                server.Listen();
+                var camera = new Camera
+                {
+                    Id = ++lastCameraId,
+                    CameraName = "Screen",
+                    StreamUrl = $"http://127.0.0.1:{server.Port}/video/gate",
+                    EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt(ScreenCameras.UserName),
+                    EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("wrong")
+                };
+                using (var refused = Open(camera))
+                {
+                    WaitUntil(() => refused.Message == "The camera refused the username or the password.");
+
+                    // The properties are changed while the refused one is still shown.
+                    camera.EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("made up password");
+                    using (var source = Open(camera))
+                    {
+                        WaitUntil(() => source.Latest != null);
+                    }
+                }
+            }
+        }
+
+        [Test]
         public async Task ARefusedLoginIsNotTriedAgain()
         {
             using (var fakeCamera = new FakeMjpegCamera("401 Unauthorized"))
@@ -80,13 +132,26 @@ namespace LiveView.Tests.Services
             return new Camera { Id = Interlocked.Increment(ref lastCameraId), CameraName = "fake", StreamUrl = $"http://127.0.0.1:{fakeCamera.Port}/video" };
         }
 
-        private static void WaitUntil(Func<bool> condition)
+        private static void WaitUntil(Func<bool> condition, int seconds = 10)
         {
             var stopwatch = Stopwatch.StartNew();
             while (!condition())
             {
-                Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(10)));
+                Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(seconds)));
                 Thread.Sleep(10);
+            }
+        }
+
+        private sealed class TestPicture : IImageSource
+        {
+            public Task<byte[]> CaptureAsync(CancellationToken token)
+            {
+                using (var bitmap = new Bitmap(4, 3))
+                using (var stream = new MemoryStream())
+                {
+                    bitmap.Save(stream, ImageFormat.Png);
+                    return Task.FromResult(stream.ToArray());
+                }
             }
         }
 

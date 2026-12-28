@@ -85,7 +85,7 @@ namespace LiveView.Tests.Presenters
             var mapObject = actionObjectRepository.SelectWhere(new { map.Id }).Single();
             using (Assert.EnterMultipleScope())
             {
-                Assert.That((map.Name, map.HasModel, map.ViewMode, map.MapImage), Is.EqualTo(("Building", true, MapViewMode.Automatic, (byte[])null)));
+                Assert.That((map.Name, map.HasModel, map.MapImage), Is.EqualTo(("Building", true, (byte[])null)));
                 Assert.That(mapRepository.SelectModel(map.Id), Is.EqualTo(Model));
                 Assert.That((mapObject.PositionX, mapObject.PositionY, mapObject.PositionZ, mapObject.Width, mapObject.Height), Is.EqualTo(((double?)4, (double?)5, (double?)6, 200, 150)));
             }
@@ -99,30 +99,52 @@ namespace LiveView.Tests.Presenters
         }
 
         [Test]
-        public void ThePictureAndTheModelHaveTheirOwnObjectsAndTheViewCanBeChosen()
+        public void ThePictureAndTheModelOfABuildingAreTwoMaps()
         {
             var presenter = CreatePresenter();
             presenter.LoadMapFile(CreatePicture());
             presenter.AddObject();
-            presenter.LoadMapFile(CreateFile("building.GLB", Model));
-            Assert.That(map3DView.Visible, Is.True);
-            map3DView.PointPicked += Raise.Event<EventHandler<Map3DPoint>>(map3DView, new Map3DPoint(1, 2, 3));
+            view.CbMap.Text = "Building";
+            Assert.That(presenter.SaveMap(), Is.True);
+            presenter.Load();
 
-            view.CbViewMode.SelectedIndex = (int)MapViewMode.Picture;
-            presenter.ShowSelectedView();
-            Assert.That(map3DView.Visible, Is.False);
-            view.CbMap.Text = "Both";
+            presenter.LoadMapFile(CreateFile("building.GLB", Model));
+            Assert.That((map3DView.Visible, view.PCanvas.BackgroundImage, view.CbMap.Text), Is.EqualTo((true, (Image)null, "")), "a new map");
+            Assert.That(presenter.SaveMap(), Is.False, "it has no name yet");
+            map3DView.PointPicked += Raise.Event<EventHandler<Map3DPoint>>(map3DView, new Map3DPoint(1, 2, 3));
+            view.CbMap.Text = "Building 3D";
+            Assert.That(presenter.SaveMap(), Is.True);
+
+            var maps = mapRepository.SelectAll().OrderBy(map => map.Name).ToList();
+            Assert.That(maps.Select(map => (map.Name, map.HasModel, map.MapImage != null)), Is.EqualTo(new[] { ("Building", false, true), ("Building 3D", true, false) }));
+            Assert.That(maps.Select(map => actionObjectRepository.SelectWhere(new { map.Id }).Single().PositionX), Is.EqualTo(new double?[] { null, 1 }));
+
+            // The other way round too.
+            view.CbMap.SelectedIndex = -1;
+            presenter.Load();
+            view.CbMap.SelectedItem = view.CbMap.Items.Cast<Map>().Single(map => map.HasModel);
+            Assert.That(map3DView.Visible, Is.True);
+            presenter.LoadMapFile(CreatePicture());
+            Assert.That((map3DView.Visible, view.CbMap.SelectedItem, view.PCanvas.BackgroundImage != null), Is.EqualTo((false, (object)null, true)));
+        }
+
+        [Test]
+        public void AnotherModelReplacesTheModelOfTheMap()
+        {
+            var presenter = CreatePresenter();
+            presenter.LoadMapFile(CreateFile("building.glb", Model));
+            map3DView.PointPicked += Raise.Event<EventHandler<Map3DPoint>>(map3DView, new Map3DPoint(1, 2, 3));
+            view.CbMap.Text = "Building";
+            Assert.That(presenter.SaveMap(), Is.True);
+            presenter.Load();
+
+            var other = Encoding.ASCII.GetBytes("glTF and the rest of another model");
+            presenter.LoadMapFile(CreateFile("other.glb", other));
             Assert.That(presenter.SaveMap(), Is.True);
 
             var map = mapRepository.SelectAll().Single();
-            Assert.That((map.ViewMode, map.HasModel, map.MapImage != null), Is.EqualTo((MapViewMode.Picture, true, true)));
-            Assert.That(actionObjectRepository.SelectWhere(new { map.Id }).Select(mapObject => mapObject.PositionX), Is.EquivalentTo(new double?[] { null, 1 }));
-
-            // Another model: only the objects of the old model are deleted.
-            presenter.Load();
-            presenter.LoadMapFile(CreateFile("other.glb", Model));
-            Assert.That(presenter.SaveMap(), Is.True);
-            Assert.That(actionObjectRepository.SelectWhere(new { map.Id }).Select(mapObject => mapObject.PositionX), Is.EqualTo(new double?[] { null }));
+            Assert.That(mapRepository.SelectModel(map.Id), Is.EqualTo(other));
+            Assert.That(actionObjectRepository.SelectWhere(new { map.Id }), Is.Empty, "the objects of the old model");
         }
 
         [Test]
@@ -135,22 +157,14 @@ namespace LiveView.Tests.Presenters
             Assert.That((map3DView.Visible, shownModel), Is.EqualTo((false, (byte[])null)));
         }
 
-        [TestCase(MapViewMode.Automatic, true, true, ExpectedResult = true)]
-        [TestCase(MapViewMode.Automatic, false, true, ExpectedResult = false)]
-        [TestCase(MapViewMode.Picture, true, true, ExpectedResult = false)]
-        [TestCase(MapViewMode.Picture, true, false, ExpectedResult = true)]
-        [TestCase(MapViewMode.Model, false, true, ExpectedResult = false)]
-        public bool AMapThatDoesNotHaveTheSelectedViewShowsTheOther(MapViewMode viewMode, bool hasModel, bool hasPicture) => MapDto.ShowsModelOf(viewMode, hasModel, hasPicture);
-
         [Test]
         public void TheObjectsOfTheModelCanBeClickedInTheMainWindow()
         {
             var camera = new Camera { Id = 8, CameraName = "gate" };
             var cameraRepository = Substitute.For<ICameraRepository>();
             cameraRepository.Select(8).Returns(camera);
-            var pictureId = SaveMap("Picture", MapViewMode.Picture, new ActionObject { Comment = "", Width = 10, Height = 10 });
-            var modelId = SaveMap("Model", MapViewMode.Automatic,
-                new ActionObject { Comment = "on the picture", Width = 10, Height = 10 },
+            var pictureId = SaveMap("Picture", false, new ActionObject { Comment = "", Width = 10, Height = 10 });
+            var modelId = SaveMap("Model", true,
                 new ActionObject { Comment = "camera", ActionType = MapActionType.OpenCamera, ActionReferencedId = 8, PositionX = 1, PositionY = 2, PositionZ = 3 },
                 new ActionObject { Comment = "map", ActionType = MapActionType.OpenMap, ActionReferencedId = pictureId, PositionX = 0, PositionY = 0, PositionZ = 0 });
             var container = Track(new Panel());
@@ -173,7 +187,7 @@ namespace LiveView.Tests.Presenters
                 map3DView.ObjectClicked += Raise.Event<EventHandler<string>>(map3DView, shownObjects.Single(mapObject => mapObject.Comment == comment).Id);
         }
 
-        private int SaveMap(string name, MapViewMode viewMode, params ActionObject[] mapObjects)
+        private int SaveMap(string name, bool hasModel, params ActionObject[] mapObjects)
         {
             using (var picture = new Bitmap(40, 30))
             {
@@ -183,10 +197,9 @@ namespace LiveView.Tests.Presenters
                     Comment = "",
                     OriginalWidth = 40,
                     OriginalHeight = 30,
-                    ViewMode = viewMode,
-                    MapImage = LiveView.Services.ImageConverter.ImageToByteArray(picture, System.Drawing.Imaging.ImageFormat.Png)
+                    MapImage = hasModel ? null : LiveView.Services.ImageConverter.ImageToByteArray(picture, System.Drawing.Imaging.ImageFormat.Png)
                 });
-                mapRepository.UpdateModel(id, Model);
+                mapRepository.UpdateModel(id, hasModel ? Model : null);
                 foreach (var mapObject in mapObjects)
                 {
                     ((Mtf.Database.Interfaces.IRepository<MapActionObject, int>)mapActionObjectRepository).Insert(new MapActionObject
@@ -214,9 +227,6 @@ namespace LiveView.Tests.Presenters
             view.TsmiGoToPreset.Returns(Track(new ToolStripMenuItem()));
             view.TsmiShowPicture.Returns(Track(new ToolStripMenuItem()));
             view.Map3DView.Returns(map3DView);
-            var viewMode = Track(new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList });
-            viewMode.Items.AddRange(new object[] { "Automatic", "Picture", "3D model" });
-            view.CbViewMode.Returns(viewMode);
 
             var generalOptionsRepository = Substitute.For<IGeneralOptionsRepository>();
             generalOptionsRepository.SelectAll().Returns(new ReadOnlyCollection<GeneralOption>(new List<GeneralOption>()));
@@ -238,7 +248,6 @@ namespace LiveView.Tests.Presenters
             // The form calls these.
             canvas.BackgroundImageChanged += (sender, e) => presenter.SetImageLocationAndSize();
             view.CbMap.SelectedIndexChanged += (sender, e) => presenter.SelectMap();
-            viewMode.SelectedIndexChanged += (sender, e) => presenter.ShowSelectedView();
             presenter.Load();
             return presenter;
         }

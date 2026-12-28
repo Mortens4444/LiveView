@@ -50,13 +50,17 @@ namespace LiveView.Services
         /// <param name="getRecorderSource">The stream of the camera through the recorder, null when the recorder does not serve it.</param>
         public static CameraPictureSource Open(Camera camera, Func<Camera, RecorderStreamSource> getRecorderSource, ILogger logger)
         {
-            return Open($"camera {camera.Id}", () => new CameraFeed(camera, getRecorderSource, logger));
+            // A camera with changed properties needs a new stream, even while the old one is shown somewhere.
+            var key = String.Join("\n", "camera", camera.Id, camera.StreamUrl, camera.IpAddress, camera.EncryptedUsername, camera.EncryptedPassword);
+            return Open(key, () => new CameraFeed(camera, getRecorderSource, logger));
         }
 
         /// <summary>The video source (e.g. a webcam) of an agent.</summary>
-        public static CameraPictureSource Open(Database.Models.Agent agent, VideoSource videoSource, ILogger logger)
+        /// <param name="getPort">The port of the video source now, null when it is not registered.</param>
+        /// <param name="getPassword">The camera stream password.</param>
+        public static CameraPictureSource Open(string serverIp, string videoSourceName, Func<int?> getPort, Func<string> getPassword, ILogger logger)
         {
-            return Open($"video source {videoSource.Id}", () => new AgentFeed(agent.ServerIp, videoSource.Port, videoSource.Name, logger));
+            return Open($"video source {serverIp} {videoSourceName}", () => new AgentFeed(serverIp, videoSourceName, getPort, getPassword, logger));
         }
 
         private static CameraPictureSource Open(string key, Func<Feed> createFeed)
@@ -330,19 +334,23 @@ namespace LiveView.Services
         private sealed class AgentFeed : Feed
         {
             private readonly string serverIp;
-            private readonly int port;
+            private readonly Func<int?> getPort;
+            private readonly Func<string> getPassword;
 
-            public AgentFeed(string serverIp, int port, string name, ILogger logger)
+            public AgentFeed(string serverIp, string name, Func<int?> getPort, Func<string> getPassword, ILogger logger)
                 : base($"{serverIp} - {name}", logger)
             {
                 this.serverIp = serverIp;
-                this.port = port;
+                this.getPort = getPort;
+                this.getPassword = getPassword;
             }
 
             protected override async Task ReadAsync(CancellationToken cancellationToken)
             {
+                // Asked again at every connection: the agent has another port after its restart, e.g. when it is started by LiveView, just after the map was opened.
+                var port = getPort() ?? throw new InvalidDataException("the video source is not registered");
                 using (var watchdog = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
-                using (var client = new EncodedPictureClient(serverIp, port, CameraStreamPassword.Get()))
+                using (var client = new EncodedPictureClient(serverIp, port, getPassword()))
                 {
                     client.PictureArrived += (sender, e) =>
                     {

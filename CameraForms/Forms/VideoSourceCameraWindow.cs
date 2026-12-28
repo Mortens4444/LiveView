@@ -175,6 +175,7 @@ namespace CameraForms.Forms
             var permission = cameraLaunchContext.CreatePermission(this);
             permissionManager = permission.Item1;
             permissionSetter = permission.Item2;
+            gridCamera = cameraLaunchContext.GetOsd();
 
             videoSourceRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<IVideoSourceRepository>();
             var cameraRepository = cameraLaunchContext.ServiceProvider.GetRequiredService<ICameraRepository>();

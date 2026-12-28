@@ -1,6 +1,8 @@
 using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using Database.Services.PasswordHashers;
+using Database.Services;
 using LiveView.Core.Interfaces;
 using LiveView.Dto;
 using LiveView.Forms;
@@ -140,7 +142,7 @@ namespace LiveView.Tests.Presenters
             }));
             var videoSources = new[] { "webcam", "on this server", "on another server" }.Select(name => new VideoSourceDto { Name = name, EndPoint = "10.0.0.1:1000" });
 
-            presenter.ShowOfferedCameras(new List<VideoServerCamera> { new VideoServerCamera { Name = "Server camera", Guid = "server" } }, presenter.GetCamerasOutsideOfTheServer(new VideoServer { Id = 5 }, videoSources));
+            presenter.ShowOfferedCameras(new List<VideoServerCamera> { new VideoServerCamera { Name = "Server camera", Guid = "server" } }, presenter.GetCamerasOutsideOfTheServer(new VideoServer { Id = 5 }, videoSources, Array.Empty<AgentInfo>()));
 
             var offered = view.ServerCameras.Items.Cast<ListViewItem>().ToList();
             Assert.That(offered.Select(item => item.Text), Is.EqualTo(new[] { "Server camera", "10.0.0.1 - webcam", "10.0.0.1 - on this server", Lng.Elem("Other camera (its properties have to be set)") }));
@@ -162,6 +164,35 @@ namespace LiveView.Tests.Presenters
                 Assert.That(inserted.Select(camera => camera.RecorderIndex), Is.All.EqualTo(-1));
                 Assert.That((inserted[0].CameraName, inserted[0].FullscreenMode, inserted[0].VideoSourceId, inserted[0].StreamUrl), Is.EqualTo(("webcam", CameraMode.VideoSource, (long?)VideoSourceId, "10.0.0.1|webcam")));
                 Assert.That((inserted[1].CameraName, inserted[1].FullscreenMode, inserted[1].StreamUrl), Is.EqualTo((Lng.Elem("Camera"), CameraMode.AxVideoPlayer, (string)null)));
+            }
+        }
+
+        [Test]
+        public void TheScreensOfTheAgentsAreOfferedWithTheirAccess()
+        {
+            CreateAddCamerasView(out var presenter);
+            cameraRepository.SelectAll().Returns(new ReadOnlyCollection<Camera>(new[]
+            {
+                new Camera { Id = 12, VideoServerId = 5, IpAddress = "127.0.0.1", StreamUrl = "http://{username}:{password}@{ip_address}:4447/screen/2" },
+                new Camera { Id = 13, VideoServerId = 6, StreamUrl = "http://screen:made%20up@127.0.0.1:4447/screens" }
+            }));
+            var stored = CameraPasswordCryptor.PasswordEncrypt("made up password");
+            generalOptionsRepository.Get(Setting.ScreenCamerasPassword, Arg.Any<string>()).Returns(stored);
+            var agents = new[]
+            {
+                new AgentInfo { HostName = System.Net.Dns.GetHostName(), ScreenAddresses = new[] { "http://127.0.0.1:4447/screen/1", "http://127.0.0.1:4447/screen/2", "http://127.0.0.1:4447/screens", "http://127.0.0.1:4447/program/<name>" } },
+                new AgentInfo { HostName = "OTHER", ScreenAddresses = new[] { "http://192.0.2.7:4448/video/t5" } }
+            };
+
+            var cameras = presenter.GetCamerasOutsideOfTheServer(new VideoServer { Id = 5 }, Array.Empty<VideoSourceDto>(), agents);
+
+            Assert.That(cameras, Has.Count.EqualTo(4), "with the other camera");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((cameras[0].CameraName, cameras[0].IpAddress, cameras[0].FullscreenMode), Is.EqualTo(($"{System.Net.Dns.GetHostName()} screen 1", "127.0.0.1", CameraMode.MortoGraphy)));
+                Assert.That(CameraUrl.Resolve(cameras[0].StreamUrl, cameras[0]), Is.EqualTo("http://screen:made%20up%20password@127.0.0.1:4447/screen/1"));
+                Assert.That(cameras[1].Id, Is.EqualTo(12), "the stored camera of this server; the one of the other server is not offered");
+                Assert.That((cameras[2].CameraName, cameras[2].Username, cameras[2].EncryptedPassword), Is.EqualTo(("OTHER video t5", "screen", (string)null)));
             }
         }
 

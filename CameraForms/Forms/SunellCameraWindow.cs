@@ -99,6 +99,7 @@ namespace CameraForms.Forms
             var permission = cameraLaunchContext.CreatePermission(this);
             permissionManager = permission.Item1;
             permissionSetter = permission.Item2;
+            gridCamera = cameraLaunchContext.GetOsd();
 
             sunellVideoWindowCommandFactory = new SunellVideoWindowCommandFactory(this, sunellVideoWindow1);
 
@@ -205,7 +206,7 @@ namespace CameraForms.Forms
         private void Initialize()
         {
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
-            var text = personalOptionsRepository.GetCameraName(userId, sunellCameraInfo.CameraIp);
+            var text = personalOptionsRepository.GetOsdText(userId, sunellCameraInfo.CameraIp, camera, gridCamera);
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             OsdSetter.SetInfo(this, sunellVideoWindow1, gridCamera, osdSettings, text, UpdateOsd);
         }

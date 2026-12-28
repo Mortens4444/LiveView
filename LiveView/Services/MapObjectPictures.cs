@@ -4,6 +4,7 @@ using Database.Interfaces;
 using Database.Models;
 using LiveView.Core.Services;
 using LiveView.Core.Services.MotionRecording;
+using LiveView.Core.Services.Net;
 using LiveView.Models.Dependencies;
 using Microsoft.Extensions.Logging;
 using Mtf.Extensions;
@@ -67,7 +68,7 @@ namespace LiveView.Services
                 case CameraMode.VideoSource:
                     var info = camera.VideoSourceId.HasValue ? videoSourceRepository.SelectVideoSourceInfo(camera.VideoSourceId) : camera.StreamUrl?.GetVideoSourceInfo();
                     var stored = info == null ? null : videoSourceRepository.SelectVideoSourceAndAgentInfoByName(info.Item1, info.Item2);
-                    return stored?.Item1 == null || stored.Item2 == null ? null : CameraPictureSource.Open(stored.Item1, stored.Item2, logger);
+                    return stored?.Item1 == null || stored.Item2 == null ? null : OpenVideoSource(info.Item1, info.Item2);
                 case CameraMode.AxVideoPlayer:
                 case CameraMode.SunellCamera:
                 case CameraMode.SunellLegacyCamera:
@@ -85,7 +86,12 @@ namespace LiveView.Services
             }
 
             var cameras = VideoSourceCameras.Select(cameraRepository, videoSourceRepository, agent.ServerIp, videoSource.Name);
-            return VideoSourceCameras.MayView(permissionManager, cameras, null) ? CameraPictureSource.Open(agent, videoSource, logger) : null;
+            return VideoSourceCameras.MayView(permissionManager, cameras, null) ? OpenVideoSource(agent.ServerIp, videoSource.Name) : null;
+        }
+
+        private CameraPictureSource OpenVideoSource(string serverIp, string name)
+        {
+            return CameraPictureSource.Open(serverIp, name, () => videoSourceRepository.SelectVideoSourceAndAgentInfoByName(serverIp, name)?.Item2?.Port, CameraStreamPassword.Get, logger);
         }
     }
 }

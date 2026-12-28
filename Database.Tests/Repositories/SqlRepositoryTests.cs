@@ -419,16 +419,16 @@ namespace Database.Tests.Repositories
         {
             var repository = new MapRepository();
             var model = Enumerable.Range(0, 100000).Select(i => (byte)i).ToArray();
-            var id = repository.InsertAndReturnId<int>(new Map { Name = "3D", Comment = "", ViewMode = MapViewMode.Model });
+            var id = repository.InsertAndReturnId<int>(new Map { Name = "3D", Comment = "" });
             Assert.That(repository.Select(id).HasModel, Is.False);
 
             repository.UpdateModel(id, model);
-            repository.Update(new Map { Id = id, Name = "3D changed", Comment = "", ViewMode = MapViewMode.Picture });
+            repository.Update(new Map { Id = id, Name = "3D changed", Comment = "" });
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(repository.SelectModel(id), Is.EqualTo(model), "saving the map does not change its model");
-                Assert.That(repository.SelectAll().Single(map => map.Id == id), Has.Property(nameof(Map.HasModel)).True.And.Property(nameof(Map.ViewMode)).EqualTo(MapViewMode.Picture));
+                Assert.That(repository.SelectAll().Single(map => map.Id == id), Has.Property(nameof(Map.HasModel)).True.And.Property(nameof(Map.Name)).EqualTo("3D changed"));
             }
 
             repository.UpdateModel(id, null);

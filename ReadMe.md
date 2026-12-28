@@ -118,7 +118,7 @@ The web server and the agent of the LiveView computer can be started, stopped an
 - `http://127.0.0.1:4447/screen/1` is one screen. The number is the one in the name Windows gives it (`\\.\DISPLAY1`), it may differ from the one in the display settings, and the numbers may have gaps. The agent writes the addresses to the log when it starts.
 - `http://127.0.0.1:4447/screens` is every screen in one picture, as they are placed on the desktop.
 - `http://127.0.0.1:4447/program/notepad` is the window of a program, see below.
-- The user name is `screen`. In LiveView add it as a camera with this user name and password, the full screen mode `MortoGraphy`, and the stream URL `http://{username}:{password}@127.0.0.1:4447/screen/1`: the user name and the password are sent only when they are in the URL ([step by step](Documentation/Adding%20cameras.md#7-example-a-screen-or-a-program-of-this-computer)). To record it, add it to `recorder.json` with the same `Url`, `UserName` and `Password`.
+- The user name is `screen`. In LiveView select a video server (e.g. `localhost`) in the server and camera management: **New camera** offers the screens of the connected agents, and sets the address, the user name and the password of the new camera (the password only for the agent of this computer). By hand: a camera with this user name and password, the full screen mode `MortoGraphy`, and the stream URL `http://{username}:{password}@127.0.0.1:4447/screen/1` ([step by step](Documentation/Adding%20cameras.md#7-example-a-screen-or-a-program-of-this-computer)). To record it, add it to `recorder.json` with the same `Url`, `UserName` and `Password`.
 - The recorder saves the motion: a screen that does not change is not recorded. A small change (e.g. typing) is below the usual threshold, a lower `MinimumChangedPercent` of the camera records that too.
 - While the computer is locked, or the screen is not connected, there is no picture.
 - The connection is not encrypted, like the one of most cameras. Do not use the password of anything else, and use `0.0.0.0` only in a network you trust.
@@ -144,6 +144,18 @@ To record the screen of another computer without the recorder, open it with the 
 - The recorder saves the motion: while the picture does not change, the sound is not recorded either. To record a conversation or music over a still picture, turn on the continuous recording too.
 - **The microphone** is off by default. For the agent of the LiveView computer turn it on with **Options > General options > General > Its sound has the microphone of this computer too**, the agent restarts with it; for the others set `ScreenCameras.Microphone` to `true`, and restart the agent. It is the default microphone of Windows, and it records everybody near the computer: in many countries people have to be told, or have to agree. Windows must allow it (Settings > Privacy & security > Microphone > Let desktop apps access your microphone).
 - The sound is not encrypted on the network, like the pictures.
+
+### Video files as cameras
+
+The agent can play video files as cameras, over and over, e.g. to try the motion recording or the license plate recognition with a recorded picture. Add the files to `StartCameras` in `LiveView.Agent.dll.config` (a JSON list: every `\` is written twice), and restart the agent:
+
+```xml
+<add key="StartCameras" value="[&quot;0&quot;,&quot;C:\\Videos\\gate.avi&quot;]" />
+```
+
+- They are video sources of the agent, like its webcam (`0`): the control center, the grids and the maps can show them. The picture is at most 800 pixels wide and changes at most 10 times a second.
+- When the screen cameras have a password, the files are IP cameras too, in full size and with at most 25 images per second: `http://127.0.0.1:4448/video/gate` is `gate.avi`. The port is `VideoCameras.Port`; the user name (`screen`), the password and `ScreenCameras.IpAddress` are those of the screen cameras. The recorder and the license plate recognition need this one. **New camera** offers it, like the screens.
+- A file is read only while somebody watches it. It has no sound.
 
 ### The screens as webcams
 
@@ -184,7 +196,7 @@ LiveView makes the tables of a new database itself, but does not change the ones
 
 ```sql
 ALTER TABLE Cameras ADD Manufacturer NVARCHAR(100) NULL, RecognizePlates BIT NOT NULL CONSTRAINT DF_Cameras_RecognizePlates DEFAULT 0;
-ALTER TABLE Maps ADD ViewMode TINYINT NOT NULL DEFAULT 0, Model VARBINARY(MAX) NULL;
+ALTER TABLE Maps ADD Model VARBINARY(MAX) NULL;
 ALTER TABLE ActionObjects ADD ShowPicture BIT NOT NULL DEFAULT 0, PositionX FLOAT NULL, PositionY FLOAT NULL, PositionZ FLOAT NULL;
 ALTER TABLE ReadLicensePlates ADD Status TINYINT NOT NULL DEFAULT 0;
 ```
@@ -195,9 +207,10 @@ Then run `Database/Scripts/Setup/CreateTables.sql`: it creates the missing table
 
 ## Maps in 3D
 
-**Map creator** loads a 3D model (`.glb`, at most 100 MB) as a map, besides the pictures. The model can be turned with the mouse, and zoomed with the wheel or the slider in the lower right corner.
+**Map creator** loads a picture or a 3D model (`.glb`, at most 100 MB) as a map. The model can be turned with the mouse, and zoomed with the wheel or the slider in the lower right corner.
 
-- **What to show**: the picture, the 3D model, or automatic (the model when there is one).
+- The picture and the 3D model of the same building are two maps: a file of the other kind starts a new map. To go from one to the other, put an object on each with **Add functionality > Open map**.
+- An object can be on the model or next to it, on the ground. Drag it with Shift to lift it, e.g. to the top of a pole. Its two upper corners change its size.
 - An object of the map that opens a camera or a video source can show its live picture, on the picture and in the 3D view too. It is shown only to a user who may watch that camera.
 - It needs the Microsoft Edge WebView2 Runtime, which is part of Windows 11. The view is made with [three.js](https://threejs.org) (MIT), it is in LiveView, nothing is loaded from the internet.
 - The picture of a user (**Profile**) can be a `.glb` file too, at most 20 MB.

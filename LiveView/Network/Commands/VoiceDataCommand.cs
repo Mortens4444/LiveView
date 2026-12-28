@@ -23,7 +23,7 @@ namespace LiveView.Network.Commands
             var error = Globals.VoiceReceiver.Play(phone, number, data);
             if (error != null)
             {
-                Globals.Server.SendMessageToClient(phone, $"{NetworkCommand.VoiceAnswer}|{error}", true);
+                _ = Globals.SendMessage(phone, $"{NetworkCommand.VoiceAnswer}|{error}");
             }
         }
     }

@@ -102,7 +102,7 @@ namespace LiveView.Presenters
                 {
                     if (CameraProcess == null || cameraProcessInfo.Value.ProcessId == CameraProcess.Id)
                     {
-                        Globals.Server.SendMessageToClient(cameraProcessInfo.Key, NetworkCommand.Close.ToString(), true);
+                        _ = Globals.SendMessage(cameraProcessInfo.Key, NetworkCommand.Close.ToString());
                         Globals.CameraProcessInfo.TryRemove(cameraProcessInfo.Key, out _);
                         break;
                     }
@@ -124,7 +124,7 @@ namespace LiveView.Presenters
         public static void CloseFullScreenCamera(Socket cameraSocket, CameraProcessInfo cameraProcessInfo)
         {
             Globals.CameraProcessInfo.TryRemove(cameraSocket, out _);
-            Globals.Server?.SendMessageToClient(cameraSocket, NetworkCommand.Close.ToString(), true);
+            _ = Globals.SendMessage(cameraSocket, NetworkCommand.Close.ToString());
 
             var cameraProcess = CameraProcess;
             if (cameraProcess != null && cameraProcess.Id == cameraProcessInfo.ProcessId)
@@ -142,7 +142,7 @@ namespace LiveView.Presenters
         {
             if (Globals.SequenceProcesses.TryRemove(sequenceKey, out var sequenceProcess))
             {
-                Globals.Server?.SendMessageToClient(sequenceProcess.SequenceSocket, NetworkCommand.Close.ToString(), true);
+                _ = Globals.SendMessage(sequenceProcess.SequenceSocket, NetworkCommand.Close.ToString());
             }
         }
 
@@ -424,7 +424,7 @@ namespace LiveView.Presenters
             ProcessUtils.Kill(CameraProcess);
             foreach (var cameraProcess in Globals.CameraProcessInfo.Keys)
             {
-                Globals.Server.SendMessageToClient(cameraProcess, $"{NetworkCommand.KillAll}|{Database.Constants.CameraAppExe}", true);
+                _ = Globals.SendMessage(cameraProcess, $"{NetworkCommand.KillAll}|{Database.Constants.CameraAppExe}");
             }
 
             CameraProcess = null;

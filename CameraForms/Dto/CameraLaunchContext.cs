@@ -48,6 +48,9 @@ namespace CameraForms.Dto
         /// </summary>
         public bool IsInRectangle => Rectangle != Rectangle.Empty;
 
+        /// <summary>A full screen camera shows its name. Null in a grid cell of a Sequence.</summary>
+        public GridCamera GetOsd() => IsInRectangle ? null : new GridCamera { Osd = true };
+
         public DisplayDto GetDisplay()
         {
             if (IsInRectangle)

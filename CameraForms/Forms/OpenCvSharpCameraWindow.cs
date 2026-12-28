@@ -89,6 +89,7 @@ namespace CameraForms.Forms
             var permission = cameraLaunchContext.CreatePermission(this);
             permissionManager = permission.Item1;
             permissionSetter = permission.Item2;
+            gridCamera = cameraLaunchContext.GetOsd();
 
             var display = cameraLaunchContext.GetDisplay();
             rectangle = display?.Bounds ?? cameraLaunchContext.Rectangle;
@@ -150,7 +151,7 @@ namespace CameraForms.Forms
         private void Initialize()
         {
             var userId = permissionManager.CurrentUser?.Tag.Id ?? 0;
-            var text = personalOptionsRepository.GetCameraName(userId, CameraUrl.GetDisplayText(url, camera));
+            var text = personalOptionsRepository.GetOsdText(userId, CameraUrl.GetDisplayText(url, camera), camera, gridCamera);
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             openCvSharpVideoWindow.ReconnectDelay = CameraReconnection.Delay;
             OsdSetter.SetInfo(this, openCvSharpVideoWindow, gridCamera, osdSettings, text);

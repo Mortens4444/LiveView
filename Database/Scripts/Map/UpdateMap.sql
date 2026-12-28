@@ -4,6 +4,5 @@ SET
     Comment = @Comment,
     OriginalWidth = @OriginalWidth,
     OriginalHeight = @OriginalHeight,
-    MapImage = @MapImage,
-    ViewMode = @ViewMode
+    MapImage = @MapImage
 WHERE Id = @Id;

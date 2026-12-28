@@ -39,6 +39,8 @@ namespace LiveView.Agent
 
         private static VncSound vncSound;
 
+        private static VideoCameras videoCameras;
+
         static Program()
         {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
@@ -103,6 +105,7 @@ namespace LiveView.Agent
             screenCameras = ScreenCameras.Start(logger);
             screenWebcams = ScreenWebcams.Start(logger);
             vncSound = VncSound.Start(Vnc.Password, logger);
+            videoCameras = VideoCameras.Start(VideoCaptureServer.GetVideoFiles(), file => new VideoFileImageSource(file), logger);
 
             // The secret shared with LiveView: it protects the camera streams and the VNC password sent to LiveView.
             var cameraStreamPassword = AgentCameraStreamPassword.Read(logger);
@@ -125,7 +128,7 @@ namespace LiveView.Agent
             var serverPort = AppConfig.GetUInt16WithThrowOnError(Database.Constants.LiveViewServerListenerPort);
             if (serverPort != default)
             {
-                Task.Run(() => liveViewConnector.ConnectAsync(serverIp, serverPort, vncServer.CommandServer.ListenerPortOfServer, protectedVncPassword, screenCameras, vncSound?.Port ?? 0, videoCaptureServer.CancellationTokenSource.Token)).Wait();
+                Task.Run(() => liveViewConnector.ConnectAsync(serverIp, serverPort, vncServer.CommandServer.ListenerPortOfServer, protectedVncPassword, screenCameras, videoCameras, vncSound?.Port ?? 0, videoCaptureServer.CancellationTokenSource.Token)).Wait();
             }
             else
             {
@@ -140,6 +143,7 @@ namespace LiveView.Agent
             screenCameras?.Dispose();
             screenWebcams?.Dispose();
             vncSound?.Dispose();
+            videoCameras?.Dispose();
             videoCaptureServer.Dispose();
             liveViewConnector.Disconnect();
             Application.Exit();

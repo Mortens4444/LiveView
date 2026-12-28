@@ -18,7 +18,7 @@ namespace LiveView.Network.Commands
 
         public void Execute()
         {
-            Globals.Server.SendMessageToClient(phone, $"{NetworkCommand.VoiceAnswer}|{Globals.VoiceReceiver.Start(phone, token)}", true);
+            _ = Globals.SendMessage(phone, $"{NetworkCommand.VoiceAnswer}|{Globals.VoiceReceiver.Start(phone, token)}");
         }
     }
 }

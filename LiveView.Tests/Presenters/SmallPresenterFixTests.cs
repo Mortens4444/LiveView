@@ -149,6 +149,32 @@ namespace LiveView.Tests.Presenters
             userEventRepository.DidNotReceive().Update(Arg.Any<UserEvent>());
         }
 
+        [Test]
+        public void SavedPermissionsAreUsedAtOnce()
+        {
+            using var selected = new ListView();
+            var view = Substitute.For<IAddGroupView>();
+            view.LvOperationsAndCameras.Returns(selected);
+            view.ParentGroup.Returns(new Group { Id = 1, Name = "Parent" });
+            view.GetGroup().Returns(new Group { Id = 3, Name = "Group" });
+            view.GetUserEvent().Returns(new UserEvent { Name = "Existing" });
+            var userEventRepository = Substitute.For<IUserEventRepository>();
+            userEventRepository.GetByName("Existing").Returns(new UserEvent { Id = 2, Name = "Existing" });
+            var changes = 0;
+            void Count(object sender, EventArgs e) => changes++;
+            Globals.CameraAccessChanged += Count;
+            try
+            {
+                CreateAddGroupPresenter(view, userEventRepository).SavePermissions();
+            }
+            finally
+            {
+                Globals.CameraAccessChanged -= Count;
+            }
+
+            Assert.That(changes, Is.EqualTo(1));
+        }
+
         [TestCase(0)]
         [TestCase(3)]
         public void AUserIsNotSavedWithoutThePermissionForIt(int userId)

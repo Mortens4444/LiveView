@@ -57,8 +57,6 @@
             pCanvas = new System.Windows.Forms.Panel();
             map3DView = new LiveView.Controls.Map3DView();
             pModelObjects = new System.Windows.Forms.Panel();
-            lblViewMode = new System.Windows.Forms.Label();
-            cbViewMode = new System.Windows.Forms.ComboBox();
             tsmiShowPicture = new System.Windows.Forms.ToolStripMenuItem();
             pTools = new System.Windows.Forms.Panel();
             pMain = new System.Windows.Forms.Panel();
@@ -286,8 +284,6 @@
             gbTools.Controls.Add(lblMapName);
             gbTools.Controls.Add(btnSaveMap);
             gbTools.Controls.Add(btnLoadImage);
-            gbTools.Controls.Add(lblViewMode);
-            gbTools.Controls.Add(cbViewMode);
             gbTools.Dock = System.Windows.Forms.DockStyle.Fill;
             gbTools.Location = new System.Drawing.Point(0, 0);
             gbTools.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
@@ -355,28 +351,6 @@
             pModelObjects.Size = new System.Drawing.Size(929, 484);
             pModelObjects.TabIndex = 2;
             pModelObjects.Visible = false;
-            // 
-            // lblViewMode
-            // 
-            lblViewMode.AutoSize = true;
-            lblViewMode.Location = new System.Drawing.Point(4, 126);
-            lblViewMode.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblViewMode.Name = "lblViewMode";
-            lblViewMode.Size = new System.Drawing.Size(90, 15);
-            lblViewMode.TabIndex = 10;
-            lblViewMode.Text = "What to show";
-            // 
-            // cbViewMode
-            // 
-            cbViewMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            cbViewMode.FormattingEnabled = true;
-            cbViewMode.Items.AddRange(new object[] { "Automatic", "Picture", "3D model" });
-            cbViewMode.Location = new System.Drawing.Point(4, 144);
-            cbViewMode.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            cbViewMode.Name = "cbViewMode";
-            cbViewMode.Size = new System.Drawing.Size(200, 23);
-            cbViewMode.TabIndex = 11;
-            cbViewMode.SelectedIndexChanged += CbViewMode_SelectedIndexChanged;
             // 
             // pTools
             // 
@@ -458,8 +432,6 @@
         private System.Windows.Forms.Button btnNewMap;
         private LiveView.Controls.Map3DView map3DView;
         private System.Windows.Forms.Panel pModelObjects;
-        private System.Windows.Forms.Label lblViewMode;
-        private System.Windows.Forms.ComboBox cbViewMode;
         private System.Windows.Forms.ToolStripMenuItem tsmiShowPicture;
     }
 }

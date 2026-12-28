@@ -56,7 +56,7 @@ namespace LiveView.Services
         /// <summary>Shows the picture or the 3D model of the map with the objects that are on it.</summary>
         public void LoadMap(MapDto map)
         {
-            if (map != null && map.ShowsModel)
+            if (map != null && map.HasModel)
             {
                 LoadModel(map);
                 return;
@@ -187,7 +187,7 @@ namespace LiveView.Services
                 return;
             }
 
-            if (shownMap.ShowsModel)
+            if (shownMap.HasModel)
             {
                 map3DView.ShowObjects(shownMap.MapObjects.Where(mapObject => mapObject.Position != null).Select(ToMap3DObject).ToList());
                 return;
