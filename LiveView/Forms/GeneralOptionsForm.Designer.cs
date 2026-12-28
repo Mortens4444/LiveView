@@ -49,6 +49,10 @@ namespace LiveView.Forms
             lblAutoLogin = new System.Windows.Forms.Label();
             tpDatabaseOptions = new System.Windows.Forms.TabPage();
             btnGenerateConfigFile = new System.Windows.Forms.Button();
+            lblPoliceDataSource = new System.Windows.Forms.Label();
+            tbPoliceDataSource = new System.Windows.Forms.TextBox();
+            lblPoliceDatabaseName = new System.Windows.Forms.Label();
+            tbPoliceDatabaseName = new System.Windows.Forms.TextBox();
             lblWorkstationId = new System.Windows.Forms.Label();
             tbWorkstationId = new System.Windows.Forms.TextBox();
             lblApplicationName = new System.Windows.Forms.Label();
@@ -315,6 +319,10 @@ namespace LiveView.Forms
             // tpDatabaseOptions
             // 
             tpDatabaseOptions.Controls.Add(btnGenerateConfigFile);
+            tpDatabaseOptions.Controls.Add(lblPoliceDataSource);
+            tpDatabaseOptions.Controls.Add(tbPoliceDataSource);
+            tpDatabaseOptions.Controls.Add(lblPoliceDatabaseName);
+            tpDatabaseOptions.Controls.Add(tbPoliceDatabaseName);
             tpDatabaseOptions.Controls.Add(lblWorkstationId);
             tpDatabaseOptions.Controls.Add(tbWorkstationId);
             tpDatabaseOptions.Controls.Add(lblApplicationName);
@@ -354,6 +362,46 @@ namespace LiveView.Forms
             btnGenerateConfigFile.Text = "Generate config files";
             btnGenerateConfigFile.UseVisualStyleBackColor = true;
             btnGenerateConfigFile.Click += BtnGenerateConfigFile_Click;
+            // 
+            // lblPoliceDataSource
+            // 
+            lblPoliceDataSource.AutoSize = true;
+            lblPoliceDataSource.BackColor = System.Drawing.Color.Transparent;
+            lblPoliceDataSource.Location = new System.Drawing.Point(7, 284);
+            lblPoliceDataSource.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            lblPoliceDataSource.Name = "lblPoliceDataSource";
+            lblPoliceDataSource.Size = new System.Drawing.Size(140, 15);
+            lblPoliceDataSource.TabIndex = 26;
+            lblPoliceDataSource.Text = "police.hu lists: server";
+            // 
+            // tbPoliceDataSource
+            // 
+            tbPoliceDataSource.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            tbPoliceDataSource.Location = new System.Drawing.Point(174, 281);
+            tbPoliceDataSource.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            tbPoliceDataSource.Name = "tbPoliceDataSource";
+            tbPoliceDataSource.Size = new System.Drawing.Size(464, 23);
+            tbPoliceDataSource.TabIndex = 27;
+            // 
+            // lblPoliceDatabaseName
+            // 
+            lblPoliceDatabaseName.AutoSize = true;
+            lblPoliceDatabaseName.BackColor = System.Drawing.Color.Transparent;
+            lblPoliceDatabaseName.Location = new System.Drawing.Point(7, 313);
+            lblPoliceDatabaseName.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            lblPoliceDatabaseName.Name = "lblPoliceDatabaseName";
+            lblPoliceDatabaseName.Size = new System.Drawing.Size(140, 15);
+            lblPoliceDatabaseName.TabIndex = 26;
+            lblPoliceDatabaseName.Text = "police.hu lists: database";
+            // 
+            // tbPoliceDatabaseName
+            // 
+            tbPoliceDatabaseName.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            tbPoliceDatabaseName.Location = new System.Drawing.Point(174, 310);
+            tbPoliceDatabaseName.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            tbPoliceDatabaseName.Name = "tbPoliceDatabaseName";
+            tbPoliceDatabaseName.Size = new System.Drawing.Size(464, 23);
+            tbPoliceDatabaseName.TabIndex = 28;
             // 
             // lblWorkstationId
             // 
@@ -1192,6 +1240,10 @@ After:
         private System.Windows.Forms.Label lblApplicationName;
         private System.Windows.Forms.TextBox tbApplicationName;
         private System.Windows.Forms.Button btnGenerateConfigFile;
+        private System.Windows.Forms.Label lblPoliceDataSource;
+        private System.Windows.Forms.TextBox tbPoliceDataSource;
+        private System.Windows.Forms.Label lblPoliceDatabaseName;
+        private System.Windows.Forms.TextBox tbPoliceDatabaseName;
         private System.Windows.Forms.SaveFileDialog saveFileDialog;
         private System.Windows.Forms.CheckBox chkOpenControlCenterWhenProgramStarts;
         private System.Windows.Forms.ComboBox cbAutoLoadedTemplate;

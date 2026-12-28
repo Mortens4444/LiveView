@@ -199,7 +199,7 @@ LiveView can read the license plates on the pictures of a camera, look for them 
 
 It works while LiveView runs, with the cameras that the logged in user may watch. The recognition runs on this computer. A plate counts when it was read the same way on two pictures; the camera has to see it large enough (about 100 pixels wide) and sharp.
 
-**Wanted plates.** The list is the one of [police.hu](https://www.police.hu/hu/koral/forgalmi-rendszam-korozesek). When Kalmar runs on the same SQL Server (`Kalmar` database, `WantedVehiclePlates` table), its list is used while it is fresher than a day. Otherwise LiveView downloads the list once a day (about 6 minutes, in the background) to `%LOCALAPPDATA%\Sziltech\LiveView\WantedLicensePlates.txt`. A plate that is on the list is asked from police.hu again before it is shown as wanted. Check a hit yourself before you do anything: a misread character is another car.
+**Wanted plates.** The list is the one of [police.hu](https://www.police.hu/hu/koral/forgalmi-rendszam-korozesek). It is kept in the [Police database](#the-police-database), and LiveView updates it there when it is older than a day (about 6 minutes, in the background). When there is no such database (e.g. LiveView works without an SQL Server), LiveView downloads the list for itself to `%LOCALAPPDATA%\Sziltech\LiveView\WantedLicensePlates.txt`. A plate that is on the list is asked from police.hu again before it is shown as wanted. Check a hit yourself before you do anything: a misread character is another car.
 
 **Average speed.** On the **Road sections** page set two cameras, their distance on the road and the speed limit. The plates of these cameras are read even when the check box of step 1 is off. When a car was seen by both cameras in less time than the limit allows, in either direction, it gets on the **Average speed** page with the two pictures, the distance and the calculated speed.
 
@@ -208,7 +208,7 @@ It works while LiveView runs, with the cameras that the logged in user may watch
 
 **What is stored.** Only the wanted cars and the ones that were too fast, with their pictures, until somebody deletes them. The other plates stay in the memory (the last 100), they are not stored, logged or sent anywhere. License plates are personal data: whoever runs the cameras has to have a legal basis for reading them, and has to tell people about it.
 
-The wanted list is read by the `Mtf.Police` package, which Kalmar uses too. The two recognition models and their license (MIT) are in `LiveView/Resources/LicensePlates`.
+The wanted list is read by the `Mtf.Police` and `Mtf.Police.Database` packages, which Kalmar uses too. The two recognition models and their license (MIT) are in `LiveView/Resources/LicensePlates`.
 
 ---
 
@@ -216,13 +216,22 @@ The wanted list is read by the `Mtf.Police` package, which Kalmar uses too. The 
 
 **Tools > Wanted persons** shows the public picture of a wanted person beside another picture, so the operator can compare them. The program does not recognize faces, and it does not tell how similar the two pictures are.
 
-- **The list** is the one of [police.hu](https://www.police.hu/hu/koral/elfogatoparancs-alapjan-korozott-szemelyek), as Kalmar keeps it (`Kalmar` database on the SQL Server of LiveView, `WantedPersons` table, it is only read). Refresh it in Kalmar. It can be filtered by the name and the crime. A gray person was not on the list of police.hu at the last refresh.
+- **The list** is the one of [police.hu](https://www.police.hu/hu/koral/elfogatoparancs-alapjan-korozott-szemelyek), kept in the [Police database](#the-police-database). **Refresh** downloads it (about 6 minutes, it goes on when the window is closed). It can be filtered by the name and the crime. A gray person was not on the list of police.hu at the last refresh.
 - **Left side:** a camera that the logged in user may watch (**Freeze** keeps the picture that is seen), a picture file, or the clipboard (Ctrl+V).
 - **Right side:** the picture of the selected person, downloaded from police.hu when the person is selected, or a picture file.
 - **Comparing:** the left mouse button moves, the right one rotates, the wheel zooms, a double click puts back the picture. The sliders change the brightness and the contrast too. **Change both together** does the same with both pictures, **On each other** puts the right picture on the left one, the slider beside it sets how much of it is seen.
 - Neither the pictures nor what was looked at is stored. **Open on police.hu** (or a double click in the list) opens the page of the person: check there whether the warrant is still valid, and tell the police, do not act yourself.
 
 ---
+
+### The Police database
+
+The lists of police.hu (wanted persons and license plates) are in a database of their own, which other programs (e.g. Kalmar) can use too, so the lists are downloaded only once.
+
+- **Where it is.** The `PoliceConnectionString` in the configuration file of LiveView tells it; it may be on another SQL Server. Without it, LiveView uses the database called `Police` on its own server, with its own login. **General options > Database** shows the server and the name, and writes them into the generated configuration file.
+- **Creation.** The database and its tables are created at the first use, so the login needs the right to create a database, or an empty database that it may change (`db_owner`).
+- **Updates.** Only one program downloads a list at a time. A download is stored at once at its end, so a failed one changes nothing. Who is not on the list any more is kept with the date when they were last on it.
+- It holds personal data about crimes: give access to it only to those who need it. It does not need a backup, it can be downloaded again.
 
 ## LiveView on a phone
 

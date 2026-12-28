@@ -158,6 +158,9 @@ namespace LiveView.Presenters
             var connection = ConnectionStringParts.Parse(ConfigurationManager.ConnectionStrings["LiveViewConnectionString"]?.ConnectionString);
             view.TbDataSource.Text = connection.DataSource;
             view.TbDatabaseName.Text = connection.DatabaseName;
+            var policeConnection = ConnectionStringParts.Parse(PoliceLists.ConnectionString);
+            view.TbPoliceDataSource.Text = policeConnection.DataSource;
+            view.TbPoliceDatabaseName.Text = policeConnection.DatabaseName;
             view.NudConnectionTimeout.Value = Mtf.Database.BaseRepository.CommandTimeout > 0
                 ? Convert.ToDecimal(Mtf.Database.BaseRepository.CommandTimeout)
                 : Convert.ToDecimal(30);
@@ -340,6 +343,11 @@ namespace LiveView.Presenters
                         new XElement("add",
                             new XAttribute("name", "LiveViewConnectionString"),
                             new XAttribute("connectionString", $"Data Source={view.TbDataSource.Text};Initial Catalog={view.TbDatabaseName.Text};{loginDetails};Encrypt={view.ChkEncrypt.Checked};Pooling={view.ChkPooling.Checked}"),
+                            new XAttribute("providerName", "Microsoft.Data.SqlClient")
+                        ),
+                        String.IsNullOrWhiteSpace(view.TbPoliceDataSource.Text) || String.IsNullOrWhiteSpace(view.TbPoliceDatabaseName.Text) ? null : new XElement("add",
+                            new XAttribute("name", PoliceLists.ConnectionStringName),
+                            new XAttribute("connectionString", $"Data Source={view.TbPoliceDataSource.Text};Initial Catalog={view.TbPoliceDatabaseName.Text};{loginDetails};Encrypt={view.ChkEncrypt.Checked};Pooling={view.ChkPooling.Checked}"),
                             new XAttribute("providerName", "Microsoft.Data.SqlClient")
                         )
                     )

@@ -455,7 +455,7 @@ namespace LiveView.Presenters
             var pictures = serviceProvider.GetRequiredService<MapObjectPictures>();
             licensePlateMonitor = new LicensePlateMonitor(cameraRepository, serviceProvider.GetRequiredService<IReadLicensePlateRepository>(),
                 serviceProvider.GetRequiredService<IRoadSectionRepository>(), serviceProvider.GetRequiredService<ISpeedViolationRepository>(),
-                new WantedPlateCache(new KoralService(), WantedPlatesFileName, Logger, Database.Services.KalmarDatabase.ReadWantedLicensePlates),
+                new WantedPlateCache(new KoralService(), WantedPlatesFileName, Logger, () => PoliceLists.GetWantedPlates(Logger)),
                 camera => CameraPermissionChecker.MayView(permissionManager.CurrentUser, camera),
                 camera => pictures.Open(MapActionType.OpenCamera, camera.Id), Logger);
             licensePlateMonitor.Seen += (sender, sighting) =>

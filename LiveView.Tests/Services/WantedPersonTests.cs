@@ -8,6 +8,8 @@ using LiveView.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
+using Mtf.Police.Database;
+using Mtf.Police.Database.Models;
 using NSubstitute;
 using NUnit.Framework;
 using System;
@@ -60,9 +62,9 @@ namespace LiveView.Tests.Services
         {
             var filter = new WantedPersonFilter(new[]
             {
-                new WantedPerson { Name = "KOVÁCS TESZT", CrimeDescription = "LOPÁS - BTK 370.§" },
-                new WantedPerson { Name = "KOVÁCS PRÓBA", CrimeDescription = "CSALÁS" },
-                new WantedPerson { Name = "NAGY TESZT", CrimeDescription = "LOPÁS" }
+                Person(name: "KOVÁCS TESZT", crime: "LOPÁS - BTK 370.§"),
+                Person(name: "KOVÁCS PRÓBA", crime: "CSALÁS"),
+                Person(name: "NAGY TESZT", crime: "LOPÁS")
             });
 
             Assert.That(filter.Find(text), Has.Count.EqualTo(count));
@@ -71,7 +73,7 @@ namespace LiveView.Tests.Services
         [Test]
         public void APersonWithoutACrimeIsFoundToo()
         {
-            Assert.That(new WantedPersonFilter(new[] { new WantedPerson { Name = "TESZT" } }).Find("teszt"), Has.Count.EqualTo(1));
+            Assert.That(new WantedPersonFilter(new[] { Person(name: "TESZT") }).Find("teszt"), Has.Count.EqualTo(1));
         }
 
         [TestCase(Thumbnail, Picture, Thumbnail)]
@@ -85,7 +87,7 @@ namespace LiveView.Tests.Services
         [TestCase(null)]
         public void OnlyThePicturesOfPoliceHuAreDownloaded(string imageUrl, params string[] expected)
         {
-            Assert.That(WantedPersonPictures.GetPictureAddresses(new WantedPerson { ImageUrl = imageUrl }).Select(address => address.AbsoluteUri), Is.EqualTo(expected));
+            Assert.That(WantedPersonPictures.GetPictureAddresses(Person(imageUrl: imageUrl)).Select(address => address.AbsoluteUri), Is.EqualTo(expected));
         }
 
         [TestCase("748151", "https://www.police.hu/hu/koral/elfogatoparancs-alapjan-korozott-szemelyek/748151")]
@@ -94,7 +96,7 @@ namespace LiveView.Tests.Services
         [TestCase(null, null)]
         public void ThePageOfThePersonIsKnown(string recordId, string expected)
         {
-            Assert.That(WantedPersonPictures.GetPageUrl(new WantedPerson { KoralRecordId = recordId }), Is.EqualTo(expected));
+            Assert.That(WantedPersonPictures.GetPageUrl(Person(id: recordId)), Is.EqualTo(expected));
         }
 
         [Test]
@@ -107,7 +109,7 @@ namespace LiveView.Tests.Services
                 return request.RequestUri.AbsoluteUri == Thumbnail ? new HttpResponseMessage { Content = new ByteArrayContent(new byte[] { 1, 2 }) } : new HttpResponseMessage(HttpStatusCode.NotFound);
             })))
             {
-                var content = await new WantedPersonPictures(httpClient).DownloadAsync(new WantedPerson { ImageUrl = Thumbnail }, CancellationToken.None);
+                var content = await new WantedPersonPictures(httpClient).DownloadAsync(Person(imageUrl: Thumbnail), CancellationToken.None);
 
                 using (Assert.EnterMultipleScope())
                 {
@@ -122,7 +124,7 @@ namespace LiveView.Tests.Services
         {
             using (var httpClient = new HttpClient(new Handler(_ => new HttpResponseMessage(HttpStatusCode.NotFound))))
             {
-                await Assert.ThatAsync(() => new WantedPersonPictures(httpClient).DownloadAsync(new WantedPerson { ImageUrl = Thumbnail }, CancellationToken.None), Throws.InstanceOf<HttpRequestException>());
+                await Assert.ThatAsync(() => new WantedPersonPictures(httpClient).DownloadAsync(Person(imageUrl: Thumbnail), CancellationToken.None), Throws.InstanceOf<HttpRequestException>());
             }
         }
 
@@ -230,14 +232,14 @@ namespace LiveView.Tests.Services
         {
             var slow = new TaskCompletionSource<byte[]>();
             var pictures = Substitute.For<WantedPersonPictures>((HttpClient)null);
-            var first = new WantedPerson { Name = "A", KoralRecordId = "1", LastSeenAt = DateTime.UtcNow };
-            var second = new WantedPerson { Name = "B", KoralRecordId = "2", LastSeenAt = DateTime.UtcNow };
+            var first = Person(name: "A", id: "1");
+            var second = Person(name: "B", id: "2");
             pictures.DownloadAsync(first, Arg.Any<CancellationToken>()).Returns(slow.Task);
             pictures.DownloadAsync(second, Arg.Any<CancellationToken>()).Returns(Task.FromResult(CreatePicture(Color.Blue, 30, 30)));
             var cameras = Substitute.For<ICameraRepository>();
             cameras.SelectAll().Returns(new ReadOnlyCollection<Camera>(new List<Camera>()));
 
-            using (var form = new WantedPersonsForm(null, cameras, new PermissionManager<User>(), pictures, () => new[] { first, second }))
+            using (var form = new WantedPersonsForm(null, cameras, new PermissionManager<User>(), pictures, CreateSource(first, second)))
             {
                 Show(form);
                 var list = Find<ListView>(form);
@@ -264,12 +266,12 @@ namespace LiveView.Tests.Services
         [Apartment(ApartmentState.STA)]
         public void TheListCanBeFilteredWhileItsLastPersonIsSelected()
         {
-            var persons = Enumerable.Range(0, 500).Select(i => new WantedPerson { Name = $"TESZT {i}", LastSeenAt = DateTime.UtcNow }).ToArray();
+            var persons = Enumerable.Range(0, 500).Select(i => Person(name: $"TESZT {i}")).ToArray();
             var pictures = Substitute.For<WantedPersonPictures>((HttpClient)null);
             var cameras = Substitute.For<ICameraRepository>();
             cameras.SelectAll().Returns(new ReadOnlyCollection<Camera>(new List<Camera>()));
 
-            using (var form = new WantedPersonsForm(null, cameras, new PermissionManager<User>(), pictures, () => persons))
+            using (var form = new WantedPersonsForm(null, cameras, new PermissionManager<User>(), pictures, CreateSource(persons)))
             {
                 Show(form);
                 var list = Find<ListView>(form);
@@ -309,7 +311,7 @@ namespace LiveView.Tests.Services
                     IndividualPermissions = new List<Mtf.Permissions.Models.Permission> { new Mtf.Permissions.Models.Permission { PermissionGroup = typeof(CameraGroupPermissions_001_060), PermissionValue = (long)CameraGroupPermissions_001_060.Camera_001, IsAllowed = true } }
                 });
 
-                using (var form = new WantedPersonsForm(pictures, cameras, permissionManager, Substitute.For<WantedPersonPictures>((HttpClient)null), () => null))
+                using (var form = new WantedPersonsForm(pictures, cameras, permissionManager, Substitute.For<WantedPersonPictures>((HttpClient)null), Substitute.For<WantedPersonSource>()))
                 {
                     Show(form);
                     var empty = GetColor(form, CameraSide);
@@ -328,8 +330,105 @@ namespace LiveView.Tests.Services
             }
         }
 
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void TheListIsRefreshedAndTheSelectedPersonStays()
+        {
+            var updateTime = DateTime.UtcNow.AddDays(-3);
+            var update = new TaskCompletionSource();
+            IProgress<WantedListProgress> progress = null;
+            var source = CreateSource(Person(name: "A", id: "1"), Person(name: "B", id: "2"));
+            source.UpdateAsync(Arg.Do<IProgress<WantedListProgress>>(value => progress = value)).Returns(update.Task);
+            var cameras = Substitute.For<ICameraRepository>();
+            cameras.SelectAll().Returns(new ReadOnlyCollection<Camera>(new List<Camera>()));
+
+            using (var form = new WantedPersonsForm(null, cameras, new PermissionManager<User>(), Substitute.For<WantedPersonPictures>((HttpClient)null), source))
+            {
+                Show(form);
+                var list = Find<ListView>(form);
+                Assert.That(PumpUntil(() => list.VirtualListSize == 2), Is.True, "the list");
+                list.SelectedIndices.Add(1);
+                var button = (Button)Find<TextBox>(form).Parent.Controls[1];
+                var status = Find<Label>(list.Parent);
+
+                button.PerformClick();
+                Assert.That(PumpUntil(() => progress != null), Is.True, "the update");
+                progress.Report(new WantedListProgress(4, 579, 90));
+                Assert.That(PumpUntil(() => status.Text.Contains("5/579")), Is.True, "the progress");
+                Assert.That(button.Enabled, Is.False);
+
+                // A is not on the list of police.hu any more, C is new.
+                var now = DateTime.UtcNow;
+                source.ReadAsync().Returns(Task.FromResult(new WantedList<WantedPerson>(
+                    new[] { Person(name: "A", id: "1") with { LastSeenAt = updateTime }, Person(name: "B", id: "2") with { LastSeenAt = now }, Person(name: "C", id: "3") with { LastSeenAt = now } }, now)));
+                update.SetResult();
+
+                Assert.That(PumpUntil(() => list.VirtualListSize == 3 && button.Enabled), Is.True, "the new list");
+                Assert.That(list.SelectedIndices.Cast<int>(), Is.EqualTo(new[] { 1 }));
+                Assert.That((list.Items[0].ForeColor == SystemColors.GrayText, list.Items[1].ForeColor == SystemColors.GrayText), Is.EqualTo((true, false)));
+                Assert.That(status.Text, Does.Not.Contain("579"));
+            }
+        }
+
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void TheListStaysWhenItCannotBeRefreshed([Values] bool isBusy)
+        {
+            var source = CreateSource(Person(name: "A", id: "1"));
+            source.UpdateAsync(Arg.Any<IProgress<WantedListProgress>>()).Returns(Task.FromException(isBusy ? new WantedListBusyException() : new HttpRequestException("no network")));
+            var cameras = Substitute.For<ICameraRepository>();
+            cameras.SelectAll().Returns(new ReadOnlyCollection<Camera>(new List<Camera>()));
+
+            using (var form = new WantedPersonsForm(null, cameras, new PermissionManager<User>(), Substitute.For<WantedPersonPictures>((HttpClient)null), source))
+            {
+                Show(form);
+                var list = Find<ListView>(form);
+                Assert.That(PumpUntil(() => list.VirtualListSize == 1), Is.True, "the list");
+                var button = (Button)Find<TextBox>(form).Parent.Controls[1];
+
+                button.PerformClick();
+
+                Assert.That(PumpUntil(() => Find<Label>(list.Parent).Text.Contains(isBusy ? "already" : "no network") && button.Enabled), Is.True);
+                Assert.That(list.VirtualListSize, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void ADatabaseThatCannotBeReadIsShown()
+        {
+            var source = Substitute.For<WantedPersonSource>();
+            source.IsAvailable.Returns(true);
+            source.ReadAsync().Returns(Task.FromException<WantedList<WantedPerson>>(new TimeoutException("no server")));
+            var cameras = Substitute.For<ICameraRepository>();
+            cameras.SelectAll().Returns(new ReadOnlyCollection<Camera>(new List<Camera>()));
+
+            using (var form = new WantedPersonsForm(null, cameras, new PermissionManager<User>(), Substitute.For<WantedPersonPictures>((HttpClient)null), source))
+            {
+                Show(form);
+
+                Assert.That(PumpUntil(() => Find<Label>(Find<ListView>(form).Parent).Text.Contains("no server")), Is.True);
+            }
+        }
+
+        private static WantedPerson Person(string name = "TESZT", string crime = null, string id = null, string imageUrl = null)
+        {
+            return new WantedPerson(id, name, crime, imageUrl, DateTime.UtcNow);
+        }
+
+        private static WantedPersonSource CreateSource(params WantedPerson[] persons)
+        {
+            var result = Substitute.For<WantedPersonSource>();
+            result.IsAvailable.Returns(true);
+            result.ReadAsync().Returns(Task.FromResult(new WantedList<WantedPerson>(persons, DateTime.UtcNow.AddMinutes(-1))));
+            return result;
+        }
+
         private static void Show(Form form)
         {
+            // As in the program: with the context of NUnit the window would go on on another thread after an await.
+            WindowsFormsSynchronizationContext.AutoInstall = false;
+            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
             form.StartPosition = FormStartPosition.Manual;
             form.Location = new Point(-9000, -9000);
             form.ShowInTaskbar = false;

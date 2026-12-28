@@ -1,10 +1,11 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
-using Database.Services;
 using LiveView.Controls;
 using LiveView.Core.Services;
 using LiveView.Services;
+using Mtf.Police.Database;
+using Mtf.Police.Database.Models;
 using Mtf.LanguageService;
 using Mtf.Permissions.Services;
 using System;
@@ -22,7 +23,7 @@ using Timer = System.Windows.Forms.Timer;
 namespace LiveView.Forms
 {
     /// <summary>
-    /// The list of the wanted persons (from the database of Kalmar), and the public picture of the selected one beside a picture that the operator chooses: of a camera, a file or the clipboard.
+    /// The list of the wanted persons (of police.hu, see <see cref="PoliceLists"/>), and the public picture of the selected one beside a picture that the operator chooses: of a camera, a file or the clipboard.
     /// The operator compares them, the program does not recognize anybody, and it stores neither the pictures nor what was looked at.
     /// </summary>
     public sealed class WantedPersonsForm : Form
@@ -34,10 +35,11 @@ namespace LiveView.Forms
 
         private readonly MapObjectPictures cameraPictures;
         private readonly WantedPersonPictures personPictures;
-        private readonly Func<IReadOnlyList<WantedPerson>> readPersons;
-        private readonly TextBox filterText = new TextBox { Dock = DockStyle.Top };
+        private readonly WantedPersonSource personSource;
+        private readonly TextBox filterText = new TextBox { Anchor = AnchorStyles.Left | AnchorStyles.Right };
+        private readonly Button refreshButton = new Button { Text = Lng.Elem("Refresh"), AutoSize = true, Enabled = false };
         private readonly ListView list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, VirtualMode = true };
-        private readonly Label status = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 36, Padding = new Padding(3) };
+        private readonly Label status = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 68, Padding = new Padding(3) };
         private readonly PictureComparer comparer = new PictureComparer { Dock = DockStyle.Fill };
         private readonly ComboBox cameraList = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130, DisplayMember = nameof(Camera.CameraName), Margin = new Padding(3, 4, 3, 3) };
         private readonly Button liveButton = new Button { AutoSize = true, Enabled = false };
@@ -49,19 +51,19 @@ namespace LiveView.Forms
         private WantedPerson selectedPerson;
         private DateTime lastUpdate;
         private string listProblem;
+        private string updateState;
         private bool filtering;
         private CancellationTokenSource download;
         private CameraPictureSource source;
         private byte[] shownPicture;
         private bool decoding;
 
-        /// <param name="readPersons">Null: the list of Kalmar.</param>
         public WantedPersonsForm(MapObjectPictures cameraPictures, ICameraRepository cameraRepository, PermissionManager<User> permissionManager,
-            WantedPersonPictures personPictures = null, Func<IReadOnlyList<WantedPerson>> readPersons = null)
+            WantedPersonPictures personPictures = null, WantedPersonSource personSource = null)
         {
             this.cameraPictures = cameraPictures;
             this.personPictures = personPictures ?? new WantedPersonPictures();
-            this.readPersons = readPersons ?? KalmarDatabase.ReadWantedPersons;
+            this.personSource = personSource ?? new WantedPersonSource();
 
             Text = Lng.Elem("Wanted persons");
             Icon = WindowIcon;
@@ -77,6 +79,7 @@ namespace LiveView.Forms
                 filterTimer.Start();
             };
             filterTimer.Tick += (sender, e) => ShowPersons();
+            refreshButton.Click += RefreshButton_Click;
             list.Columns.Add(Lng.Elem("Name"), 140);
             list.Columns.Add(Lng.Elem("Crime"), 130);
             list.Columns.Add(Lng.Elem("On the list"), 80);
@@ -114,9 +117,15 @@ namespace LiveView.Forms
             tools.Controls.Add(cameraTools);
             tools.Controls.Add(personTools);
 
+            var listTools = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, RowCount = 1 };
+            listTools.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            listTools.ColumnStyles.Add(new ColumnStyle());
+            listTools.Controls.Add(filterText);
+            listTools.Controls.Add(refreshButton);
+
             var split = new SplitContainer { Dock = DockStyle.Fill, Size = ClientSize, SplitterDistance = 380, FixedPanel = FixedPanel.Panel1 };
             split.Panel1.Controls.Add(list);
-            split.Panel1.Controls.Add(filterText);
+            split.Panel1.Controls.Add(listTools);
             split.Panel1.Controls.Add(status);
             split.Panel2.Controls.Add(comparer);
             split.Panel2.Controls.Add(tools);
@@ -131,22 +140,7 @@ namespace LiveView.Forms
         {
             base.OnLoad(e);
             status.Text = Lng.Elem("Loading…");
-            var persons = await Task.Run(readPersons);
-            if (IsDisposed)
-            {
-                return;
-            }
-
-            filter = await Task.Run(() => new WantedPersonFilter(persons ?? Array.Empty<WantedPerson>()));
-            if (IsDisposed)
-            {
-                return;
-            }
-
-            lastUpdate = persons == null || persons.Count == 0 ? default : persons.Max(person => person.LastSeenAt);
-            listProblem = persons == null ? Lng.Elem("The database of Kalmar cannot be read on the SQL Server of LiveView.") :
-                persons.Count == 0 ? Lng.Elem("The list is empty. Refresh the wanted persons in Kalmar first.") : null;
-            ShowPersons();
+            await ReadPersonsAsync();
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -172,6 +166,96 @@ namespace LiveView.Forms
             }
 
             base.Dispose(disposing);
+        }
+
+        private async Task ReadPersonsAsync()
+        {
+            WantedList<WantedPerson> persons = null;
+            string problem = null;
+            WantedPersonFilter newFilter = null;
+            var isAvailable = false;
+            try
+            {
+                await Task.Run(async () =>
+                {
+                    isAvailable = personSource.IsAvailable;
+                    persons = isAvailable ? await personSource.ReadAsync() : null;
+                    newFilter = new WantedPersonFilter(persons?.Items ?? Array.Empty<WantedPerson>());
+                });
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                problem = $"{Lng.Elem("The database of the wanted persons cannot be read.")} {exception.Message}";
+            }
+
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            if (problem == null)
+            {
+                filter = newFilter;
+                lastUpdate = persons?.UpdatedAt ?? default;
+
+                // The person who is compared now may have newer data.
+                selectedPerson = selectedPerson == null ? null : persons?.Items.FirstOrDefault(person => person.KoralRecordId == selectedPerson.KoralRecordId) ?? selectedPerson;
+                problem = !isAvailable ? Lng.Elem("LiveView works without an SQL Server, so there is no database for the wanted persons.") :
+                    persons.Items.Count == 0 ? Lng.Elem("The list is empty. Press Refresh to download it from police.hu (about 6 minutes).") : null;
+            }
+
+            listProblem = problem;
+            refreshButton.Enabled = isAvailable;
+            ShowPersons();
+        }
+
+        /// <summary>The download goes on when the window is closed.</summary>
+        private async void RefreshButton_Click(object sender, EventArgs e)
+        {
+            refreshButton.Enabled = false;
+            var isUpdating = true;
+            ShowUpdateState(Lng.Elem("Refreshing…"));
+            var progress = new Progress<WantedListProgress>(value =>
+            {
+                if (isUpdating)
+                {
+                    ShowUpdateState($"{Lng.Elem("Refreshing…")} {value.PageIndex + 1}/{value.TotalPages}");
+                }
+            });
+            string problem = null;
+            try
+            {
+                await Task.Run(() => personSource.UpdateAsync(progress));
+            }
+            catch (WantedListBusyException)
+            {
+                problem = Lng.Elem("The list is being refreshed already (perhaps by another program). Press Refresh again in some minutes.");
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                problem = $"{Lng.Elem("The list cannot be refreshed.")} {exception.Message}";
+            }
+
+            isUpdating = false;
+            ShowUpdateState(problem);
+            if (!IsDisposed)
+            {
+                await ReadPersonsAsync();
+            }
+        }
+
+        private void ShowUpdateState(string text)
+        {
+            if (!IsDisposed)
+            {
+                updateState = text;
+                ShowStatus();
+            }
+        }
+
+        private void ShowStatus()
+        {
+            status.Text = $"{listProblem ?? $"{Lng.Elem("Wanted persons")}: {shownPersons.Count} ({lastUpdate.ToLocalTime():g})"}{Environment.NewLine}{updateState}";
         }
 
         private static FlowLayoutPanel CreateTools(params Control[] controls)
@@ -341,7 +425,7 @@ namespace LiveView.Forms
             }
 
             filtering = false;
-            status.Text = listProblem ?? $"{Lng.Elem("Wanted persons")}: {shownPersons.Count} ({lastUpdate.ToLocalTime():g})";
+            ShowStatus();
         }
 
         private ListViewItem ToItem(WantedPerson person)

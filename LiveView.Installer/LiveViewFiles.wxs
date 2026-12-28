@@ -353,6 +353,9 @@
             <Component Id="cmpFya_lC6HTMwlyMUFkWiQrKD6zCc" Guid="{C3B65AF2-4C8E-4E9E-914C-7BFDA62FB24B}">
                 <File Id="fil5bB5B9YYPHnO_mQ1yPAu9b1blG0" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Permissions.dll" />
             </Component>
+            <Component Id="cmpMj_VeZu69q51lc14qrDahJmmAbo" Guid="{CFC7F176-7A40-42DE-9A36-962F887335E8}">
+                <File Id="filjLF4gA1SP5nMFopCh0NK.qnETIE" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Police.Database.dll" />
+            </Component>
             <Component Id="cmp2R1dJp0JnN.dCALWcIsFn5CA.jY" Guid="{0BE26F51-3125-4B8A-8B49-8CB897A250FA}">
                 <File Id="filTnI4Ind_Z.s3reoJbT_OIPJLUNg" KeyPath="yes" Source="$(var.LvFilesSource)\Mtf.Police.dll" />
             </Component>
@@ -3211,6 +3214,7 @@
             <ComponentRef Id="cmpIRpc9Gobi3a4YyZO_CnxJ.LNArk" />
             <ComponentRef Id="cmpv0Zz99qhPGWDxa7N88CCmj2liXE" />
             <ComponentRef Id="cmpFya_lC6HTMwlyMUFkWiQrKD6zCc" />
+            <ComponentRef Id="cmpMj_VeZu69q51lc14qrDahJmmAbo" />
             <ComponentRef Id="cmp2R1dJp0JnN.dCALWcIsFn5CA.jY" />
             <ComponentRef Id="cmpyDH77e.FeQO8AkGAWSoT6dhHiVQ" />
             <ComponentRef Id="cmpcEuPr_kg.5KFr.jcO0myMHdzGDY" />

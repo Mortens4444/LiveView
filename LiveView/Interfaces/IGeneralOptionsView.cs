@@ -61,6 +61,10 @@ namespace LiveView.Interfaces
 
         TextBox TbDatabaseName { get; }
 
+        TextBox TbPoliceDataSource { get; }
+
+        TextBox TbPoliceDatabaseName { get; }
+
         TextBox TbPassword { get; }
         
         NumericUpDown NudConnectionTimeout { get; }

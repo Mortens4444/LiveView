@@ -69,6 +69,10 @@ namespace LiveView.Forms
 
         public TextBox TbDatabaseName => tbDatabaseName;
 
+        public TextBox TbPoliceDataSource => tbPoliceDataSource;
+
+        public TextBox TbPoliceDatabaseName => tbPoliceDatabaseName;
+
         public MtfPictureBox PbStatus => pbStatus;
 
         public MtfPictureBox PbNoSignalImage => pbNoSignalImage;
