@@ -128,6 +128,7 @@ namespace LiveView.Presenters
             view.ChkOpenMotionPopupWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.OpenMotionPopupWhenProgramStarts, false);
             view.ChkOpenControlCenterWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.OpenControlCenterWhenProgramStarts, true);
             view.ChkStartWebServerWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.StartWebServerWhenProgramStarts, false);
+            view.ChkStartAgentWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.StartAgentWhenProgramStarts, false);
             view.ChkUseCustomNoSignalImage.Checked = generalOptionsRepository.Get(Setting.UseCustomNoSignalImage, false);
             view.ChkVerboseDebugLogging.Checked = generalOptionsRepository.Get(Setting.VerboseDebugLogging, false);
 
@@ -196,6 +197,7 @@ namespace LiveView.Presenters
             view.ChkOpenMotionPopupWhenProgramStarts.Checked = true;
             view.ChkOpenControlCenterWhenProgramStarts.Checked = false;
             view.ChkStartWebServerWhenProgramStarts.Checked = false;
+            view.ChkStartAgentWhenProgramStarts.Checked = false;
             view.ChkUseCustomNoSignalImage.Checked = false;
             view.ChkVerboseDebugLogging.Checked = false;
 
@@ -226,6 +228,7 @@ namespace LiveView.Presenters
             view.ChkOpenMotionPopupWhenProgramStarts.Checked = false;
             view.ChkOpenControlCenterWhenProgramStarts.Checked = false;
             view.ChkStartWebServerWhenProgramStarts.Checked = false;
+            view.ChkStartAgentWhenProgramStarts.Checked = false;
             view.ChkUseCustomNoSignalImage.Checked = false;
             view.ChkVerboseDebugLogging.Checked = false;
 
@@ -302,6 +305,7 @@ namespace LiveView.Presenters
             generalOptionsRepository.Set(Setting.OpenMotionPopupWhenProgramStarts, view.ChkOpenMotionPopupWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.OpenControlCenterWhenProgramStarts, view.ChkOpenControlCenterWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.StartWebServerWhenProgramStarts, view.ChkStartWebServerWhenProgramStarts.Checked);
+            generalOptionsRepository.Set(Setting.StartAgentWhenProgramStarts, view.ChkStartAgentWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.UseCustomNoSignalImage, view.ChkUseCustomNoSignalImage.Checked);
             generalOptionsRepository.Set(Setting.VerboseDebugLogging, view.ChkVerboseDebugLogging.Checked);
 

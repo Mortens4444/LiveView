@@ -1,9 +1,11 @@
 ﻿using LiveView.Agent.Dto;
 using LiveView.Agent.Services;
+using LiveView.Core.Dto;
 using LiveView.Core.Enums.Network;
 using LiveView.Core.Extensions;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
+using LiveView.Core.Services.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.Extensions;
@@ -16,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -72,7 +75,8 @@ namespace LiveView.Agent
         /// The VNC password encrypted with the camera stream password (SharedSecretProtector), so that LiveView does not have
         /// to ask for it; the connection itself is plain text. Empty: LiveView asks for it.
         /// </param>
-        public async Task ConnectAsync(string serverIp, ushort serverPort, ushort vncServerPort, string protectedVncPassword, CancellationToken cancellationToken = default)
+        /// <param name="screenCameras">LiveView shows their addresses. Null: the screens are not shared as cameras.</param>
+        public async Task ConnectAsync(string serverIp, ushort serverPort, ushort vncServerPort, string protectedVncPassword, ScreenCameras screenCameras, CancellationToken cancellationToken = default)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -83,10 +87,9 @@ namespace LiveView.Agent
                     client.DataArrived += ClientDataArrivedEventHandler;
                     client.Connect();
                     var hostInfo = client.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
-                    if (await client.SendAsync($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|{vncServerPort}|{protectedVncPassword}", true).ConfigureAwait(false))
+                    if (await client.SendAsync($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|{vncServerPort}|{protectedVncPassword}|{GetScreenAddresses(screenCameras, client.Socket)}", true).ConfigureAwait(false))
                     {
-                        var displays = displayManager.GetAll();
-                        foreach (var display in displays)
+                        foreach (var display in GetDisplays())
                         {
                             display.Host = client.Socket.LocalEndPoint.ToString();
                             Console.WriteLine($"Registering display {display}.");
@@ -124,6 +127,24 @@ namespace LiveView.Agent
 
                 await Task.Delay(5000, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>None when LiveView started this agent: it runs on the same computer, it would show every display twice.</summary>
+        private List<DisplayDto> GetDisplays()
+        {
+            return LocalAgent.IsStartedByLiveView ? new List<DisplayDto>() : displayManager.GetAll();
+        }
+
+        /// <summary>The addresses of the screen cameras that the computer of LiveView can reach, separated by semicolons.</summary>
+        private static string GetScreenAddresses(ScreenCameras screenCameras, Socket socket)
+        {
+            if (screenCameras == null)
+            {
+                return String.Empty;
+            }
+
+            var isLiveViewOnThisComputer = ((IPEndPoint)socket.LocalEndPoint).Address.Equals(((IPEndPoint)socket.RemoteEndPoint).Address);
+            return screenCameras.IsLocalOnly && !isLiveViewOnThisComputer ? String.Empty : String.Join(";", screenCameras.Addresses);
         }
 
         private void ClientDataArrivedEventHandler(object sender, DataArrivedEventArgs e)
@@ -164,8 +185,7 @@ namespace LiveView.Agent
             {
                 var hostInfo = client.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
                 client.Send($"{NetworkCommand.UnregisterAgent}|{hostInfo}|{Dns.GetHostName()}", true);
-                var displays = displayManager.GetAll();
-                foreach (var display in displays)
+                foreach (var display in GetDisplays())
                 {
                     display.Host = client.Socket?.LocalEndPoint?.ToString();
                     client.Send($"{NetworkCommand.UnregisterDisplay}|{display.Serialize()}", true);

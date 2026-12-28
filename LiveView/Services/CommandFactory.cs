@@ -24,8 +24,8 @@ namespace LiveView.Services
 
                 if (message.StartsWith($"{NetworkCommand.RegisterAgent}|"))
                 {
-                    // The fifth part (the encrypted VNC password) is sent by the newer Windows agents only.
-                    result.Add(new RegisterAgentCommand(messageParts[1], messageParts[2], messageParts[3], messageParts.Length > 4 ? messageParts[4] : null, socket, dependencies));
+                    // The fifth part (the encrypted VNC password) and the sixth one (the addresses of the screen cameras) are sent by the newer Windows agents only.
+                    result.Add(new RegisterAgentCommand(messageParts[1], messageParts[2], messageParts[3], messageParts.Length > 4 ? messageParts[4] : null, messageParts.Length > 5 ? messageParts[5] : null, socket, dependencies));
                 }
                 else if (message.StartsWith($"{NetworkCommand.UnregisterAgent}|"))
                 {

@@ -30,25 +30,65 @@ The `LiveView.Agent.exe` uses an `App.config` file for its settings. Below is an
   </connectionStrings>
   <appSettings>
     <add key="StartCameras" value="[&quot;0&quot;,&quot;E:\\Video\\Natasha Bedingfield - Pocketful of Sunshine (Official Video).mp4&quot;]" />
-    <add key="LiveViewServer.IpAddress" value="192.168.0.134" />
-    <add key="LiveViewServer.ListenerPort" value="4444" />
+    <add key="LiveView.Server.IpAddress" value="192.168.0.134" />
+    <add key="LiveView.Server.ListenerPort" value="4444" />
   </appSettings>
 </configuration>
 ```
 
 ### Configuration Parameters
 
-- **LiveViewServer.IpAddress**: The IP address of the LiveView machine.
-- **LiveViewServer.ListenerPort**: The port where LiveView listens for connections.
-- **StartCameras**: Specifies which video files or video sources should be started.
-  - Example: `<add key="StartCameras" value="1" />` starts the video source with index `1`.
-  - Alternatively, a specific video file can be started by providing the file path.
+- **LiveView.Server.IpAddress**: The IP address of the LiveView machine.
+- **LiveView.Server.ListenerPort**: The port where LiveView listens for connections.
+- **StartCameras**: A JSON list of the video sources and video files that should be started.
+  - Example: `<add key="StartCameras" value="[&quot;1&quot;]" />` starts the video source with index `1`.
+  - Alternatively, a specific video file can be started by providing the file path, with `\\` for every `\`.
+  - `[]` starts none.
+
+### The agent of the LiveView computer
+
+LiveView can start the agent of its own computer, so the webcams and the desktop of this computer can be watched like those of the others.
+
+1. Turn on **Options > General options > General > Start agent on this computer when program starts** (off by default).
+2. Restart LiveView. The agent starts without a window, and stops with LiveView.
+3. To share the screens as cameras, open **Main > Server and camera management**, select the agent of this computer under **Agents** (or its "Screen cameras: not available" line), press **Modify**, and set a password of 8-32 characters.
+
+Where its settings come from:
+
+| Setting | Source |
+|---|---|
+| Address of LiveView, database, camera stream password | This LiveView, whatever `LiveView.Agent.dll.config` says. |
+| Password of the screen cameras | The one set with **Modify**. When it is empty, `ScreenCameras.Password` of `LiveView.Agent.dll.config`. When that is empty too, the screens are not shared as cameras. |
+| Everything else (`StartCameras`, the other `ScreenCameras` settings) | `LiveView.Agent.dll.config`. |
+
+- **Modify** needs the permission to change the general options. The password is stored encrypted in the database, and a running agent restarts with it at once, so its cameras stop for a few seconds. Set the new password in the cameras that show the screens, and in `recorder.json`, too.
+- The password of the agent of another computer, or of one started by hand, cannot be set here: it is in the `LiveView.Agent.dll.config` next to that agent.
+- A webcam in `StartCameras` is in use while the agent runs, so other programs may not be able to open it. Set `[]` to share no webcam.
+- The agent also runs a VNC server, as on every computer, even when the screens are not shared as cameras: the desktop can be seen and controlled with it. It accepts connections from the network too, with a new random password at every start, which LiveView gets by itself.
+- It is not started when this user already runs an agent on the computer. The reason is in the Log viewer.
+
+### What is available
+
+**Main > Server and camera management** shows what runs, and follows the changes while it is open:
+
+| Under | Line | Meaning |
+|---|---|---|
+| **Agents** | `OFFICE (192.168.0.20:50123)` | A connected agent: the name of its computer and its address. The lines below are under it. |
+| | `0` | A webcam or a video file it shares (`StartCameras`). |
+| | `http://127.0.0.1:4447/screen/1` | A screen camera, the user name is `screen`. Those of another computer are listed only when they can be reached from here (`ScreenCameras.IpAddress`). |
+| | `VNC: 192.168.0.20:50124` | Its desktop, for **Tools > VNC client**. |
+| | `Screen cameras: not available` | Only at the agent that LiveView started: they have no password, or they could not be started (e.g. their port is in use, see the Log viewer). |
+| | `Agent of this computer: Starting...` or `Not running` | The agent of the LiveView computer has not connected yet, is turned off, or has stopped. |
+| **Web server** | `https://192.168.0.10:7125/mobile/` | The address to open on the phone ([LiveView on a phone](#liveview-on-a-phone)). |
+| | `Starting...` or `Not running` | The web server is not available yet, is turned off, or has stopped. |
+
+When something has stopped or could not start, the tooltip of its "Not running" line is the reason. It is in the Log viewer too.
 
 ---
 
 ## The screens of a computer as cameras
 
-`LiveView.Agent.exe` can share the Windows screens of the computer it runs on as IP cameras (MJPEG streams), so LiveView shows them and the recorder records them like any other camera. It is off until a password is set in `LiveView.Agent.dll.config`; restart the agent after a change:
+`LiveView.Agent.exe` can share the Windows screens of the computer it runs on as IP cameras (MJPEG streams), so LiveView shows them and the recorder records them like any other camera. It is off until it has a password. For the agent that LiveView starts, [set it in LiveView](#the-agent-of-the-liveview-computer). Everything else, and the password of an agent started in another way, is in `LiveView.Agent.dll.config`; restart the agent after a change:
 
 | Setting | Meaning |
 |---|---|
@@ -110,7 +150,7 @@ The stream URL and the custom commands of a camera (camera properties) can hold 
 `LiveView.WebApi` has a page for phones (Android and iPhone, in the browser): the cameras of the user, their live picture, PTZ and presets.
 
 1. LiveView must use the SQL Server database (not the in-memory mode).
-2. Turn on "Start web server when program starts" in the general options (General tab, off by default) and restart LiveView: it starts the web server too, and the web server stops with LiveView. The address to open on the phone (`https://...:7125/mobile/`) is in the Log Viewer, and so is the reason when the web server cannot run (e.g. the port is in use). The ASP.NET Core Runtime 11 (x86) must be installed.
+2. Turn on "Start web server when program starts" in the general options (General tab, off by default) and restart LiveView: it starts the web server too, and the web server stops with LiveView. The address to open on the phone (`https://...:7125/mobile/`) is in the server and camera management under **Web server**, and so is the reason when the web server cannot run (e.g. the port is in use). Both are in the Log Viewer too. The ASP.NET Core Runtime 11 (x86) must be installed.
 3. If the phone cannot reach it, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView phone access' -Direction Inbound -Protocol TCP -LocalPort 7125 -Profile Private -Action Allow`
 4. The phone warns about the certificate once: LiveView makes it itself, accept it. Log in with a LiveView user (again after every restart of LiveView).
 5. "Add to Home screen" in the menu of the browser makes an icon for it.

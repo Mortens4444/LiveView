@@ -40,7 +40,26 @@ namespace LiveView.Agent
         static Program()
         {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-            databaseInitialized = DatabaseInitializer.Initialize("LiveViewConnectionString");
+            databaseInitialized = InitializeStorage();
+        }
+
+        /// <summary>The same storage as the one of the LiveView that started this agent. An agent started in another way uses its own connection string.</summary>
+        private static bool InitializeStorage()
+        {
+            var connectionString = LocalAgent.TakeConnectionString();
+            if (DatabaseInitializer.IsInMemoryStorageRequested)
+            {
+                DatabaseInitializer.UseInMemoryStorage(readOnly: true);
+                return true;
+            }
+
+            if (!String.IsNullOrEmpty(connectionString))
+            {
+                DatabaseInitializer.InitializeWithConnectionString(connectionString);
+                return true;
+            }
+
+            return DatabaseInitializer.Initialize("LiveViewConnectionString");
         }
 
         static void Main(string[] args)
@@ -103,7 +122,7 @@ namespace LiveView.Agent
             var serverPort = AppConfig.GetUInt16WithThrowOnError(Database.Constants.LiveViewServerListenerPort);
             if (serverPort != default)
             {
-                Task.Run(() => liveViewConnector.ConnectAsync(serverIp, serverPort, vncServer.CommandServer.ListenerPortOfServer, protectedVncPassword, videoCaptureServer.CancellationTokenSource.Token)).Wait();
+                Task.Run(() => liveViewConnector.ConnectAsync(serverIp, serverPort, vncServer.CommandServer.ListenerPortOfServer, protectedVncPassword, screenCameras, videoCaptureServer.CancellationTokenSource.Token)).Wait();
             }
             else
             {

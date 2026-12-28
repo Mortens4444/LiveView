@@ -27,6 +27,8 @@ namespace LiveView
 
         public readonly static ConcurrentDictionary<string, DateTimeOffset> AgentPingTimes = new ConcurrentDictionary<string, DateTimeOffset>(); // Agent IP address:port, last ping time
 
+        public readonly static ConcurrentDictionary<string, AgentInfo> AgentInfos = new ConcurrentDictionary<string, AgentInfo>(); // Agent IP address:port, what the agent sent about itself
+
         /// <summary>
         /// The VNC passwords the agents sent when they registered (in memory only), by <see cref="GetVncPasswordKey"/>.
         /// </summary>
@@ -55,6 +57,9 @@ namespace LiveView
         public static DisplayDto FullScreenDisplay { get; set; }
        
         public static NetworkServer Server { get; set; }
+
+        /// <summary>False when the server could not be started (its port is in use): the agents cannot connect.</summary>
+        public static bool IsServerStarted { get; set; }
 
         /// <summary>A camera window has closed itself. When an agent started it, there is nothing to stop on the computer of that agent any more.</summary>
         public static void RemoveCamera(Socket cameraSocket)
@@ -97,6 +102,7 @@ namespace LiveView
             }
 
             // At the end: if something failed above, the agent is removed again at the next check (see MainPresenter).
+            AgentInfos.TryRemove(hostInfo, out _);
             AgentPingTimes.TryRemove(hostInfo, out _);
         }
     }

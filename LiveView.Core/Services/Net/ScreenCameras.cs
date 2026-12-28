@@ -27,6 +27,7 @@ namespace LiveView.Core.Services.Net
 
         internal ScreenCameras(IEnumerable<int> screenNumbers, string password, IPAddress ipAddress, ushort port, int fps, int maxWidth, SharedPrograms programs, ILogger logger)
         {
+            IsLocalOnly = IPAddress.IsLoopback(ipAddress);
             server = new MjpegServer(UserName, password, ipAddress, port) { FPS = fps };
             server.ErrorOccurred += (sender, e) => logger.LogError($"Screen cameras: {e.Exception.GetBaseException().Message}");
             foreach (var number in screenNumbers)
@@ -36,6 +37,12 @@ namespace LiveView.Core.Services.Net
             server.AddSource(AllScreens, new ScreenCameraImageSource { MaxWidth = maxWidth });
             server.SourceResolver = name => programs.GetSource(name, maxWidth);
         }
+
+        /// <summary>The URLs of the cameras, without the user name and the password.</summary>
+        public IReadOnlyList<string> Addresses { get; private set; } = Array.Empty<string>();
+
+        /// <summary>True when only the programs of this computer can watch them.</summary>
+        public bool IsLocalOnly { get; }
 
         internal IEnumerable<string> Names => server.SourceNames;
 
@@ -68,8 +75,8 @@ namespace LiveView.Core.Services.Net
                 result.Listen();
 
                 var host = ipAddress.Equals(IPAddress.Any) ? Dns.GetHostName() : ipAddress.ToString();
-                logger.LogInformation($"The screens of this computer are cameras (user name: {UserName}, password: {Database.Constants.ScreenCamerasPassword}): " +
-                    String.Join(", ", result.Names.Concat(programs.CameraNames).Select(name => $"http://{host}:{result.Port}/{name}")));
+                result.Addresses = result.Names.Concat(programs.CameraNames).Select(name => $"http://{host}:{result.Port}/{name}").ToList();
+                logger.LogInformation($"The screens of this computer are cameras (user name: {UserName}, password: {Database.Constants.ScreenCamerasPassword}): {String.Join(", ", result.Addresses)}");
                 return result;
             }
             catch (Exception ex)

@@ -1,5 +1,6 @@
 ﻿using LiveView.Core.Interfaces;
 using LiveView.Core.Services.Net;
+using LiveView.Dto;
 using LiveView.Models.Dependencies;
 using Microsoft.Extensions.Logging;
 using Mtf.Extensions;
@@ -15,6 +16,7 @@ namespace LiveView.Network.Commands
         private readonly string hostName;
         private readonly ushort vncServerPort;
         private readonly string protectedVncPassword;
+        private readonly string screenAddresses;
         private readonly Socket agentSocket;
         private readonly MainPresenterDependencies dependencies;
 
@@ -22,18 +24,26 @@ namespace LiveView.Network.Commands
         /// The VNC password of the agent, encrypted with the camera stream password (SharedSecretProtector); null or empty
         /// if the agent has no camera stream password (or is older).
         /// </param>
-        public RegisterAgentCommand(string hostInfo, string hostName, string vncServerPort, string protectedVncPassword, Socket agentSocket, MainPresenterDependencies dependencies)
+        /// <param name="screenAddresses">The URLs of the screen cameras of the agent, separated by semicolons; null or empty if it has none (or is older).</param>
+        public RegisterAgentCommand(string hostInfo, string hostName, string vncServerPort, string protectedVncPassword, string screenAddresses, Socket agentSocket, MainPresenterDependencies dependencies)
         {
             this.hostInfo = hostInfo;
             this.hostName = hostName;
             _ = UInt16.TryParse(vncServerPort, out this.vncServerPort);
             this.protectedVncPassword = protectedVncPassword;
+            this.screenAddresses = screenAddresses;
             this.agentSocket = agentSocket;
             this.dependencies = dependencies;
         }
 
         public void Execute()
         {
+            Globals.AgentInfos[hostInfo] = new AgentInfo
+            {
+                HostName = hostName,
+                VncServerPort = vncServerPort,
+                ScreenAddresses = (screenAddresses ?? String.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries)
+            };
             Globals.Agents[hostInfo] = agentSocket; // It may be there with its previous connection.
             var serverIp = hostInfo.GetIpAddressFromEndPoint();
             var agent = dependencies.AgentRepository.SelectWhere(new { ServerIp = serverIp }).FirstOrDefault();

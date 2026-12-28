@@ -46,6 +46,7 @@ namespace LiveView.Forms
             presenter = Presenter as ServerAndCameraManagementPresenter;
             presenter.ChangeButtonStates(null);
             permissionManager.EnsurePermissions();
+            presenter.FollowAvailability();
             presenter.Load();
         }
 
@@ -117,6 +118,7 @@ namespace LiveView.Forms
         [RequireAnyPermission(CameraManagementPermissions.Update)]
         [RequireAnyPermission(ServerManagementPermissions.Update)]
         [RequireAnyPermission(DatabaseServerManagementPermissions.Update)]
+        [RequireAnyPermission(SettingsManagementPermissions.UpdateStatic)]
         private void BtnModify_Click(object sender, EventArgs e)
         {
             presenter.Modify();

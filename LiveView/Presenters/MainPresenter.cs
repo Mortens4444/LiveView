@@ -281,6 +281,7 @@ namespace LiveView.Presenters
             RegisterHotkey();
             StartServer();
             StartWebServer();
+            LocalAgentStarter.Start(generalOptionsRepository, Logger);
             LoadFirstMap();
             LoadEvents();
             CheckLanguageFile();
@@ -358,6 +359,7 @@ namespace LiveView.Presenters
                     // independently of the network the machine is connected to. Agents on other machines still use their config.
                     Environment.SetEnvironmentVariable(Database.Constants.LiveViewServerIpAddress, IPAddress.Loopback.ToString());
                     view.TsslServerData.Text = $"{Globals.Server.Socket.LocalEndPoint} ({Lng.Elem("Listening on")}: {String.Join(", ", NetUtils.GetLocalIPAddresses(AddressFamily.InterNetwork))})";
+                    Globals.IsServerStarted = true;
                 }
                 else
                 {
@@ -380,15 +382,16 @@ namespace LiveView.Presenters
 
             if (Database.Services.DatabaseInitializer.IsInMemoryStorage)
             {
-                Logger.LogWarning(ApplicationManagementPermissions.Start, "The web server is not started: it needs the database, but LiveView runs in in-memory mode.");
+                const string reason = "The web server is not started: it needs the database, but LiveView runs in in-memory mode.";
+                WebServer.Program.Fail(reason);
+                Logger.LogWarning(ApplicationManagementPermissions.Start, reason);
                 return;
             }
 
             try
             {
                 WebServer.Start(Database.Services.DatabaseInitializer.ConnectionString, Logger);
-                var addresses = NetUtils.GetLocalIPAddresses(AddressFamily.InterNetwork).Select(address => $"https://{address}:{WebServer.Port}/mobile/");
-                Logger.LogInfo(ApplicationManagementPermissions.Start, "Web server started: {0}", String.Join(", ", addresses));
+                Logger.LogInfo(ApplicationManagementPermissions.Start, "Web server started: {0}", String.Join(", ", WebServer.GetAddresses()));
             }
             catch (Exception ex)
             {

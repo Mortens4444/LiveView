@@ -1,6 +1,11 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
+using LiveView.Core.CustomEventArgs;
+using LiveView.Core.Enums;
+using LiveView.Core.Services;
+using LiveView.Core.Services.Net;
+using LiveView.Dto;
 using LiveView.Extensions;
 using LiveView.Forms;
 using LiveView.Interfaces;
@@ -8,6 +13,7 @@ using LiveView.Models.Dependencies;
 using LiveView.Services;
 using LiveView.Services.VideoServer;
 using Microsoft.Extensions.Logging;
+using Mtf.Extensions;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes.Enums;
 using Mtf.Permissions.Enums;
@@ -16,6 +22,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using VideoServer = Database.Models.VideoServer;
@@ -39,6 +46,9 @@ namespace LiveView.Presenters
         private const int DeleteCameraIconIndex = 6;
         private const int DatabaseServerIconIndex = 7;
         private const int AgentIconIndex = 8;
+
+        private const int MaxToolTipLength = 500;
+        private const string AgentOfThisComputer = "Agent of this computer";
 
         public ServerAndCameraManagementPresenter(ServerAndCameraManagementPresenterDependencies dependencies)
             : base(dependencies)
@@ -123,8 +133,42 @@ namespace LiveView.Presenters
                         throw new UnauthorizedAccessException(message);
                     }
                 }
+                else if (node.Tag == LocalAgent.Program)
+                {
+                    ChangeScreenCamerasPassword();
+                }
                 Load();
             }
+        }
+
+        /// <summary>The password of the screen cameras of the agent of this computer: they are off without one.</summary>
+        private void ChangeScreenCamerasPassword()
+        {
+            if (permissionManager.HasPermission(SettingsManagementPermissions.UpdateStatic) != AccessResult.Allowed)
+            {
+                var message = Lng.FormattedElem("User '{0}' has no permission to modify the agent.", args: permissionManager.CurrentUser);
+                logger.LogError(message);
+                throw new UnauthorizedAccessException(message);
+            }
+
+            // Not with the method of the base class: it would translate the password.
+            var password = view.ShowInput(Lng.Elem(AgentOfThisComputer),
+                Lng.Elem("The password of the screen cameras (their user name is screen). When it is empty, the one in the configuration file of the agent is used, and the screens are not shared if there is none."),
+                LocalAgentStarter.GetScreenCamerasPassword(generalOptionsRepository))?.Trim();
+            if (password == null)
+            {
+                return;
+            }
+
+            if (password.Length > 0 && (password.Length < CameraStreamPassword.MinLength || password.Length > LocalAgentStarter.MaxScreenCamerasPasswordLength))
+            {
+                ShowError($"The password of the screen cameras must be {CameraStreamPassword.MinLength}-{LocalAgentStarter.MaxScreenCamerasPasswordLength} characters long.");
+                return;
+            }
+
+            LocalAgentStarter.SetScreenCamerasPassword(generalOptionsRepository, password);
+            logger.LogInfo(SettingsManagementPermissions.UpdateStatic, "The password of the screen cameras has been changed.");
+            LocalAgentStarter.Restart(generalOptionsRepository, logger);
         }
 
         public void Remove()
@@ -298,22 +342,113 @@ namespace LiveView.Presenters
             var dbServerTreeNodes = CreateDatabaseTreeNodes(dbServers);
             dbServerTreeNodes.Insert(0, CreateOwnDatabaseTreeNode());
 
-            var agentTreeNodes = CreateAgentTreeNodes();
-
             TreeViewState.KeepWhile(view.ServersAndCameras, () =>
             {
                 AddNodes("Servers", videoServerTreeNodes);
                 AddNodes("DBServers", dbServerTreeNodes);
-                AddNodes("Agents", agentTreeNodes);
+                AddAvailabilityNodes();
             });
 
             // The tree selects another node without an AfterSelect event when the selected one has been deleted.
             ChangeButtonStates(view.ServersAndCameras.SelectedNode);
         }
 
-        private static List<TreeNode> CreateAgentTreeNodes()
+        /// <summary>Keeps the agents and the web server up to date: they may start and stop while the window is open.</summary>
+        public void FollowAvailability()
+        {
+            var form = view.GetSelf();
+
+            // The changes come from other threads, which must not wait for the window.
+            void Refresh()
+            {
+                try
+                {
+                    if (form.IsHandleCreated)
+                    {
+                        form.BeginInvoke(new Action(RefreshAvailability));
+                    }
+                }
+                catch (InvalidOperationException)
+                {
+                    // The window has been closed meanwhile.
+                }
+            }
+
+            void VideoCaptureSources_Changed(object sender, DictionaryChangedEventArgs<Socket, Dictionary<string, string>> e) => Refresh();
+            void Program_StateChanged(object sender, EventArgs e) => Refresh();
+
+            Globals.VideoCaptureSources.Changed += VideoCaptureSources_Changed;
+            LocalAgent.Program.StateChanged += Program_StateChanged;
+            WebServer.Program.StateChanged += Program_StateChanged;
+            form.Disposed += (sender, e) =>
+            {
+                Globals.VideoCaptureSources.Changed -= VideoCaptureSources_Changed;
+                LocalAgent.Program.StateChanged -= Program_StateChanged;
+                WebServer.Program.StateChanged -= Program_StateChanged;
+            };
+        }
+
+        private void RefreshAvailability()
+        {
+            if (view.ServersAndCameras.IsDisposed)
+            {
+                return;
+            }
+
+            TreeViewState.KeepWhile(view.ServersAndCameras, AddAvailabilityNodes);
+            ChangeButtonStates(view.ServersAndCameras.SelectedNode);
+        }
+
+        private void AddAvailabilityNodes()
+        {
+            AddNodes("Agents", CreateAgentTreeNodes(LocalAgent.Program));
+            AddNodes("WebServer", CreateWebServerTreeNodes(WebServer.Program, WebServer.GetAddresses()));
+        }
+
+        /// <summary>The addresses of the web server while it runs, otherwise its state.</summary>
+        public static List<TreeNode> CreateWebServerTreeNodes(CompanionProgram webServer, IEnumerable<string> addresses)
+        {
+            if (webServer.State != CompanionProgramState.Running)
+            {
+                return new List<TreeNode> { CreateStateTreeNode(webServer, String.Empty, ServerIconIndex) };
+            }
+
+            return addresses.Select(address => new TreeNode(address, ServerIconIndex, ServerIconIndex)
+            {
+                Name = address,
+                ToolTipText = Lng.Elem("The page for phones, open it in the browser")
+            }).ToList();
+        }
+
+        private static TreeNode CreateStateTreeNode(CompanionProgram program, string prefix, int iconIndex)
+        {
+            var state = program.State;
+            var toolTip = state switch
+            {
+                CompanionProgramState.NotStarted => Lng.Elem("It starts with LiveView when it is turned on in the general options"),
+                CompanionProgramState.Failed => program.Error,
+                _ => String.Empty
+            };
+            return new TreeNode(prefix + Lng.Elem(state == CompanionProgramState.Starting ? "Starting..." : "Not running"), iconIndex, iconIndex)
+            {
+                Name = "State",
+                ToolTipText = toolTip.Length > MaxToolTipLength ? $"{toolTip.Substring(0, MaxToolTipLength)}..." : toolTip
+            };
+        }
+
+        /// <summary>The connected agents with what they share, and the agent of this computer when it should run but has not connected.</summary>
+        public static List<TreeNode> CreateAgentTreeNodes(CompanionProgram localAgent)
         {
             var agentTreeNodes = new List<TreeNode>();
+
+            // One that was not started by LiveView (e.g. by hand) is an agent like the ones of the other computers.
+            if (localAgent.State != CompanionProgramState.Running && (localAgent.State != CompanionProgramState.NotStarted || !Globals.AgentInfos.Values.Any(LocalAgentStarter.IsOnThisComputer)))
+            {
+                var stateTreeNode = CreateStateTreeNode(localAgent, $"{Lng.Elem(AgentOfThisComputer)}: ", AgentIconIndex);
+                stateTreeNode.Tag = localAgent;
+                agentTreeNodes.Add(stateTreeNode);
+            }
+
             foreach (var agent in Globals.VideoCaptureSources)
             {
                 var endPoint = agent.Key.GetRemoteEndPointOrNull()?.ToString();
@@ -322,7 +457,14 @@ namespace LiveView.Presenters
                     continue; // The agent has disconnected, it is removed soon.
                 }
 
-                var agentTreeNode = new TreeNode(endPoint, AgentIconIndex, AgentIconIndex)
+                var hostInfo = Globals.Agents.FirstOrDefault(registeredAgent => registeredAgent.Value == agent.Key).Key;
+                AgentInfo agentInfo = null;
+                if (hostInfo != null)
+                {
+                    Globals.AgentInfos.TryGetValue(hostInfo, out agentInfo);
+                }
+
+                var agentTreeNode = new TreeNode(String.IsNullOrEmpty(agentInfo?.HostName) ? endPoint : $"{agentInfo.HostName} ({endPoint})", AgentIconIndex, AgentIconIndex)
                 {
                     Name = endPoint
                 };
@@ -336,9 +478,51 @@ namespace LiveView.Presenters
                     agentTreeNode.Nodes.Add(cameraTreeNode);
                 }
 
+                AddDesktopNodes(agentTreeNode, agentInfo, endPoint.GetIpAddressFromEndPoint());
+                if (localAgent.State == CompanionProgramState.Running && LocalAgentStarter.IsOnThisComputer(agentInfo))
+                {
+                    agentTreeNode.Tag = localAgent;
+                    agentTreeNode.ToolTipText = Lng.Elem("The Modify button sets the password of the screen cameras");
+                    if (agentInfo.ScreenAddresses.Count == 0)
+                    {
+                        agentTreeNode.Nodes.Add(new TreeNode(Lng.Elem("Screen cameras: not available"), CameraIconIndex, CameraIconIndex)
+                        {
+                            Name = "ScreenCameras",
+                            Tag = localAgent,
+                            ToolTipText = Lng.Elem("They have no password (the Modify button sets it), or they could not be started (e.g. their port is in use, see the Log viewer)")
+                        });
+                    }
+                }
                 agentTreeNodes.Add(agentTreeNode);
             }
             return agentTreeNodes;
+        }
+
+        /// <summary>Where the desktop of the agent can be seen: its screen cameras and its VNC server.</summary>
+        private static void AddDesktopNodes(TreeNode agentTreeNode, AgentInfo agentInfo, string ipAddress)
+        {
+            if (agentInfo == null)
+            {
+                return;
+            }
+
+            foreach (var screenAddress in agentInfo.ScreenAddresses)
+            {
+                agentTreeNode.Nodes.Add(new TreeNode(screenAddress, CameraIconIndex, CameraIconIndex)
+                {
+                    Name = screenAddress,
+                    ToolTipText = $"{Lng.Elem("Username")}: {ScreenCameras.UserName}"
+                });
+            }
+
+            if (agentInfo.VncServerPort > 0)
+            {
+                agentTreeNode.Nodes.Add(new TreeNode($"VNC: {ipAddress}:{agentInfo.VncServerPort}", ServerIconIndex, ServerIconIndex)
+                {
+                    Name = "VNC",
+                    ToolTipText = Lng.Elem("The desktop of the agent, open it with the VNC client of LiveView")
+                });
+            }
         }
 
         /// <summary>
@@ -450,13 +634,15 @@ namespace LiveView.Presenters
             var cameraSelected = treeNode?.Tag is Camera;
             var serverSelected = treeNode?.Tag is VideoServer;
             var dbServerSelected = treeNode?.Tag is DatabaseServer;
+            var localAgentSelected = treeNode?.Tag == LocalAgent.Program;
 
             view.BtnNewCamera.Enabled = permissionManager.HasPermission(CameraManagementPermissions.Create) == AccessResult.Allowed &&
                 permissionManager.HasPermission(ServerManagementPermissions.Update) == AccessResult.Allowed && serverSelected;
 
             view.BtnModify.Enabled = (permissionManager.HasPermission(CameraManagementPermissions.Update) == AccessResult.Allowed && cameraSelected) ||
                 (permissionManager.HasPermission(ServerManagementPermissions.Update) == AccessResult.Allowed && serverSelected) ||
-                (permissionManager.HasPermission(DatabaseServerManagementPermissions.Update) == AccessResult.Allowed && dbServerSelected);
+                (permissionManager.HasPermission(DatabaseServerManagementPermissions.Update) == AccessResult.Allowed && dbServerSelected) ||
+                (permissionManager.HasPermission(SettingsManagementPermissions.UpdateStatic) == AccessResult.Allowed && localAgentSelected);
             
             view.BtnRemove.Enabled = (permissionManager.HasPermission(CameraManagementPermissions.Delete) == AccessResult.Allowed && cameraSelected) ||
                 (permissionManager.HasPermission(ServerManagementPermissions.Delete) == AccessResult.Allowed && serverSelected) ||

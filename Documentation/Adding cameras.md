@@ -101,15 +101,12 @@ The screen of another computer can be recorded without the recorder too: **Tools
 
 ## 7. Example: a screen or a program of this computer
 
-1. Open `LiveView.Agent.dll.config` (after an installation in `C:\Program Files\Sziltech\LiveView`) as administrator, and set:
+1. Only for the window of a program: open `LiveView.Agent.dll.config` (after an installation in `C:\Program Files\Sziltech\LiveView`) as administrator, and set the names of the programs. The other settings are in the [ReadMe](../ReadMe.md#the-screens-of-a-computer-as-cameras).
 
    ```xml
-   <add key="ScreenCameras.Password" value="a password of its own" />
    <add key="ScreenCameras.Programs" value="notepad" />
    ```
-
-   The second one is needed only for the window of a program. The other settings are in the [ReadMe](../ReadMe.md#the-screens-of-a-computer-as-cameras).
-2. Start `LiveView.Agent.exe` again. It writes the addresses of the cameras to its log.
+2. Turn on **Options > General options > General > Start agent on this computer when program starts**, and restart LiveView. In the server and camera management select the agent of this computer under **Agents**, press **Modify**, and give the screens a password of their own (8-32 characters). A few seconds later the addresses of the screens are under the agent. What else the agent does: [ReadMe](../ReadMe.md#the-agent-of-the-liveview-computer).
 3. Add an "Other camera" (step 2) with these properties (step 3):
 
    | Property | Value |
@@ -132,7 +129,7 @@ The screen of another computer can be recorded without the recorder too: **Tools
 | Nothing, and the camera has a password | `{username}:{password}@` is in the stream URL. |
 | "No permission" | Step 4. |
 | Nothing from an RTSP camera | The mode is not `MortoGraphy`; try `Vlc` or `FFMpeg`. |
-| Nothing from a screen or a program | The agent runs, its password is set, the computer is not locked, and the window of the program is not minimized. |
+| Nothing from a screen or a program | The agent runs (the tooltip of "Not running" under **Agents** in the server and camera management is the reason when it has stopped), the password of the camera is the one set there, the computer is not locked, and the window of the program is not minimized. |
 | Nothing from the camera of an agent | The agent is listed under **Agents** in the server and camera management, and has the password of **Options > General options > Camera streams**. |
 | It is shown, but not recorded | The **Motion recording** tab of the camera, and the log of the recorder in `C:\ProgramData\Sziltech\LiveView\Logs`. |
 
@@ -165,4 +162,4 @@ The screen of another computer can be recorded without the recorder too: **Tools
 | Tools > Log viewer / VNC client | Eszközök > Log néző / VNC kliens |
 | Options > General options | Beállítások > Általános beállítások |
 
-"Other camera (its properties have to be set)", "Motion recording", "Camera streams" and "Start recording" have no translation yet, they are in English in every language.
+"Other camera (its properties have to be set)", "Motion recording", "Camera streams", "Start agent on this computer when program starts", "Agents", "Web server" and "Start recording" have no translation yet, they are in English in every language.

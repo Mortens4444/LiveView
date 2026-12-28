@@ -42,6 +42,8 @@ namespace LiveView.Forms
         public CheckBox ChkOpenControlCenterWhenProgramStarts => chkOpenControlCenterWhenProgramStarts;
 
         public CheckBox ChkStartWebServerWhenProgramStarts => chkStartWebServerWhenProgramStarts;
+
+        public CheckBox ChkStartAgentWhenProgramStarts => chkStartAgentWhenProgramStarts;
         
         public CheckBox ChkUseCustomNoSignalImage => chkUseCustomNoSignalImage;
 

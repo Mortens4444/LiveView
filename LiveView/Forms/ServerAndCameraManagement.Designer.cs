@@ -33,6 +33,7 @@
             var treeNode4 = new System.Windows.Forms.TreeNode("Servers", 0, 0);
             var treeNode5 = new System.Windows.Forms.TreeNode("DB servers", 7, 7);
             var treeNode6 = new System.Windows.Forms.TreeNode("Agents", 8, 8);
+            var treeNode7 = new System.Windows.Forms.TreeNode("Web server", 1, 1);
             ttHint = new System.Windows.Forms.ToolTip(components);
             ilImages = new System.Windows.Forms.ImageList(components);
             btnMotionDetection = new System.Windows.Forms.Button();
@@ -220,7 +221,11 @@
             treeNode6.Name = "Agents";
             treeNode6.SelectedImageIndex = 8;
             treeNode6.Text = "Agents";
-            tvServersAndCameras.Nodes.AddRange(new System.Windows.Forms.TreeNode[] { treeNode4, treeNode5, treeNode6 });
+            treeNode7.ImageIndex = 1;
+            treeNode7.Name = "WebServer";
+            treeNode7.SelectedImageIndex = 1;
+            treeNode7.Text = "Web server";
+            tvServersAndCameras.Nodes.AddRange(new System.Windows.Forms.TreeNode[] { treeNode4, treeNode5, treeNode6, treeNode7 });
             tvServersAndCameras.SelectedImageIndex = 0;
             tvServersAndCameras.ShowNodeToolTips = true;
             tvServersAndCameras.ShowPlusMinusOnRootNodes = true;

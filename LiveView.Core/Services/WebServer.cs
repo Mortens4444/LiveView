@@ -1,10 +1,14 @@
 using Database.Services;
 using Microsoft.Extensions.Logging;
+using Mtf.Network.Services;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Security.Cryptography;
-using System.Text;
 
 namespace LiveView.Core.Services
 {
@@ -13,7 +17,7 @@ namespace LiveView.Core.Services
     /// <list type="bullet">
     /// <item>It gets the connection string and the cipher keys of LiveView in environment variables: it uses the same database and the same users,
     /// whatever is in its own configuration file.</item>
-    /// <item>It runs in the job of LiveView: it stops with it (also when LiveView is killed).</item>
+    /// <item>It stops with LiveView, see <see cref="CompanionProgram"/>.</item>
     /// </list>
     /// </summary>
     public static class WebServer
@@ -29,7 +33,6 @@ namespace LiveView.Core.Services
         public const string ConnectionStringVariable = "LIVEVIEW_WEB_SERVER_CONNECTION_STRING";
 
         private const string JwtSigningKey = "JwtSigningKey";
-        private const int MaxErrorLength = 4000;
 
         private static readonly string[] CipherSettings =
         {
@@ -40,42 +43,29 @@ namespace LiveView.Core.Services
             Database.Constants.WindowsPasswordCryptorKey, Database.Constants.WindowsPasswordCryptorIV
         };
 
-        /// <summary>Starts the web server. When it stops while LiveView runs (e.g. its port is in use), the reason is written to the log.</summary>
+        public static CompanionProgram Program { get; } = new CompanionProgram("web server");
+
+        /// <summary>The addresses to open on the phone, one for every network of this computer.</summary>
+        public static IEnumerable<string> GetAddresses()
+        {
+            return NetUtils.GetLocalIPAddresses(AddressFamily.InterNetwork).Select(address => $"https://{address}:{Port}/mobile/");
+        }
+
         public static void Start(string connectionString, ILogger logger)
         {
-            var folder = Path.Combine(AppContext.BaseDirectory, Folder);
-            var startInfo = CreateStartInfo(folder, connectionString);
-            if (!File.Exists(startInfo.FileName))
+            Program.Start(CreateStartInfo(Path.Combine(AppContext.BaseDirectory, Folder), connectionString), IsListening, logger);
+        }
+
+        private static bool IsListening()
+        {
+            try
             {
-                throw new FileNotFoundException($"{Exe} is not in the {Folder} folder of LiveView.", startInfo.FileName);
+                return IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(endPoint => endPoint.Port == Port);
             }
-
-            var errors = new StringBuilder();
-            var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-            process.ErrorDataReceived += (sender, e) =>
+            catch (NetworkInformationException)
             {
-                lock (errors)
-                {
-                    if (e.Data != null && errors.Length < MaxErrorLength)
-                    {
-                        errors.AppendLine(e.Data);
-                    }
-                }
-            };
-            process.Exited += (sender, e) =>
-            {
-                // Waits for the rest of the error output too.
-                process.WaitForExit();
-                lock (errors)
-                {
-                    logger.LogError("The web server stopped, exit code: {ExitCode}. {Errors}", process.ExitCode, errors.ToString());
-                }
-                process.Dispose();
-            };
-
-            process.Start();
-            process.BeginErrorReadLine();
-            X86CameraHost.AddToJob(process);
+                return false;
+            }
         }
 
         public static ProcessStartInfo CreateStartInfo(string folder, string connectionString)

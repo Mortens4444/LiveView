@@ -70,5 +70,9 @@
         CameraStreamPassword,
         /// <summary>LiveView starts the web server (LiveView.WebApi, the page for phones) too; off by default.</summary>
         StartWebServerWhenProgramStarts,
+        /// <summary>LiveView starts the agent (LiveView.Agent) of its own computer too; off by default.</summary>
+        StartAgentWhenProgramStarts,
+        /// <summary>The password of the screen cameras of that agent, encrypted like the ones of the cameras; empty: the one in the configuration file of the agent.</summary>
+        ScreenCamerasPassword,
     }
 }
