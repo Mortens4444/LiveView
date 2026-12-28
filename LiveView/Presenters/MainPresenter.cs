@@ -88,6 +88,8 @@ namespace LiveView.Presenters
         private readonly IUserRepository userRepository;
         private readonly IUserEventRepository userEventRepository;
         private readonly ITemplateRepository templateRepository;
+        public const int HomeHotkeyId = 1;
+
         private readonly IPersonalOptionsRepository personalOptionsRepository;
         private readonly PermissionManager<User> permissionManager;
         private readonly MainPresenterDependencies mainPresenterDependencies;
@@ -301,7 +303,8 @@ namespace LiveView.Presenters
         {
             Logger.LogInfo(ApplicationManagementPermissions.Start, "Application started.");
             //MousePointer.ShowOnCtrlKey();
-            RegisterHotkey();
+            BindHomeKey();
+            Globals.GeneralOptionsChanged += (sender, e) => BindHomeKey();
             StartServer();
             WebServerStarter.StartWhenTurnedOn(generalOptionsRepository, Logger);
             LocalAgentStarter.StartWhenTurnedOn(generalOptionsRepository, Logger);
@@ -397,10 +400,22 @@ namespace LiveView.Presenters
             }
         }
 
-        private void RegisterHotkey()
+        /// <summary>Only when it is turned on in the general options: while it is bound, no other program gets the Home key.</summary>
+        private void BindHomeKey()
         {
             var handle = view.GetHandle();
-            Core.Services.WinAPI.RegisterHotKey(handle, 1, ModifierKeys.NO_MODIFIER, VirtualKeyCodes.VK_HOME);
+            Core.Services.WinAPI.UnregisterHotKey(handle, HomeHotkeyId);
+            var isBound = false;
+            if (generalOptionsRepository.Get(Setting.HomeKeySetsMousePosition, false))
+            {
+                isBound = Core.Services.WinAPI.RegisterHotKey(handle, HomeHotkeyId, ModifierKeys.NO_MODIFIER, VirtualKeyCodes.VK_HOME);
+                if (!isBound)
+                {
+                    Logger.LogWarning("The Home key cannot be bound, another program uses it.");
+                }
+            }
+
+            view.TsmiPositioningMousePointer.ShortcutKeyDisplayString = isBound ? "Home" : null;
         }
 
         private void ShowControlCenter()
@@ -746,11 +761,6 @@ namespace LiveView.Presenters
             return result;
         }
 
-        public static void MoveMouseToHome()
-        {
-            SendKeys.Send("{HOME}");
-        }
-
         public bool Exit()
         {
             if (view.ShowConfirm(Lng.Elem("Confirmation"), Lng.Elem("Are you sure you want to exit?"), Decide.No))
@@ -761,7 +771,7 @@ namespace LiveView.Presenters
                 JoystickHandler.StopJoystick();
                 StopStartedApplications();
                 var handle = view.GetHandle();
-                Core.Services.WinAPI.UnregisterHotKey(handle, 1);
+                Core.Services.WinAPI.UnregisterHotKey(handle, HomeHotkeyId);
                 Globals.Server?.Stop();
                 watchdog?.StopPetting();
                 kBD300A?.Dispose();

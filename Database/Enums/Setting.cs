@@ -82,5 +82,7 @@
         ShareMicrophoneOfThisComputer,
         /// <summary>The pictures of all cameras are on (1) or off (0) on the map of the main window; -1: as it was set in the map creator, until the button of the map is used.</summary>
         ShowEveryCameraPictureOnMap,
+        /// <summary>The Home key moves the mouse pointer to the window of LiveView, in every program: the others do not get the key then; off by default.</summary>
+        HomeKeySetsMousePosition,
     }
 }

@@ -184,7 +184,7 @@ namespace LiveView.Forms
 
         private void TsmiPositioningMousePointer_Click(object sender, EventArgs e)
         {
-            MainPresenter.MoveMouseToHome();
+            presenter.SetCursorPosition();
         }
 
         [RequirePermission(SerialDeviceManagementPermissions.Select)]
@@ -263,6 +263,8 @@ namespace LiveView.Forms
             }
         }
 
+        public ToolStripMenuItem TsmiPositioningMousePointer => tsmiPositioningMousePointer;
+
         public IntPtr GetHandle()
         {
             return Handle;
@@ -287,7 +289,7 @@ namespace LiveView.Forms
         {
             switch (m.WParam.ToInt32())
             {
-                case 1:
+                case MainPresenter.HomeHotkeyId:
                     presenter?.SetCursorPosition();
                     break;
 

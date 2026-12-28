@@ -53,6 +53,11 @@ namespace LiveView
 
         public static void OnCameraAccessChanged() => CameraAccessChanged?.Invoke(null, EventArgs.Empty);
 
+        /// <summary>The general options were saved.</summary>
+        public static event EventHandler GeneralOptionsChanged;
+
+        public static void OnGeneralOptionsChanged() => GeneralOptionsChanged?.Invoke(null, EventArgs.Empty);
+
         public static string Uptime { get; set; }
 
         public static string SystemUptime { get; set; }

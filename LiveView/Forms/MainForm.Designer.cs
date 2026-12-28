@@ -470,7 +470,6 @@ namespace LiveView.Forms
             // 
             tsmiPositioningMousePointer.Image = (System.Drawing.Image)resources.GetObject("tsmiPositioningMousePointer.Image");
             tsmiPositioningMousePointer.Name = "tsmiPositioningMousePointer";
-            tsmiPositioningMousePointer.ShortcutKeyDisplayString = "Home";
             tsmiPositioningMousePointer.Size = new System.Drawing.Size(215, 22);
             tsmiPositioningMousePointer.Text = "Set mouse position";
             tsmiPositioningMousePointer.Click += TsmiPositioningMousePointer_Click;

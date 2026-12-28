@@ -17,6 +17,8 @@ namespace LiveView.Interfaces
 
         ToolStripStatusLabel TsslJoystick { get; }
 
+        ToolStripMenuItem TsmiPositioningMousePointer { get; }
+
         IntPtr GetHandle();
 
         void SetCursorPosition();

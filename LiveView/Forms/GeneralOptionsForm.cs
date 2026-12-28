@@ -46,6 +46,8 @@ namespace LiveView.Forms
         public CheckBox ChkStartAgentWhenProgramStarts => chkStartAgentWhenProgramStarts;
 
         public CheckBox ChkShareMicrophone => chkShareMicrophone;
+
+        public CheckBox ChkHomeKeySetsMousePosition => chkHomeKeySetsMousePosition;
         
         public CheckBox ChkUseCustomNoSignalImage => chkUseCustomNoSignalImage;
 
