@@ -212,7 +212,7 @@ Then run `Database/Scripts/Setup/CreateTables.sql`: it creates the missing table
 
 - The picture and the 3D model of the same building are two maps: a file of the other kind starts a new map. To go from one to the other, put an object on each with **Add functionality > Open map**.
 - An object can be on the model or next to it, on the ground. Drag it with Shift to lift it, e.g. to the top of a pole. Its two upper corners change its size.
-- An object of the map that opens a camera or a video source can show its live picture, on the picture and in the 3D view too. It is shown only to a user who may watch that camera. The **Show camera pictures** / **Hide camera pictures** button in the corner of the map of the main window turns the pictures of all cameras on or off, also of those that are not set to show it; after a restart they are shown as they were set in the map creator.
+- An object of the map that opens a camera or a video source can show its live picture, on the picture and in the 3D view too. It is shown only to a user who may watch that camera, the others see the "no signal" picture with the text "No permission". The **Show all camera pictures** / **Hide all camera pictures** button in the corner of the map of the main window turns the pictures of all cameras on or off, also of those that are not set to show it. LiveView remembers it, after a restart too. Until the button is used the first time, they are shown as they were set in the map creator.
 - It needs the Microsoft Edge WebView2 Runtime, which is part of Windows 11. The view is made with [three.js](https://threejs.org) (MIT), it is in LiveView, nothing is loaded from the internet.
 - The picture of a user (**Profile**) can be a `.glb` file too, at most 20 MB.
 
@@ -225,7 +225,7 @@ LiveView can read the license plates on the pictures of a camera, look for them 
 1. Choose the cameras: **Tools > License plate recognition**, **Cameras...** button. It is the same setting as **Read the license plates while LiveView runs...** in the properties of the camera (**Motion recording** tab), and it is off by default. A camera that you have no permission to view cannot be chosen.
 2. The same window shows the plates with their pictures. A wanted plate opens this window at once, with a sound. A double click on it opens its page on police.hu.
 
-It works while LiveView runs, with the cameras that the logged in user may watch. The recognition runs on this computer. A plate counts when it was read the same way on two pictures; the camera has to see it large enough (about 100 pixels wide) and sharp.
+It works while LiveView runs, with the cameras that the logged in user may watch. The recognition runs on this computer. A plate counts when it was read the same way on two pictures. Every passing of a car is one entry; a car that comes back gets another one after it has left the picture. The camera has to see it large enough (about 100 pixels wide) and sharp.
 
 **Wanted plates.** The list is the one of [police.hu](https://www.police.hu/hu/koral/forgalmi-rendszam-korozesek). It is kept in the [Police database](#the-police-database), and LiveView updates it there when it is older than a day (about 6 minutes, in the background). When there is no such database (e.g. LiveView works without an SQL Server), LiveView downloads the list for itself to `%LOCALAPPDATA%\Sziltech\LiveView\WantedLicensePlates.txt`. A plate that is on the list is asked from police.hu again before it is shown as wanted. Check a hit yourself before you do anything: a misread character is another car.
 
@@ -238,7 +238,7 @@ It works while LiveView runs, with the cameras that the logged in user may watch
 
 **Storing every plate.** Turn on **Store every license plate that is read** on the **All plates** page, and set after how many days they are deleted (7 by default, at most 365). It is off by default, and changing it needs the permission to change the general options.
 
-- The time, the camera, the plate, the certainty of the reading and its status go into the `SeenLicensePlates` table, without a picture. A car that stays at the camera, or comes back within 5 minutes, is one row.
+- The time, the camera, the plate, the certainty of the reading and its status go into the `SeenLicensePlates` table, without a picture. Every passing of a car is one row, a car that stays at the camera too: it gets another one when it has left the picture and comes back.
 - The page shows the newest 1000 rows of the cameras that the user may watch, and searches a part of a plate among all of them. **Delete all** empties the table.
 - LiveView deletes the old rows every hour while it runs, also after the setting was turned off. The rows of a deleted camera are deleted with it.
 

@@ -799,6 +799,8 @@ namespace LiveView.Presenters
                     mapLoader.VideoSourceObjectClicked += MapLoader_VideoSourceObjectClicked;
                     mapLoader.PresetObjectClicked += MapLoader_PresetObjectClicked;
                     mapLoader.Changed += (sender, e) => ShowCameraPicturesButton();
+                    var showEveryPicture = generalOptionsRepository.Get(Setting.ShowEveryCameraPictureOnMap, -1);
+                    mapLoader.ShowEveryPicture = showEveryPicture < 0 ? null : showEveryPicture > 0;
                 }
                 mapLoader.LoadMap(map);
             }
@@ -812,13 +814,19 @@ namespace LiveView.Presenters
 
         public void ToggleCameraPictures()
         {
-            mapLoader?.ToggleCameraPictures();
+            if (mapLoader == null)
+            {
+                return;
+            }
+
+            mapLoader.ToggleCameraPictures();
+            generalOptionsRepository.Set(Setting.ShowEveryCameraPictureOnMap, mapLoader.ShowEveryPicture == true ? 1 : 0);
         }
 
         private void ShowCameraPicturesButton()
         {
             view.BtnCameraPictures.Visible = mapLoader.HasCameras;
-            view.BtnCameraPictures.Text = Lng.Elem(mapLoader.ShowsPictures ? "Hide camera pictures" : "Show camera pictures");
+            view.BtnCameraPictures.Text = Lng.Elem(mapLoader.ShowsEveryPicture ? "Hide all camera pictures" : "Show all camera pictures");
             // The 3D view is made later, over the picture of the map.
             view.BtnCameraPictures.BringToFront();
         }
@@ -932,9 +940,9 @@ namespace LiveView.Presenters
                     };
                     permissionSetter.SetGroups(permissionUser);
                     permissionManager.LoginWithForm(permissionUser, view.GetSelf());
+                    LoadLanguage(permissionUser.Tag.Id);
                     mapLoader?.RefreshCameraPictures();
                     licensePlateMonitor?.RefreshCameras();
-                    LoadLanguage(permissionUser.Tag.Id);
                     ChangeControlsOnLogin(user.Username);
                     OpenCameraAfterLogin();
                 }

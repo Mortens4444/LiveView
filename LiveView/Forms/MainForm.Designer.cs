@@ -878,7 +878,7 @@ namespace LiveView.Forms
             btnCameraPictures.Name = "btnCameraPictures";
             btnCameraPictures.Size = new System.Drawing.Size(178, 27);
             btnCameraPictures.TabIndex = 1;
-            btnCameraPictures.Text = "Show camera pictures";
+            btnCameraPictures.Text = "Show all camera pictures";
             btnCameraPictures.UseVisualStyleBackColor = true;
             btnCameraPictures.Visible = false;
             btnCameraPictures.Click += BtnCameraPictures_Click;

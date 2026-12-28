@@ -150,6 +150,32 @@ namespace LiveView.Tests.Presenters
         }
 
         [Test]
+        [Apartment(System.Threading.ApartmentState.STA)]
+        public void AnAddedCameraGetsAmongTheOtherCamerasOfTheGroup()
+        {
+            using var serviceProvider = new ServiceCollection().AddSingleton(new PermissionManager<User>()).BuildServiceProvider();
+            using var form = new AddGroup(serviceProvider, new Group { Id = 1, Name = "Parent" }, new Group { Id = 3, Name = "Group" });
+            var old = new Camera { Id = 1, CameraName = "Old" };
+            var added = new Camera { Id = 2, CameraName = "New" };
+            var cameraRepository = Substitute.For<ICameraRepository>();
+            cameraRepository.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<Camera>(new[] { old, added }));
+            cameraRepository.SelectGroupCameras(3, 1).Returns(new System.Collections.ObjectModel.ReadOnlyCollection<Camera>(new[] { old }));
+            var operationRepository = Substitute.For<IOperationRepository>();
+            operationRepository.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<Operation>(Array.Empty<Operation>()));
+            operationRepository.SelectGroupOperations(3, 1).Returns(new System.Collections.ObjectModel.ReadOnlyCollection<Operation>(Array.Empty<Operation>()));
+            var presenter = new AddGroupPresenter(new AddGroupPresenterDependencies(generalOptionsRepository, Substitute.For<IGroupRepository>(), Substitute.For<IUserEventRepository>(),
+                operationRepository, cameraRepository, Substitute.For<IPermissionRepository>(), Substitute.For<ICameraPermissionRepository>(), new PermissionManager<User>(), Substitute.For<ILogger<AddGroup>>()));
+            presenter.SetView(form);
+
+            presenter.LoadForEvent(1);
+            presenter.AddAllOperationsAndCameras();
+
+            var items = form.LvOperationsAndCameras.Items.Cast<ListViewItem>().ToList();
+            Assert.That(items.Select(item => ((Camera)item.Tag).Id), Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(items[1].Group, Is.SameAs(items[0].Group));
+        }
+
+        [Test]
         public void SavedPermissionsAreUsedAtOnce()
         {
             using var selected = new ListView();

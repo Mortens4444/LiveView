@@ -145,9 +145,9 @@
             lvOperationsAndCameras.FirstItemIsGray = false;
             lvOperationsAndCameras.FullRowSelect = true;
             listViewGroup5.Header = "Operations";
-            listViewGroup5.Name = "Operations2";
+            listViewGroup5.Name = "Operations";
             listViewGroup6.Header = "Cameras";
-            listViewGroup6.Name = "Cameras2";
+            listViewGroup6.Name = "Cameras";
             lvOperationsAndCameras.Groups.AddRange(new System.Windows.Forms.ListViewGroup[] { listViewGroup5, listViewGroup6 });
             lvOperationsAndCameras.Location = new System.Drawing.Point(0, 0);
             lvOperationsAndCameras.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);

@@ -27,6 +27,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -76,7 +77,7 @@ namespace LiveView.Tests.Services
             var time = new DateTime(2026, 1, 1);
             string Add(double seconds, string plate, float confidence = 0.9f)
             {
-                return String.Join(",", votes.Add(new[] { new LicensePlateReading { LicensePlate = plate, Confidence = confidence } }, new CameraPicture(new[] { (byte)seconds }, time.AddSeconds(seconds)))
+                return String.Join(",", votes.Add(new[] { new LicensePlateReading { LicensePlate = plate, Confidence = confidence, Bounds = new Rectangle(100, 100, 90, 30) } }, new CameraPicture(new[] { (byte)seconds }, time.AddSeconds(seconds)))
                     .Select(sighting => $"{sighting.LicensePlate} {sighting.Picture[0]} {(sighting.TimeUtc - time).TotalSeconds}"));
             }
 
@@ -88,9 +89,51 @@ namespace LiveView.Tests.Services
                 Assert.That(Add(3, "ABC123"), Is.Empty, "reported once");
                 Assert.That(Add(4, "XYZ987", 0.3f) + Add(5, "XYZ987", 0.3f), Is.Empty, "uncertain");
                 Assert.That(Add(30, "ABC128"), Is.Empty, "the previous reading is too old");
-                var later = 4 + LicensePlateVotes.RepeatAfter.TotalSeconds;
+                var later = 31 + LicensePlateVotes.RepeatInSamePlaceAfter.TotalSeconds;
                 Assert.That(Add(later, "ABC123") + Add(later + 1, "ABC123"), Is.EqualTo($"ABC123 {(byte)later} {later}"), "it has come back");
             }
+        }
+
+        /// <summary>Four pictures in a second: "plate x-coordinate", "-" is a picture without a plate, "_" is no picture (nothing moves), "*n" repeats it, "|" is the edge of the picture, "?" is an uncertain reading.</summary>
+        [TestCase("ABC123:300 *8 -*12 ABC123:20 *8", ExpectedResult = "ABC123@0 ABC123@20", Description = "It has gone away and come back, elsewhere.")]
+        [TestCase("ABC123:300 *8 -*12 ABC123:310 *8", ExpectedResult = "ABC123@0", Description = "Somebody stood in front of the parking car.")]
+        [TestCase("ABC123:300 *8 -*4 _*20 ABC123:20 *8", ExpectedResult = "ABC123@0 ABC123@32", Description = "Nothing moved until it came back.")]
+        [TestCase("ABC123:300 *8 _*20 ABC123:320 *8", ExpectedResult = "ABC123@0", Description = "It has stopped in the picture.")]
+        [TestCase("ABC123:300 *8 -*4 ABC123:20 *8", ExpectedResult = "ABC123@0", Description = "Not read for a second while it moved.")]
+        [TestCase("ABC123:300 *8 A8C128:320?*20 ABC123:20 *8", ExpectedResult = "ABC123@0", Description = "Read wrong for a while.")]
+        [TestCase("ABC123:300 *8 XYZ:300?*20 ABC123:20 *8", ExpectedResult = "ABC123@0", Description = "Something is read in its place.")]
+        [TestCase("BC123:0|*3 ABC123:20 *8 ABC12:400|*3", ExpectedResult = "ABC123@3", Description = "Only a part of it is in the picture.")]
+        [TestCase("ABC123:300 *8 XYZ987:20 *20 ABC123:20 *8", ExpectedResult = "ABC123@0 XYZ987@8 ABC123@28", Description = "Another car came between them.")]
+        [TestCase("ABC123:300 *8 XYZ987:300 *20 ABC123:300 *8", ExpectedResult = "ABC123@0 XYZ987@8 ABC123@28", Description = "Another car stood in the same place.")]
+        public string EveryPassingOfACarIsReported(string pictures)
+        {
+            var votes = new LicensePlateVotes();
+            var result = new List<string>();
+            var index = 0;
+            foreach (Match match in Regex.Matches(pictures, @"(?:-|(?<still>_)|(?<plate>\w+):(?<x>\d+)(?<kind>[|?]?)) ?(?:\*(?<count>\d+))?"))
+            {
+                var readings = !match.Groups["plate"].Success ? Array.Empty<LicensePlateReading>() : new[]
+                {
+                    new LicensePlateReading
+                    {
+                        LicensePlate = match.Groups["plate"].Value,
+                        Confidence = match.Groups["kind"].Value == "?" ? 0.4f : 0.9f,
+                        IsAtEdge = match.Groups["kind"].Value == "|",
+                        Bounds = new Rectangle(Int32.Parse(match.Groups["x"].Value), 100, 90, 30)
+                    }
+                };
+                for (var i = 0; i < Int32.Parse(match.Groups["count"].Value); i++, index++)
+                {
+                    if (match.Groups["still"].Success)
+                    {
+                        continue;
+                    }
+
+                    result.AddRange(votes.Add(readings, new CameraPicture(new[] { (byte)index }, new DateTime(2026, 1, 1).AddSeconds(index * 0.25))).Select(sighting => $"{sighting.LicensePlate}@{sighting.Picture[0]}"));
+                }
+            }
+
+            return String.Join(" ", result);
         }
 
         [TestCase(1000, 36, false, ExpectedResult = "KAPU-HID 100")]

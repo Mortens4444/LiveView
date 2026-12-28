@@ -23,8 +23,8 @@ namespace LiveView.Presenters
 {
     public class AddGroupPresenter : BasePresenter
     {
+        /// <summary>The name of the group of the cameras in both lists: an item that is added to the other list looks for the group with the same name.</summary>
         private const string Cameras = "Cameras";
-        private const string Cameras2 = "Cameras2";
         private const int CameraIconIndex = 1;
         private const int OperationIconIndex = 0;
 
@@ -146,7 +146,7 @@ namespace LiveView.Presenters
                 {
                     Tag = camera,
                     ToolTipText = camera.Guid,
-                    Group = view.LvOperationsAndCameras.Groups[Cameras2]
+                    Group = view.LvOperationsAndCameras.Groups[Cameras]
                 });
         }
 

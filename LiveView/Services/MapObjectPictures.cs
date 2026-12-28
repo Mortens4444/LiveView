@@ -38,8 +38,8 @@ namespace LiveView.Services
         }
 
         /// <summary>
-        /// Null when the object has no camera, the user must not view it, or the picture of its mode cannot be shown here (video server, Sunell):
-        /// then the object is shown with its own image.
+        /// Null when the object has no camera, nobody is logged in, or the picture of its mode cannot be shown here (video server, Sunell):
+        /// then the object is shown with its own image. When the user must not view the camera, a picture that tells this.
         /// </summary>
         public virtual CameraPictureSource Open(MapActionType actionType, int referencedId)
         {
@@ -58,9 +58,14 @@ namespace LiveView.Services
 
         private CameraPictureSource Open(Camera camera)
         {
-            if (!CameraPermissionChecker.MayView(permissionManager?.CurrentUser, camera))
+            if (camera == null)
             {
                 return null;
+            }
+
+            if (!CameraPermissionChecker.MayView(permissionManager?.CurrentUser, camera))
+            {
+                return OpenNoPermission();
             }
 
             switch (camera.FullscreenMode)
@@ -86,7 +91,14 @@ namespace LiveView.Services
             }
 
             var cameras = VideoSourceCameras.Select(cameraRepository, videoSourceRepository, agent.ServerIp, videoSource.Name);
-            return VideoSourceCameras.MayView(permissionManager, cameras, null) ? OpenVideoSource(agent.ServerIp, videoSource.Name) : null;
+            return VideoSourceCameras.MayView(permissionManager, cameras, null) ? OpenVideoSource(agent.ServerIp, videoSource.Name) : OpenNoPermission();
+        }
+
+        private CameraPictureSource OpenNoPermission()
+        {
+            return permissionManager?.CurrentUser == null
+                ? null
+                : CameraPictureSource.FromPicture(NoPermissionPicture.Create(), "You have no permission to view this camera, see User and group management.");
         }
 
         private CameraPictureSource OpenVideoSource(string serverIp, string name)

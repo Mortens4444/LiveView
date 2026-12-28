@@ -24,8 +24,11 @@ namespace LiveView.Services.LicensePlates
     {
         public const int MaxSightings = 100;
 
-        /// <summary>A plate has to be read twice, and a fast car is in the picture only for a second or two.</summary>
-        private const int IntervalInMs = 250;
+        /// <summary>
+        /// A plate has to be read twice, and a fast car is in the picture only for a second or two: the next picture is read soon after the previous one,
+        /// which takes about 0.3 seconds for each camera with motion.
+        /// </summary>
+        private const int IntervalInMs = 100;
 
         private static readonly TimeSpan CameraRefreshInterval = TimeSpan.FromSeconds(10);
 

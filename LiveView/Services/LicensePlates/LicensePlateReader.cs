@@ -27,6 +27,9 @@ namespace LiveView.Services.LicensePlates
         private const int PlateWidth = 128;
         private const int PlateHeight = 64;
 
+        /// <summary>Part of the size of the picture. Videos may have a thin border.</summary>
+        private const double EdgeMargin = 0.02;
+
         /// <summary>The columns of the detector: batch, left, top, right, bottom, class, score.</summary>
         private const int DetectionColumns = 7;
 
@@ -140,7 +143,8 @@ namespace LiveView.Services.LicensePlates
                 {
                     LicensePlate = new String(characters.ToArray()).Replace("_", String.Empty),
                     Confidence = confidence,
-                    Bounds = bounds
+                    Bounds = bounds,
+                    IsAtEdge = !Rectangle.Inflate(new Rectangle(0, 0, picture.Width, picture.Height), -(int)(picture.Width * EdgeMargin), -(int)(picture.Height * EdgeMargin)).Contains(bounds)
                 };
             }
         }

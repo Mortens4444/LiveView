@@ -202,13 +202,15 @@ namespace LiveView.Tests.Presenters
             var loader = new TestMapLoader(Track(new Panel()), Track(new ToolTip()), new MapLoaderDependencies(mapRepository, Substitute.For<ICameraRepository>(), Substitute.For<IVideoSourceRepository>(),
                 Substitute.For<IAgentRepository>(), actionObjectRepository, pictures), map3DView);
             var states = new List<(bool, bool)>();
-            loader.Changed += (sender, e) => states.Add((loader.HasCameras, loader.ShowsPictures));
+            loader.Changed += (sender, e) => states.Add((loader.HasCameras, loader.ShowsEveryPicture));
 
             Assert.That(Opened(() => Load(pictureId)), Is.EqualTo(1), "as it was set in the map creator");
+            Assert.That(states.Last(), Is.EqualTo((true, false)), "one of them is off");
+            Assert.That(Opened(loader.ToggleCameraPictures), Is.EqualTo(2), "without the button of the preset");
             Assert.That(states.Last(), Is.EqualTo((true, true)));
             Assert.That(Opened(loader.ToggleCameraPictures), Is.Zero);
             Assert.That(states.Last(), Is.EqualTo((true, false)));
-            Assert.That(Opened(loader.ToggleCameraPictures), Is.EqualTo(2), "without the button of the preset");
+            Assert.That(Opened(loader.ToggleCameraPictures), Is.EqualTo(2));
 
             Assert.That(Opened(() => Load(modelId)), Is.EqualTo(1));
             Assert.That(shownObjects.Single().Picture, Is.Not.Null);
@@ -216,8 +218,13 @@ namespace LiveView.Tests.Presenters
             Assert.That(shownObjects.Single().Picture, Is.Null);
             Assert.That(Opened(() => Load(pictureId)), Is.Zero, "they stay off on the other map too");
 
+            // The next start of the program.
+            loader.ShowEveryPicture = true;
+            Assert.That(Opened(() => Load(pictureId)), Is.EqualTo(2));
+            Assert.That(states.Last(), Is.EqualTo((true, true)));
+
             Load(emptyId);
-            Assert.That(states.Last(), Is.EqualTo((false, false)));
+            Assert.That(states.Last().Item1, Is.False);
             loader.Clear();
 
             void Load(int id) => loader.LoadMap(MapDto.FromModel(mapRepository.Select(id), actionObjectRepository));

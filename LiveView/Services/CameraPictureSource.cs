@@ -29,6 +29,8 @@ namespace LiveView.Services
 
         private readonly string key;
         private readonly Feed feed;
+        private readonly CameraPicture still;
+        private readonly string stillMessage;
         private bool disposed;
 
         private CameraPictureSource(string key, Feed feed)
@@ -37,14 +39,27 @@ namespace LiveView.Services
             this.feed = feed;
         }
 
+        private CameraPictureSource(CameraPicture still, string stillMessage)
+        {
+            this.still = still;
+            this.stillMessage = stillMessage;
+        }
+
         /// <summary>The latest picture (JPEG, PNG or WebP), null when there is none: before the first one, and after the stream was lost (an old picture must not look live).</summary>
-        public byte[] Latest => feed.Latest?.Content;
+        public byte[] Latest => LatestWithTime?.Content;
 
         /// <summary>The latest picture with the time of its arrival (UTC), null when there is none.</summary>
-        public CameraPicture LatestWithTime => feed.Latest;
+        public CameraPicture LatestWithTime => feed == null ? still : feed.Latest;
 
-        /// <summary>The text (not translated) that tells why there is no picture, null when there is one.</summary>
-        public string Message => feed.Message;
+        /// <summary>The text (not translated) that tells why there is no picture of the camera, null when there is one.</summary>
+        public string Message => feed == null ? stillMessage : feed.Message;
+
+        /// <summary>A picture that is shown instead of the one of the camera, no stream is opened.</summary>
+        /// <param name="message">The text (not translated) that tells the reason.</param>
+        public static CameraPictureSource FromPicture(byte[] picture, string message)
+        {
+            return new CameraPictureSource(new CameraPicture(picture, DateTime.UtcNow), message);
+        }
 
         /// <summary>The stream of the camera: from the recorder when it serves the camera, otherwise from the camera itself.</summary>
         /// <param name="getRecorderSource">The stream of the camera through the recorder, null when the recorder does not serve it.</param>
@@ -89,6 +104,11 @@ namespace LiveView.Services
                 }
 
                 disposed = true;
+                if (feed == null)
+                {
+                    return;
+                }
+
                 if (--feed.ViewerCount == 0)
                 {
                     Feeds.Remove(key);

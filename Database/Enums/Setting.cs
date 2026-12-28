@@ -80,5 +80,7 @@
         SeenLicensePlateRetentionDays,
         /// <summary>The agent of this computer shares its microphone too, next to the sound of the computer; off by default.</summary>
         ShareMicrophoneOfThisComputer,
+        /// <summary>The pictures of all cameras are on (1) or off (0) on the map of the main window; -1: as it was set in the map creator, until the button of the map is used.</summary>
+        ShowEveryCameraPictureOnMap,
     }
 }

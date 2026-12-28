@@ -13,5 +13,8 @@ namespace LiveView.Dto
 
         /// <summary>The place of the plate on the picture.</summary>
         public Rectangle Bounds { get; set; }
+
+        /// <summary>At the edge of the picture a part of the plate may be missing.</summary>
+        public bool IsAtEdge { get; set; }
     }
 }

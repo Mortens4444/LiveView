@@ -203,7 +203,7 @@ namespace LiveView.Presenters
             }
             else if (!ShowCameraPicture(mapObject))
             {
-                ShowInfo("The picture of this camera cannot be shown on a map (its mode has no picture here, or you have no permission to view it).");
+                ShowInfo("The picture of this camera cannot be shown on a map: its mode has no picture here.");
             }
             ShowModelObjects();
         }

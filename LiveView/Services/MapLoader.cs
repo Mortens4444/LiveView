@@ -41,9 +41,6 @@ namespace LiveView.Services
         private IMap3DView map3DView;
         private MapDto shownMap;
 
-        /// <summary>Null: as it was set in the map creator.</summary>
-        private bool? showEveryPicture;
-
         public MapLoader(Control mapContainer, ToolTip toolTip, MapLoaderDependencies mapLoaderDependencies)
         {
             this.mapContainer = mapContainer;
@@ -56,21 +53,29 @@ namespace LiveView.Services
             mapObjectPictures = mapLoaderDependencies.MapObjectPictures;
         }
 
+        /// <summary>The pictures of every camera are on or off; null: as it was set in the map creator. Set it before the first map is shown, then use <see cref="ToggleCameraPictures"/>.</summary>
+        public bool? ShowEveryPicture { get; set; }
+
         /// <summary>Another map is shown, or the pictures of the cameras were turned on or off.</summary>
         public event EventHandler Changed;
 
         /// <summary>Whether the map has an object whose camera picture can be turned on.</summary>
-        public bool HasCameras => shownMap?.MapObjects.Any(mapObject => (mapObject.Position != null) == shownMap.HasModel && (mapObject.ShowPicture || OpensCamera(mapObject))) == true;
+        public bool HasCameras => CameraObjects.Any();
 
-        /// <summary>Whether the picture of a camera is shown on the map now.</summary>
-        public bool ShowsPictures => painters.Count + modelPictures.Count > 0;
+        /// <summary>Whether the pictures of all cameras of the map are on. Not when only some of them were set to show it in the map creator.</summary>
+        public bool ShowsEveryPicture => ShowEveryPicture ?? CameraObjects.All(mapObject => mapObject.ShowPicture);
+
+        private IEnumerable<MapObjectDto> CameraObjects => shownMap == null
+            ? Enumerable.Empty<MapObjectDto>()
+            : shownMap.MapObjects.Where(mapObject => (mapObject.Position != null) == shownMap.HasModel && (mapObject.ShowPicture || OpensCamera(mapObject)));
 
         /// <summary>
-        /// The pictures of every camera on or off, on every map until LiveView is closed; before the first call they are shown as they were set in the map creator.
+        /// The pictures of every camera on, or off when all of them are on already. It is valid on every map; before the first call they are shown as they were set
+        /// in the map creator.
         /// </summary>
         public void ToggleCameraPictures()
         {
-            showEveryPicture = !ShowsPictures;
+            ShowEveryPicture = !ShowsEveryPicture;
             RefreshCameraPictures();
         }
 
@@ -276,7 +281,7 @@ namespace LiveView.Services
 
         private CameraPictureSource OpenCameraPicture(MapObjectDto mapObject)
         {
-            var show = showEveryPicture == null ? mapObject.ShowPicture : showEveryPicture.Value && (mapObject.ShowPicture || OpensCamera(mapObject));
+            var show = ShowEveryPicture == null ? mapObject.ShowPicture : ShowEveryPicture.Value && (mapObject.ShowPicture || OpensCamera(mapObject));
             return show ? mapObjectPictures.Open(mapObject.ActionType, mapObject.ActionReferencedId) : null;
         }
 
