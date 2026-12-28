@@ -1,0 +1,168 @@
+# Adding and recording cameras
+
+How to add a camera to LiveView, watch it and record it. The names of the menus and buttons in Hungarian are [at the end](#names-in-hungarian).
+
+1. [Which kind of camera is it?](#1-which-kind-of-camera-is-it)
+2. [Add the camera](#2-add-the-camera)
+3. [Set its properties](#3-set-its-properties)
+4. [Give the permission to watch it](#4-give-the-permission-to-watch-it)
+5. [Watch it](#5-watch-it)
+6. [Record it](#6-record-it)
+7. [Example: a screen or a program of this computer](#7-example-a-screen-or-a-program-of-this-computer)
+8. [When there is no picture](#8-when-there-is-no-picture)
+
+## 1. Which kind of camera is it?
+
+| Camera | Fullscreen mode | What it needs |
+|---|---|---|
+| IP camera with an HTTP(S) MJPEG stream; the screens and programs shared by the agent | `MortoGraphy` | Stream URL. This is the only kind the recorder service can record. |
+| IP camera with another stream (e.g. RTSP) | `Vlc`, `FFMpeg`, `OpenCvSharp` or `OpenCvSharp4` | Stream URL. If one does not show the camera, try another. |
+| Webcam or video file of a LiveView agent (Windows, Android) | `VideoSource` | The agent is connected to LiveView. |
+| Camera of a Sziltech video server | `AxVideoPlayer` | The video server. |
+| Sunell camera | `SunellCamera` or `SunellLegacyCamera` | IP address, username, password and stream ID, no URL. |
+
+## 2. Add the camera
+
+Every camera belongs to a video server in LiveView. A camera that is not on a real one needs a video server too, which only holds such cameras together.
+
+1. Open **Main > Server and camera management**.
+2. When there is no video server for the camera yet:
+   - Press **New video server**.
+   - Fill in **Displayed name** and **DNS name or IP address**. If it only holds cameras together, any name will do (e.g. `IP cameras`) with the address `127.0.0.1`; the username and password can stay empty.
+   - Press **Add** once, then **Close**. The window stays open after **Add**; pressing it again adds the server a second time.
+3. Select the video server in the tree. **New camera** is available only then.
+4. Press **New camera**. The list on the left, **Server cameras**, offers:
+   - the cameras of the video server. "Not available" above the list only means that there is no real video server at that address;
+   - the cameras of the connected agents that no camera shows yet, as `address - name`;
+   - **Other camera (its properties have to be set)**: any other camera, e.g. an IP camera or a shared screen.
+5. Select the camera on the left and press the button with the plus sign: it goes to the list on the right, **Cameras to view**.
+   Do not remove the others from the right-hand list: those cameras would be deleted with their settings and permissions.
+6. Press **Add**. "Other camera" can be added once at a time; open **New camera** again for the next one.
+
+The cameras of a video server or an agent are ready. "Other camera" is now in the tree with the name `Camera`, and needs its properties.
+
+## 3. Set its properties
+
+Select the camera in the tree, press **Modify**, and fill in the **General** tab:
+
+1. **Camera name**.
+2. **IP address**, **Username** and **Password** of the camera.
+3. **Stream URL**, with placeholders instead of the real data:
+   - MJPEG: `http://{username}:{password}@{ip_address}/videostream.cgi`
+   - RTSP: `rtsp://{username}:{password}@{ip_address}/stream`
+
+   **The username and the password are sent to the camera only when they are in the URL.** Filling in the two fields is not enough: without `{username}:{password}@` a camera with a password shows no picture. The path after the address depends on the camera, see its manual. The button with the magnifier tries the known URLs of many manufacturers.
+4. **Fullscreen mode**: see the table in step 1.
+5. Press **Save**, then **Close**.
+
+## 4. Give the permission to watch it
+
+A new camera can be watched only by the groups that get it. (In in-memory mode, without a database, everybody can watch every camera, skip this step.)
+
+1. Open **Users > User and group management**, select the group and press **Modify**.
+2. Select the user event the permission is for, usually the first one.
+3. Select the camera in **Selectable operations and cameras** and press the button with the plus sign: it goes to **Executable operations and visible cameras**.
+4. Press **Save permissions**.
+
+Without the permission the camera window opens, but it shows a "no permission" text instead of the picture.
+
+## 5. Watch it
+
+- Full screen: open the **Control center** and click the camera in **Select a camera to view**. It opens on the full screen display chosen in **Options > Display settings**, or, when none is chosen, on the display selected in the Control center. The same settings window has **Show on control center's selected display**: then it is always the selected one.
+- Several cameras at once: make a grid in **Main > Grid management**. A camera has its own mode in every grid (**Change camera mode**), it is not taken from the properties of the camera later.
+
+## 6. Record it
+
+The recorder service (`LiveViewRecorder`) saves the motion of the cameras in its own settings file, not of the ones in LiveView. It can record only HTTP(S) MJPEG streams.
+
+1. Find the id of the camera: open it from the Control center, then look for `Opening camera '...' (id: 5, ...)` in **Tools > Log viewer**. With SQL Server this works too: `SELECT Id, CameraName FROM Cameras`.
+2. Open `C:\ProgramData\Sziltech\LiveView\Recorder\recorder.json` as administrator (Linux: `/etc/liveview-recorder/recorder.json`) and add the camera to `Cameras`:
+
+   ```json
+   {
+     "Id": 5,
+     "Name": "Front door",
+     "Url": "http://192.168.0.10/videostream.cgi",
+     "UserName": "admin",
+     "Password": "the password of the camera"
+   }
+   ```
+
+   - Every `Id` can be used only once. With the same id as in LiveView, the camera windows in `MortoGraphy` mode watch the camera through the recorder, so the camera sends its stream only once.
+   - The placeholders (`{username}` etc.) do not work here.
+   - `"Record": false`: the camera is not recorded, only served to the camera windows.
+   - `"Folder"`: a folder of its own; otherwise the videos go to `MotionRecording.Folder\camera name\date`.
+3. Save the file. The service reads it again by itself, no restart is needed.
+4. Check it in the properties of the camera, on the **Motion recording** tab: it shows whether the recorder runs, records this camera and receives its images.
+
+Only motion is saved. When small changes are missed, set a lower `MinimumChangedPercent` for the camera (1.5 by default). Every setting is explained in `LiveView.Recorder/recorder.sample.json`.
+
+The screen of another computer can be recorded without the recorder too: **Tools > VNC client**, then **Start recording**. The video goes to the `LiveView` folder of the Videos of the user.
+
+## 7. Example: a screen or a program of this computer
+
+1. Open `LiveView.Agent.dll.config` (after an installation in `C:\Program Files\Sziltech\LiveView`) as administrator, and set:
+
+   ```xml
+   <add key="ScreenCameras.Password" value="a password of its own" />
+   <add key="ScreenCameras.Programs" value="notepad" />
+   ```
+
+   The second one is needed only for the window of a program. The other settings are in the [ReadMe](../ReadMe.md#the-screens-of-a-computer-as-cameras).
+2. Start `LiveView.Agent.exe` again. It writes the addresses of the cameras to its log.
+3. Add an "Other camera" (step 2) with these properties (step 3):
+
+   | Property | Value |
+   |---|---|
+   | IP address | `127.0.0.1` |
+   | Username | `screen` |
+   | Password | the one set above |
+   | Stream URL of a screen | `http://{username}:{password}@{ip_address}:4447/screen/1` |
+   | Stream URL of every screen in one picture | `http://{username}:{password}@{ip_address}:4447/screens` |
+   | Stream URL of a program | `http://{username}:{password}@{ip_address}:4447/program/notepad` |
+   | Fullscreen mode | `MortoGraphy` |
+
+4. Give the permission (step 4).
+5. To record it, add it to `recorder.json` (step 6) with `"Url": "http://127.0.0.1:4447/screen/1"`, `"UserName": "screen"` and the password.
+
+## 8. When there is no picture
+
+| What you see | What to check |
+|---|---|
+| Nothing, and the camera has a password | `{username}:{password}@` is in the stream URL. |
+| "No permission" | Step 4. |
+| Nothing from an RTSP camera | The mode is not `MortoGraphy`; try `Vlc` or `FFMpeg`. |
+| Nothing from a screen or a program | The agent runs, its password is set, the computer is not locked, and the window of the program is not minimized. |
+| Nothing from the camera of an agent | The agent is listed under **Agents** in the server and camera management, and has the password of **Options > General options > Camera streams**. |
+| It is shown, but not recorded | The **Motion recording** tab of the camera, and the log of the recorder in `C:\ProgramData\Sziltech\LiveView\Logs`. |
+
+## Names in Hungarian
+
+| English | Hungarian |
+|---|---|
+| Main > Server and camera management | Főmenü > Szerver és kamera menedzsment |
+| New video server | Új videó szerver |
+| Displayed name | Megjelenített név |
+| DNS name or IP address | DNS név vagy IP cím |
+| New camera | Új kamera |
+| Server cameras / Cameras to view | Szerver kamerái / Megjelenítendő kamerák |
+| Add / Modify / Save / Close | Hozzáad / Módosít / Mentés / Bezár |
+| General | Általános |
+| Camera name / IP address | Kameranév / IP cím |
+| Username / Password | Felhasználónév / Jelszó |
+| Stream URL | Adatfolyam URL |
+| Fullscreen mode | Teljes képernyős mód |
+| Users > User and group management | Felhasználók > Felhasználó- és csoport menedzsment |
+| Selectable operations and cameras | Kiválasztható műveletek és kamerák |
+| Executable operations and visible cameras | Végrehajtható műveletek és megjeleníthető kamerák |
+| Save permissions | Jogosultságok mentése |
+| Control center | Vezérlőpult |
+| Options > Display settings | Beállítások > Kijelző beállítások |
+| Show on control center's selected display | Mutassa a vezérlőközpont által kiválasztott kijelzőn |
+| Select a camera to view | Válasszon egy kamerát a megtekintéshez |
+| Main > Grid management | Főmenü > Rácsozat menedzsment |
+| Change camera mode | Kamera mód módosítása |
+| Tools > Log viewer / VNC client | Eszközök > Log néző / VNC kliens |
+| Options > General options | Beállítások > Általános beállítások |
+
+"Other camera (its properties have to be set)", "Motion recording", "Camera streams" and "Start recording" have no translation yet, they are in English in every language.

@@ -8,6 +8,8 @@ You can create predefined grids in the LiveView application, which can be shown 
 
 In a grid, you can display one or more cameras.
 
+How to add, watch and record a camera, step by step: [Adding and recording cameras](Documentation/Adding%20cameras.md).
+
 ---
 
 ## LiveView.Agent.exe
@@ -59,7 +61,7 @@ The `LiveView.Agent.exe` uses an `App.config` file for its settings. Below is an
 - `http://127.0.0.1:4447/screen/1` is one screen. The number is the one in the name Windows gives it (`\\.\DISPLAY1`), it may differ from the one in the display settings, and the numbers may have gaps. The agent writes the addresses to the log when it starts.
 - `http://127.0.0.1:4447/screens` is every screen in one picture, as they are placed on the desktop.
 - `http://127.0.0.1:4447/program/notepad` is the window of a program, see below.
-- The user name is `screen`. In LiveView add it as a camera with this stream URL, user name and password, and the full screen mode `MortoGraphy`. To record it, add it to `recorder.json` with the same `Url`, `UserName` and `Password`.
+- The user name is `screen`. In LiveView add it as a camera with this user name and password, the full screen mode `MortoGraphy`, and the stream URL `http://{username}:{password}@127.0.0.1:4447/screen/1`: the user name and the password are sent only when they are in the URL ([step by step](Documentation/Adding%20cameras.md#7-example-a-screen-or-a-program-of-this-computer)). To record it, add it to `recorder.json` with the same `Url`, `UserName` and `Password`.
 - The recorder saves the motion: a screen that does not change is not recorded. A small change (e.g. typing) is below the usual threshold, a lower `MinimumChangedPercent` of the camera records that too.
 - While the computer is locked, or the screen is not connected, there is no picture.
 - The connection is not encrypted, like the one of most cameras. Do not use the password of anything else, and use `0.0.0.0` only in a network you trust.
