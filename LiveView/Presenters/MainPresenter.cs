@@ -37,6 +37,7 @@ using Mtf.Network.EventArg;
 using Mtf.Network.Services;
 using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
+using Mtf.Police.Services;
 using Mtf.Serial.Enums;
 using Mtf.Serial.SerialDevices;
 using Mtf.Windows.Forms.Extensions;
@@ -445,13 +446,15 @@ namespace LiveView.Presenters
             recorderMotionMonitor.Start();
         }
 
+        private static string WantedPlatesFileName => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sziltech", "LiveView", "WantedLicensePlates.txt");
+
         /// <summary>Reads the license plates of the cameras that are selected for it, and shows a wanted one at once.</summary>
         private void StartLicensePlateMonitor()
         {
             var pictures = serviceProvider.GetRequiredService<MapObjectPictures>();
             licensePlateMonitor = new LicensePlateMonitor(cameraRepository, serviceProvider.GetRequiredService<IReadLicensePlateRepository>(),
                 serviceProvider.GetRequiredService<IRoadSectionRepository>(), serviceProvider.GetRequiredService<ISpeedViolationRepository>(),
-                new WantedLicensePlates(new PoliceWantedPlates(), Database.Services.KalmarDatabase.ReadWantedLicensePlates, WantedLicensePlates.DefaultFileName, Logger),
+                new WantedPlateCache(new KoralService(), WantedPlatesFileName, Logger, Database.Services.KalmarDatabase.ReadWantedLicensePlates),
                 camera => CameraPermissionChecker.MayView(permissionManager.CurrentUser, camera),
                 camera => pictures.Open(MapActionType.OpenCamera, camera.Id), Logger);
             licensePlateMonitor.Seen += (sender, sighting) =>

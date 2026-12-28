@@ -4,6 +4,7 @@ using Database.Models;
 using LiveView.Dto;
 using LiveView.Recording;
 using Microsoft.Extensions.Logging;
+using Mtf.Police.Services;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -51,7 +52,7 @@ namespace LiveView.Services.LicensePlates
         private DateTime lastErrorTime;
 
         public LicensePlateMonitor(ICameraRepository cameraRepository, IReadLicensePlateRepository readLicensePlateRepository, IRoadSectionRepository roadSectionRepository,
-            ISpeedViolationRepository speedViolationRepository, WantedLicensePlates wantedPlates, Func<Camera, bool> mayView, Func<Camera, CameraPictureSource> openPictures, ILogger logger)
+            ISpeedViolationRepository speedViolationRepository, WantedPlateCache wantedPlates, Func<Camera, bool> mayView, Func<Camera, CameraPictureSource> openPictures, ILogger logger)
         {
             this.cameraRepository = cameraRepository;
             this.readLicensePlateRepository = readLicensePlateRepository;
@@ -70,7 +71,7 @@ namespace LiveView.Services.LicensePlates
         /// <summary>A car was too fast on a road section, on the UI thread. It is stored already.</summary>
         public event EventHandler<SpeedViolation> Speeding;
 
-        public WantedLicensePlates WantedPlates { get; }
+        public WantedPlateCache WantedPlates { get; }
 
         /// <summary>The number of the cameras whose plates are read now.</summary>
         public int CameraCount => watchedCameras.Count;
@@ -227,7 +228,12 @@ namespace LiveView.Services.LicensePlates
 
         private async Task ReportAsync(LicensePlateSighting sighting)
         {
-            sighting.Status = await Task.Run(() => WantedPlates.CheckAsync(sighting.LicensePlate));
+            sighting.Status = await Task.Run(() => WantedPlates.IsWantedAsync(sighting.LicensePlate)) switch
+            {
+                true => LicensePlateStatus.Wanted,
+                false => LicensePlateStatus.NotWanted,
+                null => LicensePlateStatus.MayBeWanted
+            };
             if (sighting.Status == LicensePlateStatus.NotWanted)
             {
                 sightings.Insert(0, sighting);

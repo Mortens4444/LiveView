@@ -6,6 +6,9 @@ using LiveView.Dto;
 using LiveView.Services;
 using LiveView.Services.LicensePlates;
 using Microsoft.Extensions.Logging.Abstractions;
+using Mtf.Police.Interfaces;
+using Mtf.Police.Models;
+using Mtf.Police.Services;
 using NSubstitute;
 using NUnit.Framework;
 using System;
@@ -16,7 +19,6 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
@@ -105,81 +107,13 @@ namespace LiveView.Tests.Services
                 .Select(item => $"{names[item.First.CameraId]}-{names[last.CameraId]} {SpeedViolation.GetAverageSpeed(item.Section.DistanceInMeters, last.TimeUtc - item.First.TimeUtc):0}"));
         }
 
-        [Test]
-        public async Task TheWholePoliceListIsDownloaded()
-        {
-            var server = new PolicePage(Enumerable.Range(100, 23).Select(number => $"ABC-{number}").ToArray());
-            var police = new PoliceWantedPlates(new HttpClient(server), TimeSpan.Zero);
-
-            var plates = await police.DownloadAsync();
-
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(plates, Has.Count.EqualTo(23));
-                Assert.That(plates, Does.Contain("ABC122"));
-                Assert.That(server.Requests, Has.Count.EqualTo(3));
-                Assert.That(server.Requests.All(request => request.Contains("korozesek?")), Is.True);
-                Assert.That(await police.IsWantedAsync("ABC105"), Is.True);
-                Assert.That(await police.IsWantedAsync("ABC10"), Is.False);
-            }
-        }
-
-        [Test]
-        public void AChangedPolicePageIsAnError()
-        {
-            var client = new HttpClient(new PolicePage(null));
-            var police = new PoliceWantedPlates(client, TimeSpan.Zero);
-
-            Assert.That(async () => await police.DownloadAsync(), Throws.InvalidOperationException);
-            Assert.That(async () => await police.IsWantedAsync("ABC123"), Throws.InvalidOperationException);
-        }
-
-        [Test]
-        public async Task TheFreshListOfKalmarIsUsedOtherwiseThePoliceList()
-        {
-            var kalmarTime = DateTime.UtcNow.AddHours(-1);
-            var server = new PolicePage("POL-111");
-            var fileName = Path.Combine(folder, "sub", "plates.txt");
-            WantedLicensePlates Create() => new WantedLicensePlates(new PoliceWantedPlates(new HttpClient(server), TimeSpan.Zero),
-                () => (new List<string> { "KAL111" }, kalmarTime), fileName, NullLogger.Instance);
-
-            var wanted = Create();
-            await wanted.UpdateAsync();
-            Assert.That((wanted.Contains("KAL111"), server.Requests.Count), Is.EqualTo((true, 0)));
-
-            kalmarTime = DateTime.UtcNow.AddDays(-3);
-            await wanted.UpdateAsync();
-            Assert.That((wanted.Contains("KAL111"), wanted.Contains("POL111")), Is.EqualTo((false, true)));
-
-            // After a restart it is read from the file, and it is not downloaded again.
-            var restarted = Create();
-            restarted.KeepUpToDate();
-            Assert.That((restarted.Contains("POL111"), restarted.IsUpdating), Is.EqualTo((true, false)));
-        }
-
-        [Test]
-        public async Task OnlyAPlateOfTheListIsSentToThePolice()
-        {
-            var server = new PolicePage("POL-111", "POL-222");
-            var wanted = new WantedLicensePlates(new PoliceWantedPlates(new HttpClient(server), TimeSpan.Zero), () => null, Path.Combine(folder, "plates.txt"), NullLogger.Instance);
-            await wanted.UpdateAsync();
-            server.Requests.Clear();
-
-            Assert.That(await wanted.CheckAsync("OWN123"), Is.EqualTo(LicensePlateStatus.NotWanted));
-            Assert.That(server.Requests, Is.Empty);
-            Assert.That(await wanted.CheckAsync("POL111"), Is.EqualTo(LicensePlateStatus.Wanted));
-
-            server.Plates = new[] { "POL-222" };
-            Assert.That(await wanted.CheckAsync("POL111"), Is.EqualTo(LicensePlateStatus.NotWanted), "found since the last update");
-            server.Plates = null;
-            Assert.That(await wanted.CheckAsync("POL222"), Is.EqualTo(LicensePlateStatus.MayBeWanted));
-        }
-
         /// <summary>The whole way: a camera shows a car, only the wanted plate is stored.</summary>
-        [TestCase("KFG-608", true)]
-        [TestCase("AAA-111", false)]
+        [TestCase("KFG608", true, LicensePlateStatus.Wanted)]
+        [TestCase("KFG608", null, LicensePlateStatus.MayBeWanted)]
+        [TestCase("KFG608", false, LicensePlateStatus.NotWanted, Description = "Found since the last update of the list.")]
+        [TestCase("AAA111", true, LicensePlateStatus.NotWanted, Description = "Another plate is wanted.")]
         [Apartment(ApartmentState.STA)]
-        public void AWantedCarIsStoredWithItsPicture(string wantedPlate, bool isWanted)
+        public void AWantedCarIsStoredWithItsPicture(string wantedPlate, bool? isWantedNow, LicensePlateStatus expectedStatus)
         {
             using (var carPicture = new MemoryStream())
             using (var camera = new MjpegCamera())
@@ -202,8 +136,8 @@ namespace LiveView.Tests.Services
                     stored.Delete(old.Id);
                 }
 
-                var wanted = new WantedLicensePlates(new PoliceWantedPlates(new HttpClient(new PolicePage(wantedPlate)), TimeSpan.Zero), () => null, Path.Combine(folder, "plates.txt"), NullLogger.Instance);
-                wanted.UpdateAsync().Wait();
+                var wanted = CreateWantedPlates(wantedPlate, isWantedNow);
+                var isWanted = expectedStatus != LicensePlateStatus.NotWanted;
                 LicensePlateSighting seen = null;
                 var sections = Substitute.For<IRoadSectionRepository>();
                 sections.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<RoadSection>(new List<RoadSection>()));
@@ -222,7 +156,7 @@ namespace LiveView.Tests.Services
                     {
                         Assert.That(monitor.CameraCount, Is.EqualTo(2));
                         Assert.That((seen?.LicensePlate, seen?.CameraId), Is.EqualTo(("KFG608", 5)));
-                        Assert.That(seen?.Status, Is.EqualTo(isWanted ? LicensePlateStatus.Wanted : LicensePlateStatus.NotWanted));
+                        Assert.That(seen?.Status, Is.EqualTo(expectedStatus));
                         Assert.That(stored.SelectAll().Select(plate => plate.LicensePlate), Is.EqualTo(isWanted ? new[] { "KFG608" } : Array.Empty<string>()));
                         Assert.That(monitor.Sightings, Has.Count.EqualTo(isWanted ? 0 : 1));
                     }
@@ -266,8 +200,7 @@ namespace LiveView.Tests.Services
                 }));
                 var plates = new InMemoryReadLicensePlateRepository();
                 var violations = new InMemorySpeedViolationRepository();
-                var wanted = new WantedLicensePlates(new PoliceWantedPlates(new HttpClient(new PolicePage("AAA-111")), TimeSpan.Zero), () => null, Path.Combine(folder, "plates.txt"), NullLogger.Instance);
-                wanted.UpdateAsync().Wait();
+                var wanted = CreateWantedPlates("AAA111");
                 SpeedViolation violation = null;
                 using (var monitor = new LicensePlateMonitor(cameras, plates, sections, violations, wanted, _ => true, item => CameraPictureSource.Open(item, _ => null, NullLogger.Instance), NullLogger.Instance))
                 {
@@ -333,44 +266,15 @@ namespace LiveView.Tests.Services
             return result;
         }
 
-        /// <summary>Answers like the search page of police.hu; <see cref="Plates"/> is null: another page.</summary>
-        private sealed class PolicePage : HttpMessageHandler
+        /// <summary>A list of one wanted plate. <paramref name="isWantedNow"/>: what police.hu answers about it; null when it cannot be asked.</summary>
+        private WantedPlateCache CreateWantedPlates(string plate, bool? isWantedNow = true)
         {
-            public PolicePage(params string[] plates)
-            {
-                Plates = plates;
-            }
-
-            public string[] Plates { get; set; }
-
-            public List<string> Requests { get; } = new List<string>();
-
-            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-            {
-                var url = request.RequestUri.ToString();
-                Requests.Add(url);
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Plates == null ? "<html>Maintenance</html>" : GetHtml(url)) });
-            }
-
-            private string GetHtml(string url)
-            {
-                var query = url.Substring(url.IndexOf('?') + 1).Split('&').Select(item => item.Split('=')).ToDictionary(item => item[0], item => item[1]);
-                var plate = query["ent_forg_rendsz_rendszam"];
-                var found = Plates.Where(item => plate.Length == 0 || PoliceWantedPlates.Normalize(item) == plate).ToList();
-                var page = query.TryGetValue("page", out var number) ? Int32.Parse(number) : 0;
-                var html = new StringBuilder("<input name=\"ent_forg_rendsz_rendszam\"/><div role=\"row\">Rendszám</div>");
-                if (found.Count > 0)
-                {
-                    html.Append($"<p>Összes találat: {found.Count}</p>");
-                }
-
-                foreach (var item in found.Skip(page * 10).Take(10))
-                {
-                    html.Append($"<div role=\"row\"><div class=\"column col_2\" role=\"cell\"> <span class=\"label\"> Rendszám: </span>{item} </div></div>");
-                }
-
-                return html.ToString();
-            }
+            var police = Substitute.For<IKoralService>();
+            police.FetchListingPageAsync(0, Arg.Any<CancellationToken>()).Returns(new KoralListingPageResult(0, 1, new[] { new KoralListingRow(plate, plate, null, null, null) }));
+            police.CheckPlateAsync(plate, Arg.Any<CancellationToken>()).Returns(new KoralSearchResult(plate, plate, isWantedNow == true, 1, null, String.Empty) { IsPageRecognized = isWantedNow != null });
+            var result = new WantedPlateCache(police, Path.Combine(folder, "plates.txt"), NullLogger.Instance);
+            result.UpdateAsync().Wait();
+            return result;
         }
 
         /// <summary>Sends the same picture again and again.</summary>

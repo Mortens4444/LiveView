@@ -208,7 +208,7 @@ It works while LiveView runs, with the cameras that the logged in user may watch
 
 **What is stored.** Only the wanted cars and the ones that were too fast, with their pictures, until somebody deletes them. The other plates stay in the memory (the last 100), they are not stored, logged or sent anywhere. License plates are personal data: whoever runs the cameras has to have a legal basis for reading them, and has to tell people about it.
 
-The two recognition models and their license (MIT) are in `LiveView/Resources/LicensePlates`.
+The wanted list is read by the `Mtf.Police` package, which Kalmar uses too. The two recognition models and their license (MIT) are in `LiveView/Resources/LicensePlates`.
 
 ---
 

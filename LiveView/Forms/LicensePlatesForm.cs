@@ -13,6 +13,7 @@ using Mtf.MessageBoxes;
 using Mtf.MessageBoxes.Enums;
 using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
+using Mtf.Police.Models;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -198,7 +199,7 @@ namespace LiveView.Forms
             // Only a plate of the wanted list is sent to the page.
             if (sighting != null && sighting.Status != LicensePlateStatus.NotWanted)
             {
-                using (Process.Start(new ProcessStartInfo(PoliceWantedPlates.GetUrl(sighting.LicensePlate)) { UseShellExecute = true }))
+                using (Process.Start(new ProcessStartInfo(new KoralOptions().BuildRequestUrl(monitor.WantedPlates.GetListedForm(sighting.LicensePlate))) { UseShellExecute = true }))
                 {
                 }
             }

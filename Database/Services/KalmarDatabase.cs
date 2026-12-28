@@ -11,8 +11,8 @@ public static class KalmarDatabase
 {
     private const string DatabaseName = "Kalmar";
 
-    /// <summary>The plates (capital letters and digits only) and the time of their last update (UTC); null when there is no such list.</summary>
-    public static (List<string> LicensePlates, DateTime UpdatedAt)? ReadWantedLicensePlates()
+    /// <summary>The plates (as police.hu writes them) and the time of their last update (UTC); null when there is no such list.</summary>
+    public static (IReadOnlyCollection<string> LicensePlates, DateTime UpdatedAt)? ReadWantedLicensePlates()
     {
         if (DatabaseInitializer.IsInMemoryStorage || String.IsNullOrEmpty(DatabaseInitializer.ConnectionString))
         {
@@ -27,7 +27,7 @@ public static class KalmarDatabase
                 var updatedAt = connection.QuerySingle<DateTime?>("SELECT MAX(LastSeenAt) FROM WantedVehiclePlates");
                 return updatedAt == null
                     ? null
-                    : (connection.Query<string>("SELECT NormalizedPlate FROM WantedVehiclePlates").ToList(), DateTime.SpecifyKind(updatedAt.Value, DateTimeKind.Utc));
+                    : (connection.Query<string>("SELECT OriginalPlate FROM WantedVehiclePlates").ToList(), DateTime.SpecifyKind(updatedAt.Value, DateTimeKind.Utc));
             }
         }
         catch (SqlException)

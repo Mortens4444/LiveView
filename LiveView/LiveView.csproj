@@ -7199,6 +7199,7 @@
     <PackageReference Include="Mtf.Extensions" Version="1.0.34" />
     <!-- Brings the SuperPro client library (sx32w.dll) of both architectures (runtimes\win-x86, runtimes\win-x64). -->
     <PackageReference Include="Mtf.HardwareKey" Version="1.0.39" />
+    <PackageReference Include="Mtf.Police" Version="1.0.1" />
     <PackageReference Include="Mtf.Joystick" Version="2.0.15" />
     <PackageReference Include="Mtf.MessageBoxes" Version="6.0.14" />
     <PackageReference Include="Mtf.Network" Version="3.2.1" />
