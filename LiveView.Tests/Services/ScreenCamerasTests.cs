@@ -1,4 +1,5 @@
 using LiveView.Core.Services.Net;
+using LiveView.Core.Services.Sound;
 using Microsoft.Extensions.Logging.Abstractions;
 using Mtf.Network.Interfaces;
 using NUnit.Framework;
@@ -29,7 +30,7 @@ namespace LiveView.Tests.Services
         [Test]
         public async Task EveryScreenIsACameraAndAllOfThemTogetherToo()
         {
-            using (var cameras = new ScreenCameras(new[] { 1, 5 }, "secret", IPAddress.Loopback, 0, 4, 0, new SharedPrograms("no such program"), NullLogger.Instance))
+            using (var cameras = new ScreenCameras(new[] { 1, 5 }, "secret", IPAddress.Loopback, 0, 4, 0, new SharedPrograms("no such program"), SoundSources.None, NullLogger.Instance))
             {
                 cameras.Listen();
 

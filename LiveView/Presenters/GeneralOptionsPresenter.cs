@@ -129,6 +129,7 @@ namespace LiveView.Presenters
             view.ChkOpenControlCenterWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.OpenControlCenterWhenProgramStarts, true);
             view.ChkStartWebServerWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.StartWebServerWhenProgramStarts, false);
             view.ChkStartAgentWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.StartAgentWhenProgramStarts, false);
+            view.ChkShareMicrophone.Checked = generalOptionsRepository.Get(Setting.ShareMicrophoneOfThisComputer, false);
             view.ChkUseCustomNoSignalImage.Checked = generalOptionsRepository.Get(Setting.UseCustomNoSignalImage, false);
             view.ChkVerboseDebugLogging.Checked = generalOptionsRepository.Get(Setting.VerboseDebugLogging, false);
 
@@ -201,6 +202,7 @@ namespace LiveView.Presenters
             view.ChkOpenControlCenterWhenProgramStarts.Checked = false;
             view.ChkStartWebServerWhenProgramStarts.Checked = false;
             view.ChkStartAgentWhenProgramStarts.Checked = false;
+            view.ChkShareMicrophone.Checked = false;
             view.ChkUseCustomNoSignalImage.Checked = false;
             view.ChkVerboseDebugLogging.Checked = false;
 
@@ -232,6 +234,7 @@ namespace LiveView.Presenters
             view.ChkOpenControlCenterWhenProgramStarts.Checked = false;
             view.ChkStartWebServerWhenProgramStarts.Checked = false;
             view.ChkStartAgentWhenProgramStarts.Checked = false;
+            view.ChkShareMicrophone.Checked = false;
             view.ChkUseCustomNoSignalImage.Checked = false;
             view.ChkVerboseDebugLogging.Checked = false;
 
@@ -309,6 +312,8 @@ namespace LiveView.Presenters
             generalOptionsRepository.Set(Setting.OpenControlCenterWhenProgramStarts, view.ChkOpenControlCenterWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.StartWebServerWhenProgramStarts, view.ChkStartWebServerWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.StartAgentWhenProgramStarts, view.ChkStartAgentWhenProgramStarts.Checked);
+            var isMicrophoneChanged = generalOptionsRepository.Get(Setting.ShareMicrophoneOfThisComputer, false) != view.ChkShareMicrophone.Checked;
+            generalOptionsRepository.Set(Setting.ShareMicrophoneOfThisComputer, view.ChkShareMicrophone.Checked);
             generalOptionsRepository.Set(Setting.UseCustomNoSignalImage, view.ChkUseCustomNoSignalImage.Checked);
             generalOptionsRepository.Set(Setting.VerboseDebugLogging, view.ChkVerboseDebugLogging.Checked);
 
@@ -324,6 +329,10 @@ namespace LiveView.Presenters
             generalOptionsRepository.Set(Setting.WatchdogPort, view.CbWatchdogPort.SelectedIndex == 1 ? AutoDetect : view.CbWatchdogPort.SelectedItem);
 
             logger.LogInfo(SettingsManagementPermissions.UpdateStatic, "Settings has been changed.");
+            if (isMicrophoneChanged)
+            {
+                LocalAgentStarter.RestartWithNewSettings(generalOptionsRepository, logger);
+            }
         }
 
         public void GenerateConfigFile()

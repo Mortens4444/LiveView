@@ -127,9 +127,9 @@ Only motion is saved by default. When small changes are missed, set a lower `Min
 
 **Continuous recording.** With **Record everything, not only the motion** (`"Continuous": true`) the camera is recorded all the time, in 10 minutes long videos (`MaxVideoMinutes`). It needs much space: a 640x480 camera with 15 images per second makes about 50 GB a day. `RetentionDays` deletes the old videos, set it to what the disk can hold. When less than 2 GB is free, the continuous recording waits, and only the motion is recorded.
 
-**Sound.** With **Record its sound too** (`"Sound": true`) the videos have the sound of the microphone of the camera. It works with Netwave cameras (Foscam FI89xx, Maginon IPC, Apexis, Tenvis: their stream URL has `videostream.cgi`), and needs about 1 MB a minute. When the camera refuses the username or the password, the recorder does not try the sound again until the settings of the camera change, because these cameras lock themselves after several refused logins. In many countries people have to be told, or have to agree, that they are recorded with sound.
+**Sound.** With **Record its sound too** (`"Sound": true`) the videos have the sound of the microphone of the camera. It works with Netwave cameras (Foscam FI89xx, Maginon IPC, Apexis, Tenvis: their stream URL has `videostream.cgi`), and needs about 1 MB a minute. With the screens and the programs of an agent (section 7) it is the sound of their computer, about 6 MB a minute, see the [ReadMe](../ReadMe.md#the-sound-of-the-computer). When the camera refuses the username or the password, the recorder does not try the sound again until the settings of the camera change, because these cameras lock themselves after several refused logins. In many countries people have to be told, or have to agree, that they are recorded with sound.
 
-The screen of another computer can be recorded without the recorder too: **Tools > VNC client**, then **Start recording**. The video goes to the `LiveView` folder of the Videos of the user.
+The screen of another computer can be recorded without the recorder too: **Tools > VNC client**, then **Start recording**. The video goes to the `LiveView` folder of the Videos of the user, and has the sound of that computer when its agent is connected to LiveView.
 
 ## 7. Example: a screen or a program of this computer
 
@@ -152,7 +152,7 @@ The screen of another computer can be recorded without the recorder too: **Tools
    | Fullscreen mode | `MortoGraphy` |
 
 4. Give the permission (step 4).
-5. To record it, add it to `recorder.json` (step 6) with `"Url": "http://127.0.0.1:4447/screen/1"`, `"UserName": "screen"` and the password.
+5. To record it, add it to `recorder.json` (step 6) with `"Url": "http://127.0.0.1:4447/screen/1"`, `"UserName": "screen"` and the password. `"Sound": true` records what the computer plays too.
 
 ## 8. When there is no picture
 
@@ -197,4 +197,4 @@ The screen of another computer can be recorded without the recorder too: **Tools
 | Tools > Log viewer / VNC client | Eszközök > Log néző / VNC kliens |
 | Options > General options | Beállítások > Általános beállítások |
 
-"Other camera (its properties have to be set)", "Motion recording", "Camera streams", "Start agent on this computer when program starts", "Agents", "Web server", "LiveView server", "Use for the camera", "Fill in the custom commands", "Start recording", "VNC clients", "Messages", "What to show", "Update the list", "Wanted", "Average speed", "Road sections", "First camera", "Second camera" and "Speed limit" have no translation yet, they are in English in every language.
+"Other camera (its properties have to be set)", "Motion recording", "Camera streams", "Start agent on this computer when program starts", "Its sound has the microphone of this computer too", "Agents", "Web server", "LiveView server", "Use for the camera", "Fill in the custom commands", "Start recording", "VNC clients", "Messages", "What to show", "Update the list", "Wanted", "Average speed", "Road sections", "First camera", "Second camera" and "Speed limit" have no translation yet, they are in English in every language.

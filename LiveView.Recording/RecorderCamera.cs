@@ -35,8 +35,8 @@ namespace LiveView.Recording
         public bool Continuous { get; set; }
 
         /// <summary>
-        /// True: the videos have the sound of the microphone of the camera too. Only the Netwave cameras (Foscam FI89xx, Maginon IPC...) can send it, see
-        /// <see cref="NetwaveSoundReader"/>.
+        /// True: the videos have sound too. The Netwave cameras (Foscam FI89xx, Maginon IPC...) can send that of their microphone, see <see cref="NetwaveSoundReader"/>,
+        /// and the screens of a LiveView agent that of their computer, see <see cref="ScreenSoundReader"/>.
         /// </summary>
         public bool Sound { get; set; }
 

@@ -11,7 +11,7 @@ namespace LiveView.Core.Services
     /// LiveView.Agent on the computer of LiveView when LiveView starts it, see the general options. It shares the webcams and the desktop (VNC, screen cameras) of this computer.
     /// <list type="bullet">
     /// <item>It gets the address, the database and the camera stream password of LiveView in environment variables, whatever is in its own configuration file.
-    /// The password of its screen cameras too, when one is set in LiveView. The rest (e.g. which webcams are shared) is in its configuration file.</item>
+    /// The password of its screen cameras too, when one is set in LiveView, and whether its microphone is shared. The rest (e.g. which webcams are shared) is in its configuration file.</item>
     /// <item>It does not register the displays of the computer: LiveView has them already.</item>
     /// </list>
     /// </summary>
@@ -55,12 +55,12 @@ namespace LiveView.Core.Services
 
         /// <param name="screenCamerasPassword">Empty: the one in the configuration file of the agent.</param>
         /// <param name="isConnected">True when the agent has connected to LiveView.</param>
-        public static void Start(ushort serverPort, string connectionString, string cameraStreamPassword, string screenCamerasPassword, Func<bool> isConnected, ILogger logger)
+        public static void Start(ushort serverPort, string connectionString, string cameraStreamPassword, string screenCamerasPassword, bool shareMicrophone, Func<bool> isConnected, ILogger logger)
         {
-            Program.Start(CreateStartInfo(AppContext.BaseDirectory, serverPort, connectionString, cameraStreamPassword, screenCamerasPassword), isConnected, logger);
+            Program.Start(CreateStartInfo(AppContext.BaseDirectory, serverPort, connectionString, cameraStreamPassword, screenCamerasPassword, shareMicrophone), isConnected, logger);
         }
 
-        public static ProcessStartInfo CreateStartInfo(string folder, ushort serverPort, string connectionString, string cameraStreamPassword, string screenCamerasPassword)
+        public static ProcessStartInfo CreateStartInfo(string folder, ushort serverPort, string connectionString, string cameraStreamPassword, string screenCamerasPassword, bool shareMicrophone)
         {
             var startInfo = new ProcessStartInfo(Path.Combine(folder, Exe))
             {
@@ -78,6 +78,8 @@ namespace LiveView.Core.Services
             {
                 startInfo.Environment[Database.Constants.ScreenCamerasPassword] = screenCamerasPassword;
             }
+            // Always: a microphone that is off in LiveView must not be on because of the configuration file.
+            startInfo.Environment[Database.Constants.ScreenCamerasMicrophone] = shareMicrophone.ToString();
             return startInfo;
         }
     }

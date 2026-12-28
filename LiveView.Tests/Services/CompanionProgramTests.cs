@@ -83,7 +83,7 @@ namespace LiveView.Tests.Services
         [Test]
         public void TheAgentGetsTheAddressAndTheDatabaseOfLiveView()
         {
-            var startInfo = LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", "screen password");
+            var startInfo = LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", "screen password", false);
 
             using (Assert.EnterMultipleScope())
             {
@@ -95,7 +95,9 @@ namespace LiveView.Tests.Services
                 Assert.That(startInfo.Environment["LiveView.Server.ListenerPort"], Is.EqualTo("4445"));
                 Assert.That(startInfo.Environment["LiveView.Agent.CameraStreamPassword"], Is.EqualTo("password"));
                 Assert.That(startInfo.Environment["ScreenCameras.Password"], Is.EqualTo("screen password"));
-                Assert.That(LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", String.Empty).Environment.ContainsKey("ScreenCameras.Password"), Is.False, "the one in its configuration file is used");
+                Assert.That(startInfo.Environment["ScreenCameras.Microphone"], Is.EqualTo("False"), "also when it is on in its configuration file");
+                Assert.That(LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", String.Empty, true).Environment["ScreenCameras.Microphone"], Is.EqualTo("True"));
+                Assert.That(LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", String.Empty, false).Environment.ContainsKey("ScreenCameras.Password"), Is.False, "the one in its configuration file is used");
                 Assert.That(LocalAgent.IsStartedByLiveView, Is.False, "only for the agent, not for the other programs LiveView starts");
             }
         }

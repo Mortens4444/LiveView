@@ -48,7 +48,7 @@
       // true: everything is recorded as videos (MaxVideoMinutes long files), not only the motion. It needs much space: a 640x480 camera with 15 images
       // per second is about 50 GB a day. RetentionDays deletes the old ones; below 2 GB free space only the motion is recorded.
       "Continuous": false,
-      // true: the videos have the sound of the camera too. Only for Netwave cameras with a microphone (Foscam FI89xx, Maginon IPC...). Tell the people there about it.
+      // true: the videos have the sound of the camera too. Only for Netwave cameras with a microphone (Foscam FI89xx, Maginon IPC...) and for the screens of a LiveView agent (the sound of their computer). Tell the people there about it.
       "Sound": false,
       // The images go to Folder\yyyy-MM-dd\; empty: MotionRecording.Folder\camera name\yyyy-MM-dd\.
       "Folder": "",

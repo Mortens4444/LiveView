@@ -61,7 +61,7 @@ namespace LiveView.Recording
         /// <summary>At most this many images are kept for the start of a video (a camera with a very high frame rate).</summary>
         private const int MaxVideoFramesBeforeMotion = 1000;
 
-        /// <summary>At most this many pieces of the sound wait for an image (a minute of a Netwave camera).</summary>
+        /// <summary>At most this many pieces of the sound wait for an image (a minute).</summary>
         private const int MaxWaitingSounds = 1500;
 
         private readonly RecorderCamera camera;
@@ -240,7 +240,7 @@ namespace LiveView.Recording
         }
 
         /// <summary>
-        /// A piece of the sound of the camera (16-bit samples, <see cref="NetwaveSoundReader.SampleRate"/>) that has just arrived, for the videos. It can be called from any thread.
+        /// A piece of the sound of the camera (16-bit samples, <see cref="CameraSoundReader.GetSampleRate"/>) that has just arrived, for the videos. It can be called from any thread.
         /// </summary>
         /// <param name="late">How much later it arrived than it should have.</param>
         public void AddSound(byte[] samples, TimeSpan late)
@@ -445,7 +445,7 @@ namespace LiveView.Recording
                 {
                     path = GetPath(frame.Key, ".avi");
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
-                    video = new MjpegAviWriter(path, camera.Sound ? NetwaveSoundReader.SampleRate : 0);
+                    video = new MjpegAviWriter(path, camera.Sound ? CameraSoundReader.GetSampleRate(camera) : 0);
                 }
 
                 path = video.Path;

@@ -1,5 +1,8 @@
 ﻿using LiveView.Core.Services;
+using LiveView.Core.Services.Net;
+using LiveView.Recording;
 using LiveView.Services;
+using Microsoft.Extensions.Logging;
 using Mtf.LanguageService;
 using Mtf.Network;
 using Mtf.Network.Enums;
@@ -24,6 +27,9 @@ namespace LiveView.Forms
 
         private readonly VncClient vncClient;
         private readonly string host;
+        private readonly ushort port;
+        private readonly string password;
+        private readonly ILogger<VncClientForm> logger;
 
         /// <summary>Null while nothing is recorded. The thread of the client writes the frames into it.</summary>
         private VncRecorder recorder;
@@ -31,10 +37,13 @@ namespace LiveView.Forms
         /// <summary>The last image of the remote screen that is not shown yet.</summary>
         private Image arrivedFrame;
 
-        public VncClientForm(string ipOrHostname, ushort port, string password)
+        public VncClientForm(string ipOrHostname, ushort port, string password, ILogger<VncClientForm> logger)
         {
             InitializeComponent();
             host = ipOrHostname;
+            this.port = port;
+            this.password = password;
+            this.logger = logger;
             ShowRecordButton(false);
             Icon = WindowIcon;
             Text = $"{Lng.Elem("VNC client")} - {ipOrHostname}:{port}";
@@ -113,7 +122,20 @@ namespace LiveView.Forms
             ShowRecordButton(true);
             tslRecording.IsLink = false;
             tslRecording.Text = String.Empty;
-            Volatile.Write(ref recorder, new VncRecorder(VncRecorder.DefaultFolder, host));
+            Volatile.Write(ref recorder, CreateRecorder());
+        }
+
+        /// <summary>With the sound of the remote computer when its agent shares it.</summary>
+        private VncRecorder CreateRecorder()
+        {
+            var result = new VncRecorder(VncRecorder.DefaultFolder, host);
+            var soundPort = Globals.GetVncSoundPort(host, port);
+            if (soundPort != 0)
+            {
+                var address = new UriBuilder(Uri.UriSchemeHttp, host.Trim(), soundPort, ScreenSoundReader.Path).Uri;
+                result.RecordSound(received => new ScreenSoundReader(address, VncSound.UserName, VncSound.GetPassword(password), $"the screen of {host}", received, logger));
+            }
+            return result;
         }
 
         /// <summary>Shows the finished video in its folder.</summary>

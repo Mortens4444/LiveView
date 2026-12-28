@@ -11,6 +11,9 @@ namespace LiveView.Dto
         /// <summary>0: it has no VNC server (e.g. a phone).</summary>
         public ushort VncServerPort { get; set; }
 
+        /// <summary>Where the sound of its VNC server is (VncSound); 0: it shares none, or it is older.</summary>
+        public ushort VncSoundPort { get; set; }
+
         /// <summary>The URLs of its screen cameras, without the user name and the password.</summary>
         public IReadOnlyList<string> ScreenAddresses { get; set; } = Array.Empty<string>();
     }

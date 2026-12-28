@@ -37,6 +37,8 @@ namespace LiveView.Interfaces
 
         CheckBox ChkStartAgentWhenProgramStarts { get; }
 
+        CheckBox ChkShareMicrophone { get; }
+
         CheckBox ChkUseCustomNoSignalImage { get; }
 
         CheckBox ChkVerboseDebugLogging { get; }

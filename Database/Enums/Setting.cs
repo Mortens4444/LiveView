@@ -78,5 +78,7 @@
         StoreSeenLicensePlates,
         /// <summary>The rows of the SeenLicensePlates table are deleted after this many days.</summary>
         SeenLicensePlateRetentionDays,
+        /// <summary>The agent of this computer shares its microphone too, next to the sound of the computer; off by default.</summary>
+        ShareMicrophoneOfThisComputer,
     }
 }

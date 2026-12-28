@@ -17,7 +17,7 @@ namespace LiveView.Recording
     /// The camera refuses every connection for half an hour after several refused logins, its picture too. So a refused login is not tried again
     /// until the settings of the camera change.
     /// </remarks>
-    public sealed class NetwaveSoundReader
+    public sealed class NetwaveSoundReader : CameraSoundReader
     {
         /// <summary>The samples per second of the sound (16-bit, mono).</summary>
         public const int SampleRate = 8000;
@@ -55,65 +55,11 @@ namespace LiveView.Recording
         private static readonly TimeSpan KeepAliveInterval = TimeSpan.FromSeconds(30);
 
         private readonly RecorderCamera camera;
-        private readonly Action<byte[], TimeSpan> received;
-        private readonly ILogger logger;
-        private bool failing;
-        private bool connectedOnce;
 
-        /// <param name="received">
-        /// Gets every piece of the sound (16-bit little-endian samples, 40 ms) on a thread of the thread pool, and how late it is: the network, above all a Wi-Fi,
-        /// delivers the pieces in groups.
-        /// </param>
         public NetwaveSoundReader(RecorderCamera camera, Action<byte[], TimeSpan> received, ILogger logger)
+            : base($"camera {(camera ?? throw new ArgumentNullException(nameof(camera))).Description}", received, logger)
         {
-            this.camera = camera ?? throw new ArgumentNullException(nameof(camera));
-            this.received = received ?? throw new ArgumentNullException(nameof(received));
-            this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        }
-
-        /// <summary>The wait before a lost connection is made again.</summary>
-        public TimeSpan ReconnectDelay { get; set; } = CameraStreamReader.ReconnectDelay;
-
-        /// <summary>UTC time of the last piece of the sound, null before the first one.</summary>
-        public DateTime? LastSoundTime { get; private set; }
-
-        public async Task RunAsync(CancellationToken cancellationToken)
-        {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                try
-                {
-                    await ReceiveAsync(cancellationToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    return;
-                }
-                catch (UnauthorizedAccessException ex)
-                {
-                    logger.LogError($"The sound of camera {camera.Description} is not recorded: {ex.Message} It is not tried again until the settings of the camera change: the camera would lock itself.");
-                    return;
-                }
-                catch (Exception ex) when (ex is IOException || ex is SocketException || ex is InvalidDataException || ex is OperationCanceledException)
-                {
-                    // Logged once per outage, not at every retry.
-                    if (!failing)
-                    {
-                        var reason = ex is OperationCanceledException ? "the camera does not send it" : ex.Message;
-                        logger.LogWarning($"The sound of camera {camera.Description} is lost ({reason}), it is asked again every {ReconnectDelay.TotalSeconds:0} s. The picture is recorded without it.");
-                        failing = true;
-                    }
-                }
-
-                try
-                {
-                    await Task.Delay(ReconnectDelay, cancellationToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-            }
+            this.camera = camera;
         }
 
         /// <summary>The credentials of the camera: from its settings, or from its URL (user:password@host, or user=...&amp;pwd=...).</summary>
@@ -150,7 +96,7 @@ namespace LiveView.Recording
             return (userName ?? String.Empty, password ?? String.Empty);
         }
 
-        private async Task ReceiveAsync(CancellationToken cancellationToken)
+        protected override async Task ReceiveAsync(CancellationToken cancellationToken)
         {
             var uri = new Uri(camera.Url);
             // Pushed forward by every piece of the sound: a connection that stops sending is made again.
@@ -220,6 +166,7 @@ namespace LiveView.Recording
         {
             var decoder = new ImaAdpcmDecoder();
             var lateness = new LatenessMeter();
+            uint? firstTime = null;
             while (true)
             {
                 var (code, content) = await ReadAsync(data, DataConnection, watchdog.Token).ConfigureAwait(false);
@@ -235,38 +182,11 @@ namespace LiveView.Recording
                 }
 
                 watchdog.CancelAfter(CameraStreamReader.StallTimeout);
-                if (LastSoundTime == null || failing)
-                {
-                    logger.LogInformation(connectedOnce ? $"The sound of camera {camera.Description} is received again." : $"The sound of camera {camera.Description} is recorded with its videos.");
-                    connectedOnce = true;
-                    // The next outage is logged again.
-                    failing = false;
-                }
-                LastSoundTime = DateTime.UtcNow;
                 var cameraTime = BinaryPrimitives.ReadUInt32LittleEndian(content);
-                received(decoder.Decode(content.AsSpan(SoundDataPosition, length)), lateness.Measure(cameraTime));
-            }
-        }
-
-        /// <summary>
-        /// Tells how much later a packet arrived than the quickest ones, from the clock of the camera that is in every packet.
-        /// </summary>
-        private sealed class LatenessMeter
-        {
-            /// <summary>The quickest delay is forgotten this slowly (for every packet, 25 in a second): the two clocks do not run exactly together.</summary>
-            private const double ForgetMilliseconds = 0.2;
-
-            private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-            private uint? firstTime;
-            private double quickest = Double.MaxValue;
-
-            public TimeSpan Measure(uint cameraTime)
-            {
                 firstTime ??= cameraTime;
                 // The clock of the camera starts again from zero when it is full, the difference is right then too.
-                var delay = clock.Elapsed.TotalMilliseconds - ((double)unchecked((int)(cameraTime - firstTime.Value)) * SoundTimeUnitMilliseconds);
-                quickest = Math.Min(quickest + ForgetMilliseconds, delay);
-                return TimeSpan.FromMilliseconds(delay - quickest);
+                var milliseconds = (double)unchecked((int)(cameraTime - firstTime.Value)) * SoundTimeUnitMilliseconds;
+                OnReceived(decoder.Decode(content.AsSpan(SoundDataPosition, length)), lateness.Measure(milliseconds));
             }
         }
 

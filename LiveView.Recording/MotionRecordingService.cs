@@ -279,7 +279,7 @@ namespace LiveView.Recording
                 logger.LogWarning($"Camera {camera.Description} has Tracking, but it is not recorded (Record is false): it does not move.");
             }
 
-            var soundReader = recorder != null && camera.Sound ? new NetwaveSoundReader(camera, recorder.AddSound, logger) : null;
+            var soundReader = recorder != null && camera.Sound ? CameraSoundReader.Create(camera, recorder.AddSound, logger) : null;
             var reader = new CameraStreamReader(camera, logger, streamServer, recorder);
             var cancellationToken = streamCancellation.Token;
             var task = Task.Run(async () =>
@@ -423,7 +423,7 @@ namespace LiveView.Recording
             private readonly CancellationTokenSource cancellation;
             private CancellationTokenSource pendingStop;
 
-            public RunningStream(CameraStreamReader reader, NetwaveSoundReader soundReader, CancellationTokenSource cancellation, Task task)
+            public RunningStream(CameraStreamReader reader, CameraSoundReader soundReader, CancellationTokenSource cancellation, Task task)
             {
                 Reader = reader;
                 SoundReader = soundReader;
@@ -434,7 +434,7 @@ namespace LiveView.Recording
             public CameraStreamReader Reader { get; }
 
             /// <summary>Null when the sound of the camera is not recorded.</summary>
-            public NetwaveSoundReader SoundReader { get; }
+            public CameraSoundReader SoundReader { get; }
 
             /// <summary>Reads the stream; ends after <see cref="Stop"/> (the video of the recorder is finished by then).</summary>
             public Task Task { get; }

@@ -42,6 +42,7 @@ namespace LiveView.Forms
             chkOpenMotionPopupWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkStartWebServerWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkStartAgentWhenProgramStarts = new System.Windows.Forms.CheckBox();
+            chkShareMicrophone = new System.Windows.Forms.CheckBox();
             lblMinutes2 = new System.Windows.Forms.Label();
             nudRestartTemplate = new System.Windows.Forms.NumericUpDown();
             lblRestartTemplateAfterEvery = new System.Windows.Forms.Label();
@@ -171,6 +172,7 @@ namespace LiveView.Forms
             pMain.Controls.Add(chkOpenMotionPopupWhenProgramStarts);
             pMain.Controls.Add(chkStartWebServerWhenProgramStarts);
             pMain.Controls.Add(chkStartAgentWhenProgramStarts);
+            pMain.Controls.Add(chkShareMicrophone);
             pMain.Controls.Add(lblMinutes2);
             pMain.Controls.Add(nudRestartTemplate);
             pMain.Controls.Add(lblRestartTemplateAfterEvery);
@@ -266,6 +268,17 @@ namespace LiveView.Forms
             chkStartAgentWhenProgramStarts.TabIndex = 30;
             chkStartAgentWhenProgramStarts.Text = "Start agent on this computer when program starts";
             chkStartAgentWhenProgramStarts.UseVisualStyleBackColor = true;
+            // 
+            // chkShareMicrophone
+            // 
+            chkShareMicrophone.AutoSize = true;
+            chkShareMicrophone.Location = new System.Drawing.Point(320, 92);
+            chkShareMicrophone.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            chkShareMicrophone.Name = "chkShareMicrophone";
+            chkShareMicrophone.Size = new System.Drawing.Size(285, 19);
+            chkShareMicrophone.TabIndex = 31;
+            chkShareMicrophone.Text = "Its sound has the microphone of this computer too";
+            chkShareMicrophone.UseVisualStyleBackColor = true;
             // 
             // lblMinutes2
             // 
@@ -1166,6 +1179,7 @@ namespace LiveView.Forms
         private System.Windows.Forms.CheckBox chkOpenMotionPopupWhenProgramStarts;
         private System.Windows.Forms.CheckBox chkStartWebServerWhenProgramStarts;
         private System.Windows.Forms.CheckBox chkStartAgentWhenProgramStarts;
+        private System.Windows.Forms.CheckBox chkShareMicrophone;
         private System.Windows.Forms.Label lblMinutes2;
         private System.Windows.Forms.NumericUpDown nudRestartTemplate;
         private System.Windows.Forms.Label lblRestartTemplateAfterEvery;

@@ -17,6 +17,7 @@ namespace LiveView.Network.Commands
         private readonly ushort vncServerPort;
         private readonly string protectedVncPassword;
         private readonly string screenAddresses;
+        private readonly ushort vncSoundPort;
         private readonly Socket agentSocket;
         private readonly MainPresenterDependencies dependencies;
 
@@ -25,13 +26,15 @@ namespace LiveView.Network.Commands
         /// if the agent has no camera stream password (or is older).
         /// </param>
         /// <param name="screenAddresses">The URLs of the screen cameras of the agent, separated by semicolons; null or empty if it has none (or is older).</param>
-        public RegisterAgentCommand(string hostInfo, string hostName, string vncServerPort, string protectedVncPassword, string screenAddresses, Socket agentSocket, MainPresenterDependencies dependencies)
+        /// <param name="vncSoundPort">The port of the sound of its VNC server; null or "0" if it shares none (or is older).</param>
+        public RegisterAgentCommand(string hostInfo, string hostName, string vncServerPort, string protectedVncPassword, string screenAddresses, string vncSoundPort, Socket agentSocket, MainPresenterDependencies dependencies)
         {
             this.hostInfo = hostInfo;
             this.hostName = hostName;
             _ = UInt16.TryParse(vncServerPort, out this.vncServerPort);
             this.protectedVncPassword = protectedVncPassword;
             this.screenAddresses = screenAddresses;
+            _ = UInt16.TryParse(vncSoundPort, out this.vncSoundPort);
             this.agentSocket = agentSocket;
             this.dependencies = dependencies;
         }
@@ -42,6 +45,7 @@ namespace LiveView.Network.Commands
             {
                 HostName = hostName,
                 VncServerPort = vncServerPort,
+                VncSoundPort = vncSoundPort,
                 ScreenAddresses = (screenAddresses ?? String.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries)
             };
             Globals.Agents[hostInfo] = agentSocket; // It may be there with its previous connection.

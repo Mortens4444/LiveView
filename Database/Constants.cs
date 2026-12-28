@@ -34,6 +34,12 @@
 
         /// <summary>The screens and programs that are webcams of Windows too, e.g. "1;all;program/notepad"; empty: none.</summary>
         public const string ScreenCamerasWebcams = "ScreenCameras.Webcams";
+
+        /// <summary>What this computer plays is shared next to the screens and the VNC server; true by default.</summary>
+        public const string ScreenCamerasSound = "ScreenCameras.Sound";
+
+        /// <summary>The default microphone of this computer is mixed into that sound; false by default.</summary>
+        public const string ScreenCamerasMicrophone = "ScreenCameras.Microphone";
         public const string ShowDebugInfo = "ShowDebugInfo";
 
         /// <summary>The log is written to a file per day too (always in in-memory mode, where the log repository is lost at exit).</summary>

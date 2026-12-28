@@ -59,6 +59,7 @@ Where its settings come from:
 |---|---|
 | Address of LiveView, database, camera stream password | This LiveView, whatever `LiveView.Agent.dll.config` says. |
 | Password of the screen cameras | The one set with **Modify**. When it is empty, `ScreenCameras.Password` of `LiveView.Agent.dll.config`. When that is empty too, the screens are not shared as cameras. |
+| Microphone | **Its sound has the microphone of this computer too** next to the box of step 1 (off by default), whatever `ScreenCameras.Microphone` says. See [the sound](#the-sound-of-the-computer). |
 | Everything else (`StartCameras`, the other `ScreenCameras` settings) | `LiveView.Agent.dll.config`. |
 
 - **Modify** needs the permission to change the general options. The password is stored encrypted in the database, and a running agent restarts with it at once, so its cameras stop for a few seconds. Set the new password in the cameras that show the screens, and in `recorder.json`, too.
@@ -111,6 +112,8 @@ The web server and the agent of the LiveView computer can be started, stopped an
 | `ScreenCameras.Port` | 4447 by default. |
 | `ScreenCameras.FPS` | Images per second, 4 by default. |
 | `ScreenCameras.MaxWidth` | A wider picture is made smaller to this width. 0 (default): the size of the screen. |
+| `ScreenCameras.Sound` | `true` (default): the sound of the computer can be recorded with the picture, see [below](#the-sound-of-the-computer). |
+| `ScreenCameras.Microphone` | `true`: the microphone is in that sound too. `false` by default. |
 
 - `http://127.0.0.1:4447/screen/1` is one screen. The number is the one in the name Windows gives it (`\\.\DISPLAY1`), it may differ from the one in the display settings, and the numbers may have gaps. The agent writes the addresses to the log when it starts.
 - `http://127.0.0.1:4447/screens` is every screen in one picture, as they are placed on the desktop.
@@ -126,10 +129,21 @@ Set `ScreenCameras.Programs` to the names of the programs that may be watched, e
 
 - `http://127.0.0.1:4447/program/notepad` is the window of Notepad, also when other windows cover it. When the program has several windows, it is the biggest one. After the program is started again, the picture comes back by itself: use this one for recording.
 - `http://127.0.0.1:4447/program/1234` is the program with the process id 1234 (see the Details tab of the Task Manager), for when the same program runs more than once. Its name has to be in the setting too. The id is another one at every start of the program.
-- There is no picture while the program does not run, or its window is minimized. The mouse pointer and the sound are not in it, and protected videos are black.
+- There is no picture while the program does not run, or its window is minimized. The mouse pointer is not in it, and protected videos are black.
 - While the window is being resized, its picture keeps the old size with black bars. Two seconds later it takes the new one, and the recorder continues the video in a new file.
 
 To record the screen of another computer without the recorder, open it with the VNC client of LiveView and press "Start recording": the video goes to the `LiveView` folder of the Videos of the user. It contains what arrives while the window is open; when the size of the remote screen changes, it continues in a new file.
+
+### The sound of the computer
+
+`http://127.0.0.1:4447/sound` is what the computer plays, with the same user name and password as the screens (a WAV stream, VLC and the browsers can open it too). The agent captures it only while somebody listens.
+
+- **Recorder:** turn on **Record its sound too** at the camera ([step by step](Documentation/Adding%20cameras.md#6-record-it)). It works for the screens and the programs, and needs about 6 MB a minute.
+- **VNC client:** the recording has the sound when the agent of that computer is connected to this LiveView, without any setting. An older agent, or one with `ScreenCameras.Sound` set to `false`, sends none: the video is then without sound.
+- It is always the sound of the whole computer, also in the video of one program.
+- The recorder saves the motion: while the picture does not change, the sound is not recorded either. To record a conversation or music over a still picture, turn on the continuous recording too.
+- **The microphone** is off by default. For the agent of the LiveView computer turn it on with **Options > General options > General > Its sound has the microphone of this computer too**, the agent restarts with it; for the others set `ScreenCameras.Microphone` to `true`, and restart the agent. It is the default microphone of Windows, and it records everybody near the computer: in many countries people have to be told, or have to agree. Windows must allow it (Settings > Privacy & security > Microphone > Let desktop apps access your microphone).
+- The sound is not encrypted on the network, like the pictures.
 
 ### The screens as webcams
 

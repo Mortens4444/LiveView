@@ -4,12 +4,14 @@ using System;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace LiveView.Services
 {
     /// <summary>
     /// Records the pictures of a remote screen into AVI files. It continues in a new file when the size of the screen changes (an AVI has one picture size),
-    /// or when the file becomes too big. The first file is made by the first picture.
+    /// or when the file becomes too big. The first file is made by the first picture. The sound of the remote computer is in them too when its agent shares it.
     /// </summary>
     public sealed class VncRecorder : IDisposable
     {
@@ -17,6 +19,8 @@ namespace LiveView.Services
         private readonly string folder;
         private readonly string name;
         private readonly Func<DateTime> clock;
+        private readonly CancellationTokenSource soundCancellation = new CancellationTokenSource();
+        private bool hasSound;
         private MjpegAviWriter video;
         private DateTime? startTime;
         private DateTime lastTime;
@@ -48,6 +52,21 @@ namespace LiveView.Services
             }
         }
 
+        /// <summary>Call it before the first picture. A connection that is lost, or cannot be made, does not disturb the recording of the pictures.</summary>
+        /// <param name="createReader">Makes the reader of the sound, which gives the pieces to its parameter.</param>
+        public void RecordSound(Func<Action<byte[], TimeSpan>, ScreenSoundReader> createReader)
+        {
+            if (createReader == null)
+            {
+                throw new ArgumentNullException(nameof(createReader));
+            }
+
+            hasSound = true;
+            var reader = createReader(WriteSound);
+            var token = soundCancellation.Token;
+            _ = Task.Run(() => reader.RunAsync(token));
+        }
+
         /// <summary>
         /// Writes the picture on the thread of the caller. After <see cref="Dispose"/> it does nothing. When it throws (e.g. the disk is full), the pictures
         /// written until then are kept: <see cref="Dispose"/> finishes the file.
@@ -73,7 +92,7 @@ namespace LiveView.Services
                 {
                     _ = Directory.CreateDirectory(folder);
                     var path = Path.Combine(folder, $"{name} {time.ToString("yyyy-MM-dd HH-mm-ss.fff", CultureInfo.InvariantCulture)}.avi");
-                    video = new MjpegAviWriter(path);
+                    video = new MjpegAviWriter(path, hasSound ? ScreenSoundReader.SampleRate : 0);
                     FilePath = path;
                 }
 
@@ -83,9 +102,29 @@ namespace LiveView.Services
             }
         }
 
+        private void WriteSound(byte[] samples, TimeSpan late)
+        {
+            var time = clock() - late;
+            lock (sync)
+            {
+                try
+                {
+                    if (!disposed)
+                    {
+                        video?.WriteSound(samples, time);
+                    }
+                }
+                catch (IOException)
+                {
+                    // E.g. the disk is full: the next picture cannot be written either, and that ends the recording.
+                }
+            }
+        }
+
         /// <summary>Finishes the file. When it throws, it can be called again.</summary>
         public void Dispose()
         {
+            soundCancellation.Cancel();
             lock (sync)
             {
                 disposed = true;

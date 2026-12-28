@@ -76,7 +76,8 @@ namespace LiveView.Agent
         /// to ask for it; the connection itself is plain text. Empty: LiveView asks for it.
         /// </param>
         /// <param name="screenCameras">LiveView shows their addresses. Null: the screens are not shared as cameras.</param>
-        public async Task ConnectAsync(string serverIp, ushort serverPort, ushort vncServerPort, string protectedVncPassword, ScreenCameras screenCameras, CancellationToken cancellationToken = default)
+        /// <param name="vncSoundPort">The port of <see cref="VncSound"/>, 0: no sound is shared.</param>
+        public async Task ConnectAsync(string serverIp, ushort serverPort, ushort vncServerPort, string protectedVncPassword, ScreenCameras screenCameras, ushort vncSoundPort, CancellationToken cancellationToken = default)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -87,7 +88,7 @@ namespace LiveView.Agent
                     client.DataArrived += ClientDataArrivedEventHandler;
                     client.Connect();
                     var hostInfo = client.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
-                    if (await client.SendAsync($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|{vncServerPort}|{protectedVncPassword}|{GetScreenAddresses(screenCameras, client.Socket)}", true).ConfigureAwait(false))
+                    if (await client.SendAsync($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|{vncServerPort}|{protectedVncPassword}|{GetScreenAddresses(screenCameras, client.Socket)}|{vncSoundPort}", true).ConfigureAwait(false))
                     {
                         foreach (var display in GetDisplays())
                         {

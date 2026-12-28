@@ -9,6 +9,7 @@ using Mtf.HardwareKey.Interfaces;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Sockets;
 using NetworkServer = Mtf.Network.Server;
 
@@ -39,6 +40,13 @@ namespace LiveView
         public readonly static ConcurrentDictionary<VncClientForm, string> VncClients = new ConcurrentDictionary<VncClientForm, string>();
 
         public static string GetVncPasswordKey(string ipAddress, ushort vncServerPort) => $"{ipAddress?.Trim()}:{vncServerPort}";
+
+        /// <summary>The port of the sound of a VNC server; 0 when it shares none, or its agent is not connected to this LiveView.</summary>
+        public static ushort GetVncSoundPort(string ipAddress, ushort vncServerPort)
+        {
+            var key = GetVncPasswordKey(ipAddress, vncServerPort);
+            return AgentInfos.FirstOrDefault(agent => String.Equals(GetVncPasswordKey(agent.Key.GetIpAddressFromEndPoint(), agent.Value.VncServerPort), key, StringComparison.OrdinalIgnoreCase)).Value?.VncSoundPort ?? 0;
+        }
 
         public static string Uptime { get; set; }
 

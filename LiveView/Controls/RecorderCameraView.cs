@@ -43,7 +43,7 @@ namespace LiveView.Controls
             status = new Label { Name = "lblRecorderStatus", AutoSize = false, Location = new Point(0, 0), Size = new Size(Width, 62), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             record = CreateBox("chkRecord", "Record the motion of this camera", 0, status.Bottom + 4);
             continuous = CreateBox("chkContinuous", "Record everything, not only the motion (it needs much space)", 20, record.Bottom + 4);
-            sound = CreateBox("chkSound", "Record its sound too (Foscam FI89xx, Maginon IPC and similar cameras)", 20, continuous.Bottom + 4);
+            sound = CreateBox("chkSound", "Record its sound too (Foscam FI89xx, Maginon IPC and similar cameras, screens of an agent)", 20, continuous.Bottom + 4);
             record.CheckedChanged += (sender, e) => EnableBoxes();
             Controls.AddRange(new Control[] { status, record, continuous, sound });
             EnableBoxes();

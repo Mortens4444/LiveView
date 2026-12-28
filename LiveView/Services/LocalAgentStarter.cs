@@ -2,6 +2,7 @@ using Database.Enums;
 using Database.Interfaces;
 using Database.Services;
 using Database.Services.PasswordHashers;
+using LiveView.Core.Enums;
 using LiveView.Core.Services;
 using LiveView.Core.Services.Net;
 using LiveView.Dto;
@@ -53,7 +54,7 @@ namespace LiveView.Services
                 }
 
                 LocalAgent.Start(AppConfig.GetUInt16(Database.Constants.LiveViewServerListenerPort), DatabaseInitializer.ConnectionString, CameraStreamPassword.Get(),
-                    GetScreenCamerasPassword(generalOptionsRepository), () => Globals.AgentInfos.Values.Any(IsOnThisComputer), logger);
+                    GetScreenCamerasPassword(generalOptionsRepository), generalOptionsRepository.Get(Setting.ShareMicrophoneOfThisComputer, false), () => Globals.AgentInfos.Values.Any(IsOnThisComputer), logger);
                 logger.LogInformation("The agent of this computer is started.");
                 return null;
             }
@@ -62,6 +63,16 @@ namespace LiveView.Services
                 LocalAgent.Program.Fail(ex.Message);
                 logger.LogError(ex, "The agent of this computer could not be started.");
                 return ex.Message;
+            }
+        }
+
+        /// <summary>It reads its settings only when it starts. One that LiveView has not started gets them when it is started.</summary>
+        public static void RestartWithNewSettings(IGeneralOptionsRepository generalOptionsRepository, ILogger logger)
+        {
+            if (LocalAgent.Program.State != CompanionProgramState.NotStarted)
+            {
+                Stop();
+                _ = Start(generalOptionsRepository, logger);
             }
         }
 
