@@ -127,9 +127,7 @@ namespace LiveView.Presenters
             userEventRepository = dependencies.UserEventRepository;
             uptime = new Uptime();
             templateStarter = new TemplateStarter(permissionManager, dependencies.AgentRepository, dependencies.TemplateProcessRepository, Logger);
-            Globals.ControlCenter = CreateForm<ControlCenter>();
-            Globals.ControlCenter.SetPresenter();
-            Globals.ControlCenter.Initialize();
+            _ = GetControlCenter();
 
             var cancellationToken = cancellationTokenSource.Token;
             Task.Run(() => MonitorApplications(cancellationToken));
@@ -416,6 +414,19 @@ namespace LiveView.Presenters
             }
 
             view.TsmiPositioningMousePointer.ShortcutKeyDisplayString = isBound ? "Home" : null;
+        }
+
+        /// <summary>The Control Center opens the cameras. When it is closed, a new one does it, which is not shown.</summary>
+        private ControlCenter GetControlCenter()
+        {
+            if (Globals.ControlCenter == null || Globals.ControlCenter.IsDisposed)
+            {
+                Globals.ControlCenter = CreateForm<ControlCenter>();
+                Globals.ControlCenter.SetPresenter();
+                Globals.ControlCenter.Initialize();
+            }
+
+            return Globals.ControlCenter;
         }
 
         private void ShowControlCenter()
@@ -843,26 +854,12 @@ namespace LiveView.Presenters
 
         private void MapLoader_VideoSourceObjectClicked(CustomEventArgs.VideoSourceObjectClickedEventArgs e)
         {
-            if (Globals.ControlCenter == null || Globals.ControlCenter.IsDisposed)
-            {
-                Globals.ControlCenter = ShowForm<ControlCenter>(e.VideoSource);
-            }
-            else
-            {
-                Globals.ControlCenter.StartVideoSource(e.VideoSource);
-            }
+            GetControlCenter().StartVideoSource(e.VideoSource);
         }
 
         private void MapLoader_CameraObjectClicked(CustomEventArgs.CameraObjectClickedEventArgs e)
         {
-            if (Globals.ControlCenter == null || Globals.ControlCenter.IsDisposed)
-            {
-                Globals.ControlCenter = ShowForm<ControlCenter>(e.Camera);
-            }
-            else
-            {
-                Globals.ControlCenter.StartCamera(e.Camera);
-            }
+            GetControlCenter().StartCamera(e.Camera);
         }
 
         /// <summary>Moves the camera of the map object to its preset. The camera is not opened.</summary>
@@ -984,14 +981,7 @@ namespace LiveView.Presenters
                 return;
             }
 
-            if (Globals.ControlCenter == null || Globals.ControlCenter.IsDisposed)
-            {
-                Globals.ControlCenter = ShowForm<ControlCenter>(camera);
-            }
-            else
-            {
-                Globals.ControlCenter.StartCamera(camera);
-            }
+            GetControlCenter().StartCamera(camera);
         }
 
         private static bool IsRunning(System.Diagnostics.Process process)

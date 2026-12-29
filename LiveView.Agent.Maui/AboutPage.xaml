@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="LiveView.Agent.Maui.AboutPage"
+             Title="About">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="8">
+            <Image Source="ipvs47.png" HeightRequest="96" />
+            <Label x:Name="nameLabel" FontSize="24" FontAttributes="Bold" HorizontalOptions="Center" />
+            <Label x:Name="versionLabel" HorizontalOptions="Center" />
+            <Label Text="Developer: Mortens" HorizontalOptions="Center" />
+            <Label Margin="0,16,0,0" Text="Turns the phone into a camera of LiveView, and sends your voice to its computer." HorizontalTextAlignment="Center" />
+
+            <Label Margin="0,16,0,0" Text="Without LiveView: a small open source Windows application shows the picture of the phone too." HorizontalTextAlignment="Center" />
+            <Button Text="Viewer for Windows (GitHub)" Clicked="ViewerButton_Clicked" />
+            <Button Text="LiveView (GitHub)" Clicked="LiveViewButton_Clicked" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

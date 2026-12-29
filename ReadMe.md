@@ -287,12 +287,23 @@ The lists of police.hu (wanted persons and license plates) are in a database of 
 
 This document serves as a reference for setting up and configuring the LiveView application and its components.
 
+### The phone as a camera
+
+`LiveView.Agent.Maui` (the "LiveView Agent" app) shares the camera of an Android phone with LiveView.
+
+1. In the app give the address of LiveView (`192.168.0.10:4444`) and the camera stream password of its general options (**Camera streams** tab), and tap **Start**. The app remembers the settings. They slide away after the start; the **Settings** button brings them back, with the **Stop** button.
+2. The phone appears in the camera list of the Control Center while it is connected. To put it on a map or to give it a name, add a camera with the full screen mode `VideoSource`, and choose the video source of the phone.
+3. When there is no picture, open the **Log** in the app. The `⚠` sign on the button tells that the phone is not connected, or that LiveView uses another password.
+4. If the phone cannot reach LiveView, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView agents on the local network' -Direction Inbound -Protocol TCP -LocalPort 4444 -Profile Private -RemoteAddress LocalSubnet -Action Allow`
+
+Without LiveView the picture of the phone can be watched in [LiveView Agent Viewer](https://github.com/Mortens4444/LiveView.Agent.Viewer), a minimal Windows application.
+
 ### Talking through LiveView from a phone
 
-`LiveView.Agent.Maui` (the "LiveView Agent" app) can send the microphone of the phone to LiveView, which plays it on the default sound output of its computer.
+The app can also send the microphone of the phone to LiveView, which plays it on the default sound output of its computer.
 
-1. In the app give the address of LiveView (`192.168.0.10:4444`) and the camera stream password of its general options, and tap **Start**. This also shares the camera of the phone.
-2. Tap **Talk** when the app shows that it is connected, and allow the use of the microphone the first time. **Stop talking** ends it; it also ends when the app goes to the background or the connection is lost.
+1. Start the camera of the phone as above.
+2. Tap **Talk**, and allow the use of the microphone the first time. **Stop talking** ends it; it also ends when the app goes to the background or the connection is lost.
 
 - The speech is encrypted with the camera stream password. LiveView refuses it when the password is different; the app shows the reason, and it is in the Log Viewer too.
 - LiveView does not record it, and it does not go to the speaker of a camera.

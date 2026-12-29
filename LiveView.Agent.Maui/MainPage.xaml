@@ -6,29 +6,64 @@
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Help" Clicked="HelpToolbarItem_Clicked" />
+        <ToolbarItem Text="About" Clicked="AboutToolbarItem_Clicked" />
     </ContentPage.ToolbarItems>
 
-    <ScrollView>
-        <Grid RowDefinitions="Auto, Auto, Auto, Auto, Auto, *, Auto, Auto, Auto, Auto, Auto">
+    <ContentPage.Resources>
+        <Style x:Key="SettingName" TargetType="Label">
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="TextColor" Value="{StaticResource Gray200}" />
+        </Style>
+    </ContentPage.Resources>
 
-            <Entry x:Name="serverEntry" Text="192.168.0.1:4444" Placeholder="LiveView server address (IP:port)" />
-            <Entry Grid.Row="1" x:Name="passwordEntry" IsPassword="True" Placeholder="Camera stream password (LiveView: General options)" />
-            <Entry Grid.Row="2" x:Name="bufferSizeEntry" Text="409600" Keyboard="Numeric" Placeholder="Socket buffer size (bytes)" />
-            <Entry Grid.Row="3" x:Name="fpsEntry" Text="10" Keyboard="Numeric" Placeholder="Frames per second" />
+    <Grid RowDefinitions="*, Auto">
 
-            <Grid Grid.Row="4" ColumnDefinitions="*, Auto">
-                <Entry x:Name="cameraNameEntry" Text="Camera" Placeholder="Camera name" Grid.Column="0" />
-                <Picker Title="Select Camera" ItemsSource="{Binding AvailableCameras}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedCamera, Mode=TwoWay}" Grid.Column="1" />
+        <!-- The panels slide in over the picture from the top and from the bottom. -->
+        <Grid IsClippedToBounds="True">
+            <!-- The size is also the size of the pictures that LiveView gets. -->
+            <camera:CameraView x:Name="cameraView" WidthRequest="300" HeightRequest="400" HorizontalOptions="Center" VerticalOptions="Center" />
+
+            <!-- The ScrollView is as high as the page: the background belongs to its content, so that the picture can be seen under it. -->
+            <ScrollView x:Name="settingsPanel" VerticalOptions="Start">
+                <Grid BackgroundColor="#F02B2B2B" Padding="12,8" VerticalOptions="Start" RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto" ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                    <Label Text="LiveView" Style="{StaticResource SettingName}" />
+                    <Entry Grid.Column="1" Grid.ColumnSpan="2" x:Name="serverEntry" Text="192.168.0.1:4444" Placeholder="Address (IP:port)" />
+
+                    <Label Grid.Row="1" Text="Password" Style="{StaticResource SettingName}" />
+                    <Entry Grid.Row="1" Grid.Column="1" x:Name="passwordEntry" IsPassword="True" Placeholder="LiveView: Camera streams" />
+                    <Button Grid.Row="1" Grid.Column="2" x:Name="showPasswordButton" Text="Show" VerticalOptions="Center" Clicked="ShowPasswordButton_Clicked" />
+
+                    <Label Grid.Row="2" Text="Name" Style="{StaticResource SettingName}" />
+                    <Entry Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="cameraNameEntry" Text="Camera" Placeholder="Camera name" />
+
+                    <Label Grid.Row="3" Text="Camera" Style="{StaticResource SettingName}" />
+                    <Picker Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Title="Select Camera" ItemsSource="{Binding AvailableCameras}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedCamera, Mode=TwoWay}" />
+
+                    <Label Grid.Row="4" Text="Frames/s" Style="{StaticResource SettingName}" />
+                    <Entry Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" x:Name="fpsEntry" Text="10" Keyboard="Numeric" Placeholder="Frames per second" />
+
+                    <Label Grid.Row="5" Text="Buffer" Style="{StaticResource SettingName}" />
+                    <Entry Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" x:Name="bufferSizeEntry" Text="409600" Keyboard="Numeric" Placeholder="Socket buffer size (bytes)" />
+
+                    <Button Grid.Row="6" Grid.ColumnSpan="3" x:Name="startStopButton" Text="Start" Margin="0,8,0,0" Clicked="StartStopButton_Clicked" />
+                </Grid>
+            </ScrollView>
+
+            <Grid x:Name="logPanel" BackgroundColor="#F02B2B2B" Padding="12,8" VerticalOptions="End" IsVisible="False" RowDefinitions="Auto, Auto, Auto, Auto">
+                <Label x:Name="serverLabel" Text="Server: Not started" />
+                <Label Grid.Row="1" x:Name="connectionLabel" Text="LiveView: Not connected" />
+                <Label Grid.Row="2" x:Name="voiceLabel" Text="Microphone: Off" />
+                <ScrollView Grid.Row="3" HeightRequest="180" Margin="0,8,0,0">
+                    <Label x:Name="logLabel" FontSize="12" TextColor="{StaticResource Gray200}" />
+                </ScrollView>
             </Grid>
-
-            <camera:CameraView Grid.Row="5" x:Name="cameraView" WidthRequest="300" HeightRequest="400" />
-            <Button Grid.Row="6" x:Name="startStopButton" Text="Start" Clicked="StartStopButton_Clicked" />
-            <Button Grid.Row="7" x:Name="talkButton" Text="Talk" Margin="0,8,0,0" IsEnabled="False" Clicked="TalkButton_Clicked" />
-            <Label Grid.Row="8" x:Name="serverLabel" Text="Server: Not started" FontSize="14" />
-            <Label Grid.Row="9" x:Name="connectionLabel" Text="LiveView: Not connected" FontSize="14" />
-            <Label Grid.Row="10" x:Name="voiceLabel" Text="Microphone: Off" FontSize="14" />
-
         </Grid>
-    </ScrollView>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*, *, *" ColumnSpacing="8" Padding="8">
+            <Button x:Name="settingsButton" Text="Settings" Clicked="SettingsButton_Clicked" />
+            <Button Grid.Column="1" x:Name="talkButton" Text="Talk" IsEnabled="False" Clicked="TalkButton_Clicked" />
+            <Button Grid.Column="2" x:Name="logButton" Text="Log" Clicked="LogButton_Clicked" />
+        </Grid>
+    </Grid>
 
 </ContentPage>

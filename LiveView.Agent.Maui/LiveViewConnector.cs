@@ -29,6 +29,7 @@ namespace LiveView.Agent.Maui
         private readonly CancellationTokenSource cancellationTokenSource = new();
 
         private Client? client;
+        private volatile bool isConnected;
         private bool started;
         private bool disposed;
 
@@ -41,6 +42,11 @@ namespace LiveView.Agent.Maui
             this.getCameraCaptureServerPort = getCameraCaptureServerPort;
             this.stopVideoCapture = stopVideoCapture;
         }
+
+        /// <summary>
+        /// LiveView has registered the phone.
+        /// </summary>
+        public bool IsConnected => isConnected;
 
         /// <summary>
         /// Raised on a background thread with a short description of the connection state.
@@ -120,6 +126,7 @@ namespace LiveView.Agent.Maui
                     var hostInfo = connection.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
                     if (connection.Send($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|0", true))
                     {
+                        isConnected = true;
                         OnStatusChanged($"Connected to {serverHost}:{serverPort} from {GetLocalAddress(connection)}");
                         SendVideoCaptureSources(connection);
 
@@ -145,6 +152,7 @@ namespace LiveView.Agent.Maui
                 }
                 finally
                 {
+                    isConnected = false;
                     _ = Interlocked.CompareExchange(ref client, null, connection);
                     connection.DataArrived -= ClientDataArrivedEventHandler;
                     connection.Dispose();

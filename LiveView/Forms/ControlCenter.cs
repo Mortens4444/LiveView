@@ -29,7 +29,6 @@ namespace LiveView.Forms
     {
         /// <summary>Opened when the form is initialized (shown), then cleared so it is not opened again.</summary>
         private Camera camera;
-        private readonly VideoSourceDto videoSource;
         private readonly ILogger<ControlCenter> logger;
 
         private ControlCenterPresenter presenter;
@@ -44,22 +43,12 @@ namespace LiveView.Forms
 
         public Label LblSecondsLeft => lblSecondsLeft;
 
-        public ControlCenter(IServiceProvider serviceProvider, Camera camera = null, VideoSourceDto videoSource = null) : this(serviceProvider)
-        {
-            this.camera = camera;
-            this.videoSource = videoSource;
-            logger = serviceProvider.GetRequiredService<ILogger<ControlCenter>>();
-
-            DisplayManager.RemoteDisplays.Changed += RemoteDisplays_Changed;
-            Disposed += (sender, e) => DisplayManager.RemoteDisplays.Changed -= RemoteDisplays_Changed;
-        }
-
         private void RemoteDisplays_Changed(object sender, ListChangedEventArgs<DisplayDto> e)
         {
             CachedDisplays = null;
         }
 
-        private ControlCenter(IServiceProvider serviceProvider) : base(serviceProvider, typeof(ControlCenterPresenter))
+        public ControlCenter(IServiceProvider serviceProvider) : base(serviceProvider, typeof(ControlCenterPresenter))
         {
             InitializeComponent();
             canBeClosedAlways = true;
@@ -72,6 +61,9 @@ namespace LiveView.Forms
             permissionManager.ApplyPermissionsOnControls(this);
 
             Translator.Translate(this);
+
+            DisplayManager.RemoteDisplays.Changed += RemoteDisplays_Changed;
+            Disposed += (sender, e) => DisplayManager.RemoteDisplays.Changed -= RemoteDisplays_Changed;
         }
 
         public void SetImagesEnabledState()
@@ -163,7 +155,6 @@ namespace LiveView.Forms
             presenter.Load();
             presenter.StartCameraApp(camera);
             camera = null;
-            presenter.StartCameraApp(videoSource);
         }
 
         [RequirePermission(SequenceManagementPermissions.Close)]

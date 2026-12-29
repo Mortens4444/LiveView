@@ -1,9 +1,12 @@
 ﻿using Camera.MAUI;
+using LiveView.Agent.Maui.Services;
 using Mtf.Network;
+using Mtf.Network.EventArg;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
+using System.Security.Authentication;
 
 namespace LiveView.Agent.Maui
 {
@@ -15,6 +18,8 @@ namespace LiveView.Agent.Maui
         private const int DefaultFps = 10;
         private const int MinFps = 1;
         private const int MaxFps = 30;
+        private const int SlideMilliseconds = 250;
+        private const int MaxLogLines = 200;
 
         /// <summary>
         /// LiveView splits its messages at these characters.
@@ -34,6 +39,14 @@ namespace LiveView.Agent.Maui
         private string cameraStreamPassword = String.Empty;
         private string? cameraName;
         private Window? window;
+        private bool settingsShown = true;
+        private bool logShown;
+
+        /// <summary>
+        /// Somebody tried to get the picture with another password: most likely LiveView, when the password was mistyped here.
+        /// </summary>
+        private bool passwordRefused;
+        private readonly Queue<string> logLines = new();
 
         /// <summary>
         /// Read by the connector on a background thread; 0 while the capture server does not run.
@@ -56,6 +69,10 @@ namespace LiveView.Agent.Maui
 
                 selectedCamera = value;
                 OnPropertyChanged();
+                if (value != null)
+                {
+                    AgentSettings.SelectedCamera = value.Name;
+                }
             }
         }
 
@@ -68,6 +85,11 @@ namespace LiveView.Agent.Maui
         {
             InitializeComponent();
             BindingContext = this;
+            AgentSettings.Bind(serverEntry, "ServerAddress");
+            AgentSettings.Bind(cameraNameEntry, "CameraName");
+            AgentSettings.Bind(fpsEntry, "Fps");
+            AgentSettings.Bind(bufferSizeEntry, "BufferSize");
+            ShowStateOnButtons();
             cameraView.Loaded += (s, e) => LoadCameras();
             DeviceDisplay.KeepScreenOn = true;
             _ = LoadPasswordAsync();
@@ -125,7 +147,8 @@ namespace LiveView.Agent.Maui
                 AvailableCameras.Add(camera);
             }
 
-            SelectedCamera = AvailableCameras.FirstOrDefault();
+            var remembered = AgentSettings.SelectedCamera;
+            SelectedCamera = AvailableCameras.FirstOrDefault(camera => camera.Name == remembered) ?? AvailableCameras.FirstOrDefault();
         }
 
         private async void StartStopButton_Clicked(object? sender, EventArgs e)
@@ -157,7 +180,107 @@ namespace LiveView.Agent.Maui
 
         private async void HelpToolbarItem_Clicked(object? sender, EventArgs e)
         {
-            await Navigation.PushAsync(new HelpPage());
+            await ShowOverCameraAsync(new HelpPage());
+        }
+
+        private async void AboutToolbarItem_Clicked(object? sender, EventArgs e)
+        {
+            await ShowOverCameraAsync(new AboutPage());
+        }
+
+        /// <summary>
+        /// Not PushAsync: that would take the camera view off the window, and LiveView would get no picture any more. A modal page leaves it there.
+        /// </summary>
+        private async Task ShowOverCameraAsync(ContentPage page)
+        {
+            // Two quick taps open one page.
+            if (Navigation.ModalStack.Count == 0)
+            {
+                page.ToolbarItems.Add(new ToolbarItem { Text = "Close", Command = new Command(async () => await Navigation.PopModalAsync()) });
+                await Navigation.PushModalAsync(new NavigationPage(page));
+            }
+        }
+
+        private void ShowPasswordButton_Clicked(object? sender, EventArgs e)
+        {
+            passwordEntry.IsPassword = !passwordEntry.IsPassword;
+            showPasswordButton.Text = passwordEntry.IsPassword ? "Show" : "Hide";
+        }
+
+        private async void SettingsButton_Clicked(object? sender, EventArgs e)
+        {
+            await ShowSettingsAsync(!settingsShown);
+        }
+
+        private async void LogButton_Clicked(object? sender, EventArgs e)
+        {
+            logShown = !logShown;
+            ShowStateOnButtons();
+            await SlideAsync(logPanel, logShown, Height);
+        }
+
+        private Task ShowSettingsAsync(bool show)
+        {
+            settingsShown = show;
+            ShowStateOnButtons();
+            return SlideAsync(settingsPanel, show, -Height);
+        }
+
+        /// <param name="distance">From the place of the panel to where it cannot be seen: negative above, positive below.</param>
+        private static async Task SlideAsync(View panel, bool show, double distance)
+        {
+            panel.CancelAnimations();
+            if (show && !panel.IsVisible)
+            {
+                panel.TranslationY = distance;
+                panel.IsVisible = true;
+            }
+
+            var canceled = await panel.TranslateToAsync(0, show ? 0 : distance, SlideMilliseconds, show ? Easing.CubicOut : Easing.CubicIn);
+            if (!canceled && !show)
+            {
+                panel.IsVisible = false;
+            }
+        }
+
+        /// <summary>
+        /// The button of a panel that is shown is yellow. The log is hidden most of the time: its button tells when there is something to read in it.
+        /// </summary>
+        private void ShowStateOnButtons()
+        {
+            SetPanelButton(settingsButton, settingsShown);
+            SetPanelButton(logButton, logShown);
+            logButton.Text = playing && (passwordRefused || liveViewConnector?.IsConnected != true) ? "Log ⚠" : "Log";
+        }
+
+        private static void SetPanelButton(Button button, bool isPanelShown)
+        {
+            button.BackgroundColor = GetColor(isPanelShown ? "PrimaryDark" : "Gray600");
+            button.TextColor = GetColor(isPanelShown ? "PrimaryDarkText" : "White");
+        }
+
+        private static Color GetColor(string key)
+        {
+            return Application.Current != null && Application.Current.Resources.TryGetValue(key, out var color) ? (Color)color : Colors.Gray;
+        }
+
+        /// <summary>
+        /// Can be called on any thread.
+        /// </summary>
+        private void Log(string text)
+        {
+            var line = $"{DateTime.Now:HH:mm:ss} {text}";
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                logLines.Enqueue(line);
+                while (logLines.Count > MaxLogLines)
+                {
+                    logLines.Dequeue();
+                }
+
+                // The newest is the first.
+                logLabel.Text = String.Join(Environment.NewLine, logLines.Reverse());
+            });
         }
 
         /// <summary>
@@ -234,6 +357,7 @@ namespace LiveView.Agent.Maui
             }
 
             playing = true;
+            passwordRefused = false;
             startStopButton.Text = "Stop";
             try
             {
@@ -246,6 +370,8 @@ namespace LiveView.Agent.Maui
             }
 
             await SavePasswordAsync(settings.Password);
+            await passwordEntry.HideSoftInputAsync(CancellationToken.None);
+            await ShowSettingsAsync(false);
         }
 
         /// <summary>
@@ -331,6 +457,8 @@ namespace LiveView.Agent.Maui
             playing = false;
             startStopButton.Text = "Start";
             serverLabel.Text = "Server: Not started";
+            Log("The camera is stopped.");
+            ShowStateOnButtons();
 
             var result = await cameraView.StopCameraAsync();
             if (result != CameraResult.Success)
@@ -357,6 +485,9 @@ namespace LiveView.Agent.Maui
             cameraStreamPassword = settings.Password;
             cameraCaptureServerPort = ((IPEndPoint)listener.Socket.LocalEndPoint!).Port;
             serverLabel.Text = $"Server: listening on port {cameraCaptureServerPort}";
+            Log($"The camera '{settings.Camera.Name}' is started, port {cameraCaptureServerPort}.");
+            server.ErrorOccurred += CaptureServer_ErrorOccurred;
+            listener.ErrorOccurred += CaptureServer_ErrorOccurred;
 
             var connector = new LiveViewConnector(settings.CameraName, () => cameraCaptureServerPort, StopVideoCaptureAsync);
             connector.StatusChanged += LiveViewConnector_StatusChanged;
@@ -404,12 +535,30 @@ namespace LiveView.Agent.Maui
 
         private void LiveViewConnector_StatusChanged(object? sender, string status)
         {
+            Log(status);
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 if (sender != null && ReferenceEquals(sender, liveViewConnector))
                 {
                     connectionLabel.Text = $"LiveView: {status}";
+                    ShowStateOnButtons();
                 }
+            });
+        }
+
+        private void CaptureServer_ErrorOccurred(object? sender, ExceptionEventArgs e)
+        {
+            if (e.Exception is not AuthenticationException)
+            {
+                Log(e.Exception.Message);
+                return;
+            }
+
+            Log($"{e.Exception.Message} Copy the password from LiveView: General options, Camera streams tab.");
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                passwordRefused = true;
+                ShowStateOnButtons();
             });
         }
 
