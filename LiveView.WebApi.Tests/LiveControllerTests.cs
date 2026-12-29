@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
+using Mtf.Network.Interfaces;
 using Mtf.Permissions.Enums;
 using NSubstitute;
 using NUnit.Framework;
@@ -29,6 +30,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using ImageCaptureServer = Mtf.Network.ImageCaptureServer;
 
 namespace LiveView.WebApi.Tests
 {
@@ -41,6 +43,12 @@ namespace LiveView.WebApi.Tests
         private const int PtzCameraId = 1;
         private const int ForbiddenCameraId = 2;
         private const int RtspCameraId = 4;
+        private const int AgentCameraId = 5;
+        private const int UnregisteredAgentCameraId = 6;
+        private const string AgentPassword = "TEST-ONLY-AGENT-PASS";
+
+        /// <summary>The beginning of a WebP file; the rest does not matter, nobody decodes it here.</summary>
+        private static readonly byte[] AgentPicture = { (byte)'R', (byte)'I', (byte)'F', (byte)'F', 12, 0, 0, 0, (byte)'W', (byte)'E', (byte)'B', (byte)'P', (byte)'V', (byte)'P', (byte)'8', (byte)' ', 0, 0, 0, 0 };
 
         private static readonly string[] AppSettings =
         {
@@ -51,6 +59,9 @@ namespace LiveView.WebApi.Tests
 
         private readonly List<CameraManagementPermissions> permissions = new();
         private FakeCamera fakeCamera;
+        private ImageCaptureServer agent;
+        private int agentPort;
+        private string knownAgentPassword;
         private WebApplicationFactory<Program> factory;
         private HttpClient client;
 
@@ -64,6 +75,11 @@ namespace LiveView.WebApi.Tests
 
             permissions.Clear();
             fakeCamera = new FakeCamera();
+            knownAgentPassword = AgentPassword;
+            var imageSource = Substitute.For<IImageSource>();
+            imageSource.CaptureAsync(Arg.Any<CancellationToken>()).Returns(AgentPicture);
+            agent = new ImageCaptureServer(imageSource, "webcam") { FPS = 20, Password = AgentPassword };
+            agentPort = ((IPEndPoint)agent.StartVideoCaptureServer(new CancellationTokenSource()).Socket.LocalEndPoint).Port;
             factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(ReplaceServices));
             client = factory.CreateClient();
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken());
@@ -75,6 +91,7 @@ namespace LiveView.WebApi.Tests
             client?.Dispose();
             factory?.Dispose();
             fakeCamera.Dispose();
+            agent.Dispose();
         }
 
         [TestCase("/api/live/cameras")]
@@ -101,11 +118,13 @@ namespace LiveView.WebApi.Tests
 
             var cameras = await client.GetFromJsonAsync<List<LiveCameraDto>>(new Uri("/api/live/cameras", UriKind.Relative)).ConfigureAwait(false);
 
-            Assert.That(cameras.Select(camera => camera.Id), Is.EquivalentTo(new[] { PtzCameraId, RtspCameraId }));
+            Assert.That(cameras.Select(camera => camera.Id), Is.EquivalentTo(new[] { PtzCameraId, RtspCameraId, AgentCameraId, UnregisteredAgentCameraId }));
             var ptzCamera = cameras.Single(camera => camera.Id == PtzCameraId);
             Assert.That(ptzCamera.CanView, Is.True);
             Assert.That(ptzCamera.Functions, Is.EquivalentTo(new[] { "PTZ_Stop", "PTZ_Left" }));
             Assert.That(cameras.Single(camera => camera.Id == RtspCameraId).CanView, Is.False);
+            Assert.That(cameras.Single(camera => camera.Id == AgentCameraId).CanView, Is.True);
+            Assert.That(cameras.Single(camera => camera.Id == UnregisteredAgentCameraId).CanView, Is.False);
         }
 
         [Test]
@@ -132,6 +151,30 @@ namespace LiveView.WebApi.Tests
             Assert.That(fakeCamera.Requests.Single(), Is.EqualTo("/video user:secret"));
         }
 
+        [Test]
+        public async Task ThePictureOfAnAgentIsPassedOn()
+        {
+            using var response = await client.GetAsync(new Uri($"/api/live/cameras/{AgentCameraId}/stream", UriKind.Relative), HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+            var expected = Encoding.Latin1.GetBytes($"--frame\r\nContent-Type: image/webp\r\nContent-Length: {AgentPicture.Length}\r\n\r\n").Concat(AgentPicture).ToArray();
+            var received = new byte[expected.Length];
+            await stream.ReadExactlyAsync(received, timeout.Token).ConfigureAwait(false);
+
+            Assert.That(received, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public async Task AnAgentWithAnotherPasswordIsReported()
+        {
+            knownAgentPassword = "TEST-ONLY-OTHER-PASS";
+            using var response = await client.GetAsync(new Uri($"/api/live/cameras/{AgentCameraId}/stream", UriKind.Relative)).ConfigureAwait(false);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway));
+        }
+
+        [TestCase(UnregisteredAgentCameraId, HttpStatusCode.UnsupportedMediaType)]
         [TestCase(ForbiddenCameraId, HttpStatusCode.NotFound)]
         [TestCase(99, HttpStatusCode.NotFound)]
         [TestCase(RtspCameraId, HttpStatusCode.UnsupportedMediaType)]
@@ -209,7 +252,9 @@ namespace LiveView.WebApi.Tests
                     IpAddress = "127.0.0.1", EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt("user"), EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("secret")
                 },
                 new Camera { Id = ForbiddenCameraId, CameraName = "Office", PermissionCamera = 2, StreamUrl = $"http://127.0.0.1:{fakeCamera.Port}/video" },
-                new Camera { Id = RtspCameraId, CameraName = "Gate", PermissionCamera = 3, StreamUrl = "rtsp://127.0.0.1/live" }
+                new Camera { Id = RtspCameraId, CameraName = "Gate", PermissionCamera = 3, StreamUrl = "rtsp://127.0.0.1/live" },
+                new Camera { Id = AgentCameraId, CameraName = "Laptop", PermissionCamera = 4, FullscreenMode = CameraMode.VideoSource, StreamUrl = "127.0.0.1|webcam" },
+                new Camera { Id = UnregisteredAgentCameraId, CameraName = "Old laptop", PermissionCamera = 5, FullscreenMode = CameraMode.VideoSource, StreamUrl = "127.0.0.1|old webcam" }
             };
             var functions = new[] { CameraFunctionType.PTZ_Stop, CameraFunctionType.PTZ_Up, CameraFunctionType.PTZ_Left, CameraFunctionType.PTZ_Load_Preset_1, CameraFunctionType.Reboot }
                 .Select(function => new CameraFunction
@@ -231,6 +276,11 @@ namespace LiveView.WebApi.Tests
             cameraFunctionRepository.SelectAll().Returns(new ReadOnlyCollection<CameraFunction>(functions));
             cameraFunctionRepository.SelectWhere(Arg.Any<object>()).Returns(new ReadOnlyCollection<CameraFunction>(functions));
 
+            var videoSources = Substitute.For<IVideoSourceRepository>();
+            videoSources.SelectVideoSourceAndAgentInfoByName("127.0.0.1", "webcam")
+                .Returns(new Tuple<Agent, VideoSource>(new Agent { ServerIp = "127.0.0.1" }, new VideoSource { Name = "webcam", Port = agentPort }));
+            videoSources.SelectVideoSourceAndAgentInfoByName("127.0.0.1", "old webcam").Returns((Tuple<Agent, VideoSource>)null);
+
             var groupMembers = Substitute.For<IGroupMembersRepository>();
             groupMembers.SelectWhere(Arg.Any<object>()).Returns(new ReadOnlyCollection<GroupMember>(new[] { new GroupMember { UserId = UserId, GroupId = GroupId } }));
 
@@ -238,7 +288,9 @@ namespace LiveView.WebApi.Tests
             cameraPermissions.SelectWhere(Arg.Any<object>()).Returns(new ReadOnlyCollection<CameraPermission>(new[]
             {
                 new CameraPermission { GroupId = GroupId, CameraId = PtzCameraId },
-                new CameraPermission { GroupId = GroupId, CameraId = RtspCameraId }
+                new CameraPermission { GroupId = GroupId, CameraId = RtspCameraId },
+                new CameraPermission { GroupId = GroupId, CameraId = AgentCameraId },
+                new CameraPermission { GroupId = GroupId, CameraId = UnregisteredAgentCameraId }
             }));
 
             var permissionRepository = Substitute.For<IPermissionRepository>();
@@ -251,11 +303,12 @@ namespace LiveView.WebApi.Tests
             services.Replace(ServiceDescriptor.Singleton(users));
             services.Replace(ServiceDescriptor.Singleton(cameraRepository));
             services.Replace(ServiceDescriptor.Singleton(cameraFunctionRepository));
+            services.Replace(ServiceDescriptor.Singleton(videoSources));
             services.Replace(ServiceDescriptor.Singleton(groupMembers));
             services.Replace(ServiceDescriptor.Singleton(cameraPermissions));
             services.Replace(ServiceDescriptor.Singleton(permissionRepository));
             services.Replace(ServiceDescriptor.Singleton(operations));
-            services.Replace(ServiceDescriptor.Singleton(new LiveCameraStream(_ => null)));
+            services.Replace(ServiceDescriptor.Singleton(new LiveCameraStream(_ => null, () => knownAgentPassword)));
         }
 
         /// <summary>Sends an MJPEG stream at /video, accepts everything else as a command, and remembers the requests with their credentials.</summary>

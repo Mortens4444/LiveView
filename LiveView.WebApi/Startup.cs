@@ -2,6 +2,7 @@ using Database.Services;
 using LiveView.Core.Dependencies;
 using LiveView.Core.Services;
 using LiveView.Core.Services.MotionRecording;
+using LiveView.Core.Services.Net;
 using LiveView.WebApi.Authorization;
 using LiveView.WebApi.Controllers;
 using LiveView.WebApi.Services;
@@ -24,7 +25,7 @@ namespace LiveView.WebApi
             services.AddScoped<PermissionSetterDependencies>();
             services.AddScoped<PermissionSetter>();
             services.AddScoped<CurrentUserPermissions>();
-            services.AddSingleton(new LiveCameraStream(RecorderLocator.Default.GetStreamSource));
+            services.AddSingleton(new LiveCameraStream(RecorderLocator.Default.GetStreamSource, CameraStreamPassword.Get));
 
             var jwtSigningKeyValue = AppConfig.GetString("JwtSigningKey");
             if (string.IsNullOrWhiteSpace(jwtSigningKeyValue) || Encoding.UTF8.GetBytes(jwtSigningKeyValue).Length < 32)

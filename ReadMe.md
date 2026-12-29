@@ -279,7 +279,8 @@ The lists of police.hu (wanted persons and license plates) are in a database of 
 
 - For development it can be started without LiveView: `powershell -ExecutionPolicy Bypass -File "LiveView.WebApi\Start phone access.ps1"`. It uses the connection string in `LiveView.WebApi\App.config` and the development certificate of .NET.
 - The permissions are the same as in LiveView: only the cameras of the user's groups are listed, and PTZ needs the pan, tilt, zoom and preset permissions.
-- Only cameras with an HTTP(S) MJPEG stream can be watched on a phone, through the recorder when it serves the camera. RTSP, video server and agent cameras cannot.
+- Cameras with an HTTP(S) MJPEG stream can be watched on a phone, through the recorder when it serves the camera, and the cameras of the agents (full screen mode `VideoSource`, e.g. the webcam of a laptop). RTSP and video server cameras cannot.
+- The [LiveView Agent app](#the-phone-as-a-camera) opens the same page with its **Cameras** menu item: it asks about the certificate once, and remembers it.
 - PTZ and presets use the custom commands of the camera (camera properties).
 - Away from home use a VPN (e.g. WireGuard or Tailscale). Do not open the port on the router.
 

@@ -24,6 +24,7 @@ namespace LiveView.WebApi.Controllers
         private readonly ILogger<LiveController> logger;
         private readonly ICameraRepository cameraRepository;
         private readonly ICameraFunctionRepository cameraFunctionRepository;
+        private readonly IVideoSourceRepository videoSourceRepository;
         private readonly CurrentUserPermissions currentUserPermissions;
         private readonly LiveCameraStream liveCameraStream;
 
@@ -31,12 +32,14 @@ namespace LiveView.WebApi.Controllers
             ILogger<LiveController> logger,
             ICameraRepository cameraRepository,
             ICameraFunctionRepository cameraFunctionRepository,
+            IVideoSourceRepository videoSourceRepository,
             CurrentUserPermissions currentUserPermissions,
             LiveCameraStream liveCameraStream)
         {
             this.logger = logger;
             this.cameraRepository = cameraRepository;
             this.cameraFunctionRepository = cameraFunctionRepository;
+            this.videoSourceRepository = videoSourceRepository;
             this.currentUserPermissions = currentUserPermissions;
             this.liveCameraStream = liveCameraStream;
         }
@@ -58,7 +61,7 @@ namespace LiveView.WebApi.Controllers
                     Id = camera.Id,
                     Name = camera.CameraName,
                     Server = camera.ServerDisplayName,
-                    CanView = LiveCameraStream.CanView(camera),
+                    CanView = LiveCameraStream.CanView(camera, AgentVideoSource.Find(camera, videoSourceRepository)),
                     Functions = functions[camera.Id].Select(function => function.FunctionId).Distinct()
                         .Where(function => MayUse(user, function)).Order().Select(function => function.ToString()).ToList()
                 })
@@ -67,7 +70,7 @@ namespace LiveView.WebApi.Controllers
                 .ToList());
         }
 
-        /// <summary>The live picture: multipart/x-mixed-replace MJPEG, every part has a Content-Length.</summary>
+        /// <summary>The live picture: multipart/x-mixed-replace, every part (JPEG, or WebP or PNG from an agent) has a Content-Type and a Content-Length.</summary>
         [HttpGet("{id}/stream")]
         public async Task<IActionResult> GetStream(int id, CancellationToken cancellationToken)
         {
@@ -83,14 +86,15 @@ namespace LiveView.WebApi.Controllers
                 return NotFound();
             }
 
-            if (!LiveCameraStream.CanView(camera))
+            var videoSource = AgentVideoSource.Find(camera, videoSourceRepository);
+            if (!LiveCameraStream.CanView(camera, videoSource))
             {
                 return Problem("The camera has no MJPEG stream.", statusCode: StatusCodes.Status415UnsupportedMediaType);
             }
 
             try
             {
-                using var connection = await liveCameraStream.OpenAsync(camera, cancellationToken).ConfigureAwait(false);
+                using var connection = await liveCameraStream.OpenAsync(camera, videoSource, cancellationToken).ConfigureAwait(false);
                 Response.ContentType = LiveCameraStream.ContentType;
                 Response.Headers.CacheControl = "no-store";
                 await connection.CopyToAsync(Response.Body, cancellationToken).ConfigureAwait(false);

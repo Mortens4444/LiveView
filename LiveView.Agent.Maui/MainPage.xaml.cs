@@ -21,6 +21,8 @@ namespace LiveView.Agent.Maui
         private const int SlideMilliseconds = 250;
         private const int MaxLogLines = 200;
 
+        private const string ServerAddressError = "IP address and port is needed in this format: 192.168.0.1:4444";
+
         /// <summary>
         /// LiveView splits its messages at these characters.
         /// </summary>
@@ -53,11 +55,11 @@ namespace LiveView.Agent.Maui
         /// </summary>
         private volatile int cameraCaptureServerPort;
 
-        public ObservableCollection<CameraInfo> AvailableCameras { get; } = new();
+        public ObservableCollection<CameraChoice> AvailableCameras { get; } = new();
 
-        private CameraInfo? selectedCamera;
+        private CameraChoice? selectedCamera;
 
-        public CameraInfo? SelectedCamera
+        public CameraChoice? SelectedCamera
         {
             get => selectedCamera;
             set
@@ -71,7 +73,7 @@ namespace LiveView.Agent.Maui
                 OnPropertyChanged();
                 if (value != null)
                 {
-                    AgentSettings.SelectedCamera = value.Name;
+                    AgentSettings.SelectedCamera = value.Info.DeviceId;
                 }
             }
         }
@@ -142,13 +144,13 @@ namespace LiveView.Agent.Maui
         private void LoadCameras()
         {
             AvailableCameras.Clear();
-            foreach (var camera in cameraView.Cameras)
+            foreach (var camera in CameraChoice.CreateList(cameraView.Cameras))
             {
                 AvailableCameras.Add(camera);
             }
 
             var remembered = AgentSettings.SelectedCamera;
-            SelectedCamera = AvailableCameras.FirstOrDefault(camera => camera.Name == remembered) ?? AvailableCameras.FirstOrDefault();
+            SelectedCamera = AvailableCameras.FirstOrDefault(camera => camera.Info.DeviceId == remembered) ?? AvailableCameras.FirstOrDefault();
         }
 
         private async void StartStopButton_Clicked(object? sender, EventArgs e)
@@ -175,6 +177,18 @@ namespace LiveView.Agent.Maui
             if (error != null)
             {
                 await DisplayAlertAsync("Error", error, "OK");
+            }
+        }
+
+        private async void CamerasToolbarItem_Clicked(object? sender, EventArgs e)
+        {
+            if (TryReadServerAddress(out var host, out _))
+            {
+                await ShowOverCameraAsync(new CamerasPage(host));
+            }
+            else
+            {
+                await DisplayAlertAsync("Error", ServerAddressError, "OK");
             }
         }
 
@@ -348,7 +362,7 @@ namespace LiveView.Agent.Maui
                 return;
             }
 
-            cameraView.Camera = settings.Camera;
+            cameraView.Camera = settings.Camera.Info;
             var result = await cameraView.StartCameraAsync(new Size(1280, 720));
             if (result != CameraResult.Success)
             {
@@ -566,11 +580,9 @@ namespace LiveView.Agent.Maui
         {
             settings = null;
 
-            var serverAddress = serverEntry.Text?.Trim() ?? String.Empty;
-            var separatorIndex = serverAddress.LastIndexOf(':');
-            if (separatorIndex <= 0 || !UInt16.TryParse(serverAddress[(separatorIndex + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var serverPort) || serverPort == 0)
+            if (!TryReadServerAddress(out var serverHost, out var serverPort))
             {
-                error = "IP address and port is needed in this format: 192.168.0.1:4444";
+                error = ServerAddressError;
                 return false;
             }
 
@@ -597,9 +609,18 @@ namespace LiveView.Agent.Maui
             var bufferSize = ReadClampedNumber(bufferSizeEntry, MinBufferSize, MaxBufferSize, DefaultBufferSize);
             var fps = ReadClampedNumber(fpsEntry, MinFps, MaxFps, DefaultFps);
 
-            settings = new StartSettings(serverAddress[..separatorIndex], serverPort, password, name, SelectedCamera, bufferSize, fps);
+            settings = new StartSettings(serverHost, serverPort, password, name, SelectedCamera, bufferSize, fps);
             error = String.Empty;
             return true;
+        }
+
+        private bool TryReadServerAddress(out string host, out ushort port)
+        {
+            var address = serverEntry.Text?.Trim() ?? String.Empty;
+            var separatorIndex = address.LastIndexOf(':');
+            host = separatorIndex > 0 ? address[..separatorIndex] : String.Empty;
+            port = 0;
+            return separatorIndex > 0 && UInt16.TryParse(address[(separatorIndex + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out port) && port != 0;
         }
 
         /// <summary>
@@ -614,6 +635,6 @@ namespace LiveView.Agent.Maui
             return value;
         }
 
-        private sealed record StartSettings(string ServerHost, ushort ServerPort, string Password, string CameraName, CameraInfo Camera, int BufferSize, int Fps);
+        private sealed record StartSettings(string ServerHost, ushort ServerPort, string Password, string CameraName, CameraChoice Camera, int BufferSize, int Fps);
     }
 }

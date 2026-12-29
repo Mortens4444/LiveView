@@ -1,6 +1,10 @@
 ﻿using Camera.MAUI;
 using LiveView.Agent.Maui.Services;
 using Mtf.Network.Interfaces;
+#if ANDROID
+using Android.Graphics;
+using Android.Views;
+#endif
 
 namespace LiveView.Agent.Maui
 {
@@ -27,25 +31,83 @@ namespace LiveView.Agent.Maui
             set => compress = value && WebPEncoder.IsSupported;
         }
 
+#if ANDROID
+        /// <summary>
+        /// The longer side of the pictures in pixels, whatever the size of the screen is.
+        /// </summary>
+        private const int LongerSide = 1280;
+
         /// <summary>
         /// Returns null when there is no frame (the camera does not play), so the capture server reports a failure
         /// instead of sending an empty frame.
         /// </summary>
         public async Task<byte[]?> CaptureAsync(CancellationToken token)
         {
-            if (!compress)
+            token.ThrowIfCancellationRequested();
+            var (bitmap, rotation) = await MainThread.InvokeOnMainThreadAsync(TakePicture).ConfigureAwait(false);
+            if (bitmap == null)
             {
-                return await CaptureSnapshotAsync(Camera.MAUI.ImageFormat.PNG, token).ConfigureAwait(false);
+                return null;
             }
 
-            // JPEG is much cheaper to produce than PNG, and it is only decoded again for the WebP encoder.
-            var jpeg = await CaptureSnapshotAsync(Camera.MAUI.ImageFormat.JPEG, token).ConfigureAwait(false);
-            return jpeg == null ? null : WebPEncoder.Encode(jpeg);
+            try
+            {
+                if (rotation != 0)
+                {
+                    using var matrix = new Matrix();
+                    matrix.PostRotate(rotation);
+                    var rotated = Bitmap.CreateBitmap(bitmap, 0, 0, bitmap.Width, bitmap.Height, matrix, false);
+                    bitmap.Recycle();
+                    bitmap.Dispose();
+                    bitmap = rotated;
+                }
+
+                return compress ? WebPEncoder.Encode(bitmap) : EncodePng(bitmap);
+            }
+            finally
+            {
+                bitmap.Recycle();
+                bitmap.Dispose();
+            }
         }
 
-        private async Task<byte[]?> CaptureSnapshotAsync(Camera.MAUI.ImageFormat imageFormat, CancellationToken token)
+        /// <summary>
+        /// The picture straight from the view of the preview. GetSnapShot() of the library gives only the part that is
+        /// on the screen, in the size of the screen, and it copies and encodes it several times.
+        /// </summary>
+        /// <returns>The picture, and how many degrees it has to be turned (the phone is not held upright).</returns>
+        private (Bitmap? Bitmap, float Rotation) TakePicture()
         {
-            if (cameraView.GetSnapShot(imageFormat) is not StreamImageSource streamImageSource)
+            if (cameraView.Handler?.PlatformView is not ViewGroup group || group.GetChildAt(0) is not TextureView { IsAvailable: true, Width: > 0, Height: > 0 } textureView)
+            {
+                return (null, 0);
+            }
+
+            // The bitmap is taken before the transformation of the view, which restores the proportions of the camera and cuts
+            // the edges off. The sides of the view after the transformation tell the proportions and the direction.
+            using var transform = textureView.GetTransform(null)!;
+            float[] sides = [textureView.Width, 0, 0, textureView.Height];
+            transform.MapVectors(sides);
+            var width = MathF.Sqrt((sides[0] * sides[0]) + (sides[1] * sides[1]));
+            var height = MathF.Sqrt((sides[2] * sides[2]) + (sides[3] * sides[3]));
+            var scale = LongerSide / MathF.Max(width, height);
+            var bitmap = textureView.GetBitmap((int)MathF.Round(width * scale), (int)MathF.Round(height * scale));
+            return (bitmap, MathF.Round(MathF.Atan2(sides[1], sides[0]) * 180 / MathF.PI));
+        }
+
+        private static byte[]? EncodePng(Bitmap bitmap)
+        {
+            using var stream = new MemoryStream();
+            return bitmap.Compress(Bitmap.CompressFormat.Png!, 100, stream) ? stream.ToArray() : null;
+        }
+#else
+        /// <summary>
+        /// Returns null when there is no frame (the camera does not play), so the capture server reports a failure
+        /// instead of sending an empty frame.
+        /// </summary>
+        public async Task<byte[]?> CaptureAsync(CancellationToken token)
+        {
+            if (cameraView.GetSnapShot(Camera.MAUI.ImageFormat.PNG) is not StreamImageSource streamImageSource)
             {
                 return null;
             }
@@ -60,5 +122,6 @@ namespace LiveView.Agent.Maui
             await stream.CopyToAsync(memoryStream, token).ConfigureAwait(false);
             return memoryStream.Length == 0 ? null : memoryStream.ToArray();
         }
+#endif
     }
 }

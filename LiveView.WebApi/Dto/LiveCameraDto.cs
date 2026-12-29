@@ -10,7 +10,7 @@ namespace LiveView.WebApi.Dto
         /// <summary>The name of the video server of the camera.</summary>
         public string? Server { get; set; }
 
-        /// <summary>False: its picture cannot be shown on a phone, because it is not an MJPEG stream.</summary>
+        /// <summary>False: its picture cannot be shown on a phone, because it is neither an MJPEG stream nor the picture of an agent.</summary>
         public bool CanView { get; set; }
 
         /// <summary>The names of the PTZ functions (CameraFunctionType) that the camera has and the caller may use.</summary>

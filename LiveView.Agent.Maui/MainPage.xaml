@@ -5,8 +5,9 @@
             x:Class="LiveView.Agent.Maui.MainPage">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Help" Clicked="HelpToolbarItem_Clicked" />
-        <ToolbarItem Text="About" Clicked="AboutToolbarItem_Clicked" />
+        <ToolbarItem Text="Cameras" Clicked="CamerasToolbarItem_Clicked" />
+        <ToolbarItem Text="Help" Order="Secondary" Clicked="HelpToolbarItem_Clicked" />
+        <ToolbarItem Text="About" Order="Secondary" Clicked="AboutToolbarItem_Clicked" />
     </ContentPage.ToolbarItems>
 
     <ContentPage.Resources>
@@ -20,8 +21,8 @@
 
         <!-- The panels slide in over the picture from the top and from the bottom. -->
         <Grid IsClippedToBounds="True">
-            <!-- The size is also the size of the pictures that LiveView gets. -->
-            <camera:CameraView x:Name="cameraView" WidthRequest="300" HeightRequest="400" HorizontalOptions="Center" VerticalOptions="Center" />
+            <!-- Its shape does not matter for LiveView: that gets the whole picture of the camera, also the edges that do not fit in here. -->
+            <camera:CameraView x:Name="cameraView" />
 
             <!-- The ScrollView is as high as the page: the background belongs to its content, so that the picture can be seen under it. -->
             <ScrollView x:Name="settingsPanel" VerticalOptions="Start">

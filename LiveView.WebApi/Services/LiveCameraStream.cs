@@ -1,6 +1,8 @@
+using Database.Enums;
 using Database.Models;
 using Database.Services;
 using LiveView.Core.Services.MotionRecording;
+using LiveView.Core.Services.Net;
 using LiveView.Recording;
 using System.Globalization;
 using System.Text;
@@ -9,8 +11,9 @@ using System.Threading.Channels;
 namespace LiveView.WebApi.Services
 {
     /// <summary>
-    /// Passes the MJPEG stream of a camera on to a phone. As in the camera windows, it comes from the recorder service when that serves the camera
-    /// (the camera sends its stream only once), otherwise from the camera itself. The phone never gets the address or the password of the camera.
+    /// Passes the pictures of a camera on to a phone: the MJPEG stream of a camera, or the pictures of a video source (e.g. a webcam) of an agent.
+    /// As in the camera windows, an MJPEG stream comes from the recorder service when that serves the camera (the camera sends its stream only once),
+    /// otherwise from the camera itself. The phone never gets the address or the password of the camera.
     /// </summary>
     public sealed class LiveCameraStream
     {
@@ -20,18 +23,58 @@ namespace LiveView.WebApi.Services
         private static readonly byte[] CrLf = { 13, 10 };
 
         private readonly Func<Camera, RecorderStreamSource?> getRecorderSource;
+        private readonly Func<string> getAgentPassword;
 
         /// <param name="getRecorderSource">The stream of the camera through the recorder, null when the recorder does not serve it.</param>
-        public LiveCameraStream(Func<Camera, RecorderStreamSource?> getRecorderSource)
+        /// <param name="getAgentPassword">The camera stream password: the agents send their picture only to those who know it.</param>
+        public LiveCameraStream(Func<Camera, RecorderStreamSource?> getRecorderSource, Func<string> getAgentPassword)
         {
             this.getRecorderSource = getRecorderSource;
+            this.getAgentPassword = getAgentPassword;
         }
 
-        /// <summary>Only HTTP(S) MJPEG streams can be shown on a phone: there is no transcoding (RTSP, the SDK of a camera or a video server).</summary>
-        public static bool CanView(Camera camera) => CameraStreamReader.IsMjpegStream(CameraUrl.Resolve(camera.StreamUrl, camera));
+        /// <summary>
+        /// Only the pictures of the agents and the HTTP(S) MJPEG streams can be shown on a phone: there is no transcoding (RTSP, the SDK of a camera or a video server).
+        /// </summary>
+        /// <param name="videoSource">See <see cref="AgentVideoSource.Find"/>.</param>
+        public static bool CanView(Camera camera, AgentVideoSource? videoSource)
+        {
+            return videoSource != null || (camera.FullscreenMode != CameraMode.VideoSource && CameraStreamReader.IsMjpegStream(CameraUrl.Resolve(camera.StreamUrl, camera)));
+        }
 
         /// <summary>Opens the stream of the camera. Throws HttpRequestException, IOException or InvalidDataException when it cannot be opened.</summary>
-        public async Task<Connection> OpenAsync(Camera camera, CancellationToken cancellationToken)
+        public Task<Connection> OpenAsync(Camera camera, AgentVideoSource? videoSource, CancellationToken cancellationToken)
+        {
+            return videoSource == null ? OpenMjpegAsync(camera, cancellationToken) : OpenVideoSourceAsync(videoSource, cancellationToken);
+        }
+
+        private async Task<Connection> OpenVideoSourceAsync(AgentVideoSource videoSource, CancellationToken cancellationToken)
+        {
+            var client = new EncodedPictureClient(videoSource.ServerIp, videoSource.Port, getAgentPassword());
+            try
+            {
+                // It blocks until the agent answers.
+                await Task.Run(() => client.Start(), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                client.Dispose();
+                if (ex is OperationCanceledException)
+                {
+                    throw;
+                }
+
+                throw new IOException($"The agent cannot be reached: {ex.Message}", ex);
+            }
+
+            return new Connection(async (show, token) =>
+            {
+                client.PictureArrived += show;
+                await Task.Delay(Timeout.InfiniteTimeSpan, token).ConfigureAwait(false);
+            }, client);
+        }
+
+        private async Task<Connection> OpenMjpegAsync(Camera camera, CancellationToken cancellationToken)
         {
             // It may wait for the camera list of the recorder.
             var source = await Task.Run(() => getRecorderSource(camera), cancellationToken).ConfigureAwait(false);
@@ -58,7 +101,8 @@ namespace LiveView.WebApi.Services
                     throw new InvalidDataException($"Not an MJPEG stream, Content-Type: {mediaType ?? "missing"}.");
                 }
 
-                return new Connection(client, response, await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false));
+                var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                return new Connection((show, token) => MjpegFrameReader.ReadFramesAsync(stream, show, token), stream, response, client);
             }
             catch
             {
@@ -71,15 +115,15 @@ namespace LiveView.WebApi.Services
         /// <summary>The open stream of a camera.</summary>
         public sealed class Connection : IDisposable
         {
-            private readonly HttpClient client;
-            private readonly HttpResponseMessage response;
-            private readonly Stream stream;
+            private readonly Func<Action<byte[]>, CancellationToken, Task> read;
+            private readonly IDisposable[] resources;
 
-            internal Connection(HttpClient client, HttpResponseMessage response, Stream stream)
+            /// <param name="read">Gives every picture to its first parameter, until the camera closes the stream or the token is cancelled.</param>
+            /// <param name="resources">Disposed with the connection, in this order.</param>
+            internal Connection(Func<Action<byte[]>, CancellationToken, Task> read, params IDisposable[] resources)
             {
-                this.client = client;
-                this.response = response;
-                this.stream = stream;
+                this.read = read;
+                this.resources = resources;
             }
 
             /// <summary>
@@ -93,11 +137,11 @@ namespace LiveView.WebApi.Services
                 var reading = ReadAsync(newest.Writer, stop);
                 try
                 {
-                    await foreach (var jpeg in newest.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+                    await foreach (var picture in newest.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
                     {
-                        var length = jpeg.Length.ToString(CultureInfo.InvariantCulture);
-                        await output.WriteAsync(Encoding.ASCII.GetBytes($"--{Boundary}\r\nContent-Type: image/jpeg\r\nContent-Length: {length}\r\n\r\n"), cancellationToken).ConfigureAwait(false);
-                        await output.WriteAsync(jpeg, cancellationToken).ConfigureAwait(false);
+                        var length = picture.Length.ToString(CultureInfo.InvariantCulture);
+                        await output.WriteAsync(Encoding.ASCII.GetBytes($"--{Boundary}\r\nContent-Type: {GetContentType(picture)}\r\nContent-Length: {length}\r\n\r\n"), cancellationToken).ConfigureAwait(false);
+                        await output.WriteAsync(picture, cancellationToken).ConfigureAwait(false);
                         await output.WriteAsync(CrLf, cancellationToken).ConfigureAwait(false);
                         await output.FlushAsync(cancellationToken).ConfigureAwait(false);
                     }
@@ -111,10 +155,19 @@ namespace LiveView.WebApi.Services
 
             public void Dispose()
             {
-                stream.Dispose();
-                response.Dispose();
-                client.Dispose();
+                foreach (var resource in resources)
+                {
+                    resource.Dispose();
+                }
             }
+
+            /// <summary>The cameras send JPEG, the agents WebP or PNG.</summary>
+            private static string GetContentType(byte[] picture) => picture[0] switch
+            {
+                (byte)'R' => "image/webp",
+                0x89 => "image/png",
+                _ => "image/jpeg"
+            };
 
             private async Task ReadAsync(ChannelWriter<byte[]> newest, CancellationTokenSource stop)
             {
@@ -122,10 +175,10 @@ namespace LiveView.WebApi.Services
                 {
                     // Pushed forward by every image: a stream that stops sending is closed, and the phone opens it again.
                     stop.CancelAfter(CameraStreamReader.StallTimeout);
-                    await MjpegFrameReader.ReadFramesAsync(stream, jpeg =>
+                    await read(picture =>
                     {
                         stop.CancelAfter(CameraStreamReader.StallTimeout);
-                        newest.TryWrite(jpeg);
+                        newest.TryWrite(picture);
                     }, stop.Token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is IOException || ex is HttpRequestException || ex is OperationCanceledException)

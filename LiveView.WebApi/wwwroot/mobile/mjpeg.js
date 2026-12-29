@@ -1,14 +1,14 @@
 const headerEnd = [13, 10, 13, 10];
 
 /**
- * Cuts the JPEG images out of the stream of GET /api/live/cameras/{id}/stream: every part has a Content-Length.
+ * Cuts the images (JPEG, or WebP or PNG from an agent) out of the stream of GET /api/live/cameras/{id}/stream: every part has a Content-Length.
  * An <img> cannot be used for it, because it cannot send the login token.
  */
 export class MjpegParser {
     #buffer = new Uint8Array(256 * 1024);
     #count = 0;
 
-    /** Adds the received bytes, returns the images that became complete. */
+    /** Adds the received bytes, returns the images (Blob) that became complete. */
     push(chunk) {
         if (this.#count + chunk.length > this.#buffer.length) {
             const larger = new Uint8Array(Math.max(this.#buffer.length * 2, this.#count + chunk.length));
@@ -37,7 +37,8 @@ export class MjpegParser {
                 break;
             }
 
-            images.push(this.#buffer.slice(bodyStart, bodyStart + length));
+            const type = /content-type:\s*(\S+)/i.exec(header)?.[1] ?? 'image/jpeg';
+            images.push(new Blob([this.#buffer.slice(bodyStart, bodyStart + length)], { type }));
             position = bodyStart + length;
         }
 

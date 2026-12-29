@@ -228,10 +228,10 @@ function createPainter(signal, imageShown) {
 
         busy = true;
         while (waiting && !signal.aborted) {
-            const jpeg = waiting;
+            const next = waiting;
             waiting = null;
             try {
-                const bitmap = await createImageBitmap(new Blob([jpeg], { type: 'image/jpeg' }));
+                const bitmap = await createImageBitmap(next);
                 if (!signal.aborted) {
                     if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
                         canvas.width = bitmap.width;

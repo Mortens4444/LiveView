@@ -15,12 +15,25 @@
         }
 
         /// <summary>
-        /// The name of the selected camera of the phone.
+        /// The identifier of the selected camera of the phone.
         /// </summary>
         public static string SelectedCamera
         {
             get => Preferences.Default.Get(nameof(SelectedCamera), String.Empty);
             set => Preferences.Default.Set(nameof(SelectedCamera), value);
+        }
+
+        /// <summary>
+        /// The fingerprint of the certificate that the user accepted from the web server of a LiveView; empty when there is none yet.
+        /// </summary>
+        public static string GetServerCertificate(string serverHost)
+        {
+            return Preferences.Default.Get($"ServerCertificate {serverHost}", String.Empty);
+        }
+
+        public static void SetServerCertificate(string serverHost, string fingerprint)
+        {
+            Preferences.Default.Set($"ServerCertificate {serverHost}", fingerprint);
         }
     }
 }

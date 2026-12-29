@@ -5,7 +5,6 @@ using LiveView.Core.Services.Net;
 using LiveView.Dto;
 using LiveView.Recording;
 using Microsoft.Extensions.Logging;
-using Mtf.Network;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -372,10 +371,10 @@ namespace LiveView.Services
                 using (var watchdog = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
                 using (var client = new EncodedPictureClient(serverIp, port, getPassword()))
                 {
-                    client.PictureArrived += (sender, e) =>
+                    client.PictureArrived += picture =>
                     {
                         watchdog.CancelAfter(CameraStreamReader.StallTimeout);
-                        Show(client.Picture);
+                        Show(picture);
                     };
                     client.Start();
                     try
@@ -388,25 +387,6 @@ namespace LiveView.Services
                         client.Stop();
                     }
                 }
-            }
-        }
-
-        /// <summary>The pictures as the agent sent them: they are decoded only where they are shown.</summary>
-        private sealed class EncodedPictureClient : VideoCaptureClient
-        {
-            public EncodedPictureClient(string serverIp, int serverPort, string password) : base(serverIp, serverPort)
-            {
-                Password = password;
-            }
-
-            public event EventHandler PictureArrived;
-
-            public byte[] Picture { get; private set; }
-
-            protected override void OnFrameArrived(byte[] fullImageData)
-            {
-                Picture = fullImageData;
-                PictureArrived?.Invoke(this, EventArgs.Empty);
             }
         }
 

@@ -40,7 +40,7 @@
             <Label Style="{StaticResource Body}"
                    Text="3. Name: the name LiveView shows for this phone. It cannot contain the characters | ; =" />
             <Label Style="{StaticResource Body}"
-                   Text="4. Camera: the front or the back camera." />
+                   Text="4. Camera: the front or the back camera. When the phone tells several on one side, their angle of view is beside their name: the larger the angle, the more the camera sees. Some phones tell the same camera twice, once with a narrower picture." />
             <Label Style="{StaticResource Body}"
                    Text="5. Frames/s: 1 to 30 (10 by default). Fewer frames use less battery and network." />
             <Label Style="{StaticResource Body}"
@@ -57,6 +57,14 @@
                    Text="2. In the &quot;Select a camera to view&quot; list the phone appears as &quot;phone IP address - camera name&quot;. Select it to open its picture." />
             <Label Style="{StaticResource Body}"
                    Text="3. While the phone is connected, it can also be put on a grid in Grid management, like the other cameras." />
+
+            <Label Style="{StaticResource Heading}" Text="The cameras of LiveView on the phone" />
+            <Label Style="{StaticResource Body}"
+                   Text="1. In LiveView turn on &quot;Start web server when program starts&quot; in the General options, and restart LiveView. The Windows firewall must let port 7125 in." />
+            <Label Style="{StaticResource Body}"
+                   Text="2. Tap Cameras at the top, and log in with your LiveView user name and password. At the first time the app asks whether you trust the certificate of LiveView." />
+            <Label Style="{StaticResource Body}"
+                   Text="3. Tap a camera. You see the cameras that you may view in LiveView too, also the webcams of the computers (agents). The camera of this phone does not have to be started for it." />
 
             <Label Style="{StaticResource Heading}" Text="Talk through LiveView" />
             <Label Style="{StaticResource Body}"

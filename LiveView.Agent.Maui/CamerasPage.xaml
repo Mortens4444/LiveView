@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="LiveView.Agent.Maui.CamerasPage"
+             Title="Cameras of LiveView">
+
+    <Grid>
+        <WebView x:Name="webView" BackgroundColor="Black" Navigated="WebView_Navigated" />
+
+        <ActivityIndicator x:Name="connectingIndicator" HorizontalOptions="Center" VerticalOptions="Center" />
+
+        <VerticalStackLayout x:Name="errorPanel" IsVisible="False" Padding="24" Spacing="16" VerticalOptions="Center">
+            <Label x:Name="errorLabel" HorizontalTextAlignment="Center" />
+            <Button Text="Try again" Clicked="TryAgainButton_Clicked" />
+        </VerticalStackLayout>
+    </Grid>
+
+</ContentPage>
