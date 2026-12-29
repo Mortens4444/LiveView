@@ -33,4 +33,11 @@
     <ProjectReference Include="..\LiveView\LiveView.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The side of the phone in a video call: the phone app itself cannot be referenced here. -->
+    <Compile Include="..\LiveView.Agent.Maui\Enums\NetworkCommand.cs" Link="PhoneApp\NetworkCommand.cs" />
+    <Compile Include="..\LiveView.Agent.Maui\Interfaces\ICallSound.cs" Link="PhoneApp\ICallSound.cs" />
+    <Compile Include="..\LiveView.Agent.Maui\Services\LiveViewCall.cs" Link="PhoneApp\LiveViewCall.cs" />
+  </ItemGroup>
+
 </Project>

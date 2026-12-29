@@ -3,6 +3,7 @@ using LiveView.Core.Dto;
 using LiveView.Core.Services;
 using LiveView.Dto;
 using LiveView.Forms;
+using LiveView.Services.Calls;
 using LiveView.Services.Voice;
 using Mtf.Extensions;
 using Mtf.HardwareKey.Interfaces;
@@ -82,6 +83,9 @@ namespace LiveView
 
         /// <summary>Plays the speech of the phones.</summary>
         public static VoiceReceiver VoiceReceiver { get; set; }
+
+        /// <summary>The video calls with the phones.</summary>
+        public static PhoneCalls PhoneCalls { get; set; }
 
         /// <summary>False when the server could not be started (its port is in use): the agents cannot connect.</summary>
         public static bool IsServerStarted { get; set; }

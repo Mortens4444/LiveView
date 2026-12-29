@@ -48,9 +48,13 @@
             <Label Style="{StaticResource Body}"
                    Text="6. Buffer: the size of the socket buffer, leave it at 409600 unless you have a reason to change it." />
             <Label Style="{StaticResource Body}"
-                   Text="7. Tap Start, and allow camera access when Android asks for it. The settings slide away, the Settings button brings them back, with the Stop button. The app remembers them." />
+                   Text="7. Start when the app is opened: the camera starts by itself, without tapping Start. It is off by default." />
             <Label Style="{StaticResource Body}"
-                   Text="8. The Log button shows what happens; with the sign ⚠ on it something is wrong. &quot;Server: listening on port …&quot; means the phone is sending its picture. &quot;LiveView: Connected to … from …&quot; means LiveView has registered the phone (the address after &quot;from&quot; is the IP address of the phone)." />
+                   Text="8. Keep sending when the phone is locked or another app is open: see &quot;Locked phone&quot; below. It is off by default." />
+            <Label Style="{StaticResource Body}"
+                   Text="9. Tap Start, and allow camera access when Android asks for it. The settings slide away, the Settings button brings them back, with the Stop button. The app remembers them." />
+            <Label Style="{StaticResource Body}"
+                   Text="10. The Log button shows what happens; with the sign ⚠ on it something is wrong. &quot;Server: listening on port …&quot; means the phone is sending its picture. &quot;LiveView: Connected to … from …&quot; means LiveView has registered the phone (the address after &quot;from&quot; is the IP address of the phone)." />
 
             <Label Style="{StaticResource Heading}" Text="In LiveView" />
             <Label Style="{StaticResource Body}"
@@ -68,7 +72,21 @@
             <Label Style="{StaticResource Body}"
                    Text="3. Tap a camera. You see the cameras that you may view in LiveView too, also the webcams of the computers (agents). The camera of this phone does not have to be started for it." />
 
+            <Label Style="{StaticResource Heading}" Text="Video call with LiveView" />
+            <Label Style="{StaticResource Body}"
+                   Text="1. Tap Start, and wait until the Log shows that the phone is connected." />
+            <Label Style="{StaticResource Body}"
+                   Text="2. Tap Call, and allow the use of the microphone when Android asks for it. LiveView rings; when somebody answers there, you hear and see each other at the same time. LiveView is above, the camera of your phone under it." />
+            <Label Style="{StaticResource Body}"
+                   Text="3. LiveView can call the phone too (Tools menu, Phone call). Tap Answer or Refuse. When another app is open or the phone is locked, it only rings with &quot;Keep sending when the phone is locked or another app is open&quot;." />
+            <Label Style="{StaticResource Body}"
+                   Text="4. Mute turns your microphone off, Hang up ends the call. The call uses the loudspeaker, or the headset when there is one. If the other side hears an echo of itself, turn the volume of your phone down." />
+            <Label Style="{StaticResource Body}"
+                   Text="The camera is the one selected in the settings; with All Cameras it is the front one. Somebody has to be logged in to LiveView to answer." />
+
             <Label Style="{StaticResource Heading}" Text="Talk through LiveView" />
+            <Label Style="{StaticResource Body}"
+                   Text="Your voice only, and nobody has to answer: for example to say something in the room of the computer." />
             <Label Style="{StaticResource Body}"
                    Text="1. Tap Start, and wait until the Log shows that the phone is connected." />
             <Label Style="{StaticResource Body}"
@@ -78,9 +96,13 @@
             <Label Style="{StaticResource Body}"
                    Text="Your voice goes encrypted with the camera stream password, only to LiveView. Near the loudspeaker of the computer the phone may howl: go farther away or turn it down." />
 
-            <Label Style="{StaticResource Heading}" Text="Keep the app open" />
+            <Label Style="{StaticResource Heading}" Text="Locked phone" />
             <Label Style="{StaticResource Body}"
-                   Text="Leave the app in the foreground; it keeps the screen on. Android does not let apps in the background use the camera, so when you switch to another app or lock the screen, the phone disconnects from LiveView. It connects again when you come back to the app." />
+                   Text="By default the app only sends while it is on the screen, and it keeps the screen on. When you switch to another app or lock the phone, it disconnects from LiveView. It connects again when you come back to the app." />
+            <Label Style="{StaticResource Body}"
+                   Text="With &quot;Keep sending when the phone is locked or another app is open&quot; LiveView gets the picture then too, and the screen may turn off. A notification tells that LiveView can see the camera. Then the camera is only open while somebody watches it in LiveView, but the phone stays awake for it: put it on a charger if it is used for long." />
+            <Label Style="{StaticResource Body}"
+                   Text="To end it, tap Stop in the Settings of the app, or close the app from the list of the open apps. When another app uses the camera, the phone takes it away from this one; it tries to get it back every 30 seconds." />
             <Label Style="{StaticResource Body}"
                    Text="If the connection breaks, the phone tries again every 5 seconds." />
 

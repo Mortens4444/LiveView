@@ -24,6 +24,7 @@ using LiveView.Services.Network;
 using LiveView.Services.Serial;
 using LiveView.Services.Template;
 using LiveView.Services.VideoServer;
+using LiveView.Services.Calls;
 using LiveView.Services.Voice;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -105,6 +106,7 @@ namespace LiveView.Presenters
         private LicensePlatesForm licensePlatesForm;
         private WantedPersonsForm wantedPersonsForm;
         private Picture3DForm picture3DForm;
+        private PhoneCallForm phoneCallForm;
         private volatile int databaseUsage = UnknownDatabaseUsage;
         private readonly RepeatedErrorFilter repeatedErrorFilter = new RepeatedErrorFilter(TimeSpan.FromMinutes(10));
         private readonly ConditionalWeakTable<Socket, MessageLineBuffer> messageLineBuffers = new ConditionalWeakTable<Socket, MessageLineBuffer>();
@@ -376,6 +378,8 @@ namespace LiveView.Presenters
             if (serverPort != default)
             {
                 Globals.VoiceReceiver = new VoiceReceiver(CameraStreamPassword.Get, sampleRate => new WaveOutPlayer(sampleRate), Logger);
+                Globals.PhoneCalls = new PhoneCalls(CameraStreamPassword.Get, Globals.SendMessage, (captured, microphoneFailed) => new ComputerCallSound(captured, microphoneFailed), GetCallRefusal, Logger);
+                Globals.PhoneCalls.Changed += PhoneCalls_Changed;
                 Globals.Server = new NetworkServer(listenerPort: serverPort);
                 Globals.Server.DataArrived += DataArrivedEventHandler;
                 var error = ServerStarter.TryStart(Globals.Server.Start, 10, TimeSpan.FromMilliseconds(500));
@@ -563,6 +567,37 @@ namespace LiveView.Presenters
             }
 
             picture3DForm.Activate();
+        }
+
+        public void ShowPhoneCall()
+        {
+            if (phoneCallForm == null || phoneCallForm.IsDisposed)
+            {
+                var ownCameras = OwnCamera.CreateList(cameraRepository.SelectAll().Where(camera => CameraPermissionChecker.MayView(permissionManager.CurrentUser, camera)), mainPresenterDependencies.VideoSourceRepository);
+                phoneCallForm = new PhoneCallForm(Globals.PhoneCalls, CallablePhone.GetConnected, ownCameras, serviceProvider.GetRequiredService<MapObjectPictures>(), CameraStreamPassword.Get, generalOptionsRepository, Logger);
+                phoneCallForm.Show();
+            }
+
+            if (phoneCallForm.WindowState == FormWindowState.Minimized)
+            {
+                phoneCallForm.WindowState = FormWindowState.Normal;
+            }
+
+            phoneCallForm.Activate();
+        }
+
+        /// <summary>A phone that calls LiveView opens the window of the calls. It is raised on any thread.</summary>
+        private void PhoneCalls_Changed(object sender, PhoneCall call)
+        {
+            if (call.State == PhoneCallState.Ringing)
+            {
+                view.GetSelf().BeginInvoke(ShowPhoneCall);
+            }
+        }
+
+        private string GetCallRefusal()
+        {
+            return permissionManager.CurrentUser == null ? "Nobody is logged in to LiveView, so nobody can answer." : null;
         }
 
         /// <summary>
@@ -798,6 +833,7 @@ namespace LiveView.Presenters
                 recorderMotionMonitor?.Dispose();
                 JoystickHandler.StopJoystick();
                 StopStartedApplications();
+                Globals.PhoneCalls?.Dispose();
                 var handle = view.GetHandle();
                 Core.Services.WinAPI.UnregisterHotKey(handle, HomeHotkeyId);
                 Globals.Server?.Stop();
@@ -1042,6 +1078,7 @@ namespace LiveView.Presenters
             permissionManager.LogoutWithForm(view.GetSelf());
             licensePlatesForm?.Close();
             wantedPersonsForm?.Close();
+            phoneCallForm?.Close();
             ChangeControlsOnLogout();
             mapLoader?.RefreshCameraPictures();
             licensePlateMonitor?.RefreshCameras();

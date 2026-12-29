@@ -10,19 +10,20 @@ namespace LiveView.Services
     /// <summary>Paints the live picture of a camera onto a control (an object of the map), over its own image. Without a picture the image of the control is seen.</summary>
     public sealed class CameraPicturePainter : IDisposable
     {
-        private const int RefreshIntervalInMs = 200;
+        private const int DefaultRefreshIntervalInMs = 200;
 
         private readonly Control control;
         private readonly CameraPictureSource source;
-        private readonly Timer timer = new Timer { Interval = RefreshIntervalInMs };
+        private readonly Timer timer = new Timer();
         private byte[] shown;
         private Image picture;
         private bool decoding;
         private bool disposed;
 
         /// <param name="source">It is disposed with the painter.</param>
-        public CameraPicturePainter(Control control, CameraPictureSource source)
+        public CameraPicturePainter(Control control, CameraPictureSource source, int refreshIntervalInMs = DefaultRefreshIntervalInMs)
         {
+            timer.Interval = refreshIntervalInMs;
             this.control = control;
             this.source = source;
             control.Paint += Control_Paint;

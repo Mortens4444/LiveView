@@ -315,14 +315,33 @@ This document serves as a reference for setting up and configuring the LiveView 
 1. In the app give the address of LiveView (`192.168.0.10:4444`) and the camera stream password of its general options (**Camera streams** tab), and tap **Start**. The app remembers the settings. They slide away after the start; the **Settings** button brings them back, with the **Stop** button.
 2. The phone appears in the camera list of the Control Center while it is connected. To put it on a map or to give it a name, add a camera with the full screen mode `VideoSource`, and choose the video source of the phone.
 3. With **All Cameras** every camera of the phone is a separate video source: the first one has the name of the phone, the others e.g. `Camera - Front Camera`. A phone usually opens only one camera at a time, so those that are watched take turns: each is live for 3 seconds, meanwhile the others show their last picture. A camera that is watched alone is always live.
-4. When there is no picture, open the **Log** in the app. The `⚠` sign on the button tells that the phone is not connected, or that LiveView uses another password.
-5. If the phone cannot reach LiveView, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView agents on the local network' -Direction Inbound -Protocol TCP -LocalPort 4444 -Profile Private -RemoteAddress LocalSubnet -Action Allow`
+4. The app has two switches in its settings, both are off by default:
+   - **Start when the app is opened**: it starts the camera by itself, without tapping **Start**.
+   - **Keep sending when the phone is locked or another app is open**: without it the picture stops then, until the app is on the screen again. With it a notification tells that LiveView can see the camera, and the camera is open only while somebody watches it. The phone stays awake meanwhile: put it on a charger if it is used for long.
+5. When there is no picture, open the **Log** in the app. The `⚠` sign on the button tells that the phone is not connected, or that LiveView uses another password.
+6. If the phone cannot reach LiveView, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView agents on the local network' -Direction Inbound -Protocol TCP -LocalPort 4444 -Profile Private -RemoteAddress LocalSubnet -Action Allow`
 
 Without LiveView the picture of the phone can be watched in [LiveView Agent Viewer](https://github.com/Mortens4444/LiveView.Agent.Viewer), a minimal Windows application.
 
+### Video call between a phone and LiveView
+
+The sound and the picture go in both directions at the same time. Both sides can call the other, and nothing is sent until the other one answers.
+
+1. Start the camera of the phone as above, with app version 1.0.17 or newer.
+2. From the phone: tap **Call**. LiveView rings and opens its **Phone call** window: **Answer** or **Refuse**. Somebody has to be logged in to LiveView, otherwise the phone gets a refusal.
+3. From LiveView: **Tools > Phone call**, choose the phone, **Call**. The phone rings while the app is open; with **Keep sending when the phone is locked or another app is open** it rings in the background too, with a notification that opens the app.
+4. The phone shows LiveView above its own camera picture, LiveView shows the phone in the whole window and itself in the corner. **Hang up** ends the call on either side.
+
+- **The phone sees** tells which camera LiveView sends: by default the webcam of this computer, when it is among the cameras. Any camera can be chosen that the user may watch, or **No picture**. The webcam is only opened during a call.
+- The phone sends its front camera when all of its cameras are shared, otherwise the one that is started.
+- LiveView uses the microphone and the sound output that are the default ones of Windows (the microphone that is set for communication). Both sides remove the sound of their loudspeaker from the one of their microphone, as far as the phone and Windows can do it. If somebody still hears an echo of themselves, turn the volume down on the other side, or use a headset there.
+- **Mute** sends silence, the picture goes on.
+- The sound in both directions and the picture of LiveView are encrypted with a new key for every call, which is protected by the camera stream password. The picture of the phone is the ordinary camera stream of the app. Nothing of the call is recorded.
+- There is one call at a time. It ends when the connection is lost, when the user of LiveView logs out, and when the app is closed or goes to the background without the setting above.
+
 ### Talking through LiveView from a phone
 
-The app can also send the microphone of the phone to LiveView, which plays it on the default sound output of its computer.
+The app can also send only the microphone of the phone to LiveView, which plays it on the default sound output of its computer. Nobody has to answer it.
 
 1. Start the camera of the phone as above.
 2. Tap **Talk**, and allow the use of the microphone the first time. **Stop talking** ends it; it also ends when the app goes to the background or the connection is lost.

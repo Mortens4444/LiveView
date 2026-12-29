@@ -21,6 +21,7 @@ namespace LiveView.Core.Services.Sound
         private static readonly TimeSpan DeviceCheckInterval = TimeSpan.FromSeconds(2);
 
         private readonly bool microphone;
+        private readonly bool call;
         private readonly int sampleRate;
         private readonly Action<short[]> received;
         private readonly Action<string> failed;
@@ -30,9 +31,11 @@ namespace LiveView.Core.Services.Sound
         /// <param name="microphone">False: what the computer plays.</param>
         /// <param name="received">Gets the samples (mono) on the thread of the capture.</param>
         /// <param name="failed">Gets the reason when it cannot be captured, once until it works again. It is tried again.</param>
-        public SoundCapture(bool microphone, int sampleRate, Action<short[]> received, Action<string> failed)
+        /// <param name="call">The microphone is used for a call: it is the one that Windows has for communication, and Windows (or its driver) removes from its sound what the computer plays, where it can.</param>
+        public SoundCapture(bool microphone, int sampleRate, Action<short[]> received, Action<string> failed, bool call = false)
         {
             this.microphone = microphone;
+            this.call = call;
             this.sampleRate = sampleRate;
             this.received = received ?? throw new ArgumentNullException(nameof(received));
             this.failed = failed ?? throw new ArgumentNullException(nameof(failed));
@@ -86,6 +89,11 @@ namespace LiveView.Core.Services.Sound
                 var clientId = typeof(IAudioClient).GUID;
                 device.Activate(ref clientId, AllContexts, IntPtr.Zero, out client);
                 var audioClient = (IAudioClient)client;
+                if (call)
+                {
+                    var properties = new AudioClientProperties { Size = Marshal.SizeOf<AudioClientProperties>(), Category = 3 }; // AudioCategory_Communications
+                    ((IAudioClient2)client).SetClientProperties(ref properties);
+                }
                 var format = new WaveFormat
                 {
                     FormatTag = 1, // PCM
@@ -130,7 +138,7 @@ namespace LiveView.Core.Services.Sound
 
         private IMMDevice GetDefaultDevice(IMMDeviceEnumerator enumerator, out string id)
         {
-            enumerator.GetDefaultAudioEndpoint(microphone ? 1 : 0, 0, out var device);
+            enumerator.GetDefaultAudioEndpoint(microphone ? 1 : 0, call ? 2 : 0, out var device);
             device.GetId(out id);
             return device;
         }
@@ -170,6 +178,15 @@ namespace LiveView.Core.Services.Sound
             public ushort ExtraSize;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct AudioClientProperties
+        {
+            public int Size;
+            public int IsOffload;
+            public int Category;
+            public int Options;
+        }
+
         [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
         private class MMDeviceEnumerator
         {
@@ -206,6 +223,25 @@ namespace LiveView.Core.Services.Sound
             void Reset();
             void SetEventHandle();
             void GetService(ref Guid interfaceId, [MarshalAs(UnmanagedType.IUnknown)] out object service);
+        }
+
+        [ComImport, Guid("726778CD-F60A-4EDA-82DE-E47610CD78AA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IAudioClient2
+        {
+            void Initialize();
+            void GetBufferSize();
+            void GetStreamLatency();
+            void GetCurrentPadding();
+            void IsFormatSupported();
+            void GetMixFormat();
+            void GetDevicePeriod();
+            void Start();
+            void Stop();
+            void Reset();
+            void SetEventHandle();
+            void GetService();
+            void IsOffloadCapable();
+            void SetClientProperties(ref AudioClientProperties properties);
         }
 
         [ComImport, Guid("C8ADBD64-E71E-48A0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

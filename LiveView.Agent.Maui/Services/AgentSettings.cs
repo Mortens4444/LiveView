@@ -24,6 +24,24 @@
         }
 
         /// <summary>
+        /// The camera starts when the app is opened, without tapping Start.
+        /// </summary>
+        public static bool StartWhenOpened
+        {
+            get => Preferences.Default.Get(nameof(StartWhenOpened), false);
+            set => Preferences.Default.Set(nameof(StartWhenOpened), value);
+        }
+
+        /// <summary>
+        /// The app sends its pictures while the phone is locked or another app is on the screen too.
+        /// </summary>
+        public static bool SendInBackground
+        {
+            get => BackgroundSending.IsSupported && Preferences.Default.Get(nameof(SendInBackground), false);
+            set => Preferences.Default.Set(nameof(SendInBackground), value);
+        }
+
+        /// <summary>
         /// The fingerprint of the certificate that the user accepted from the web server of a LiveView; empty when there is none yet.
         /// </summary>
         public static string GetServerCertificate(string serverHost)

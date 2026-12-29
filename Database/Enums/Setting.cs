@@ -86,5 +86,7 @@
         HomeKeySetsMousePosition,
         /// <summary>The cameras of the "3D picture" window, their angles of view and distances (see DepthCameraSettings of LiveView).</summary>
         DepthCameras,
+        /// <summary>The camera whose picture a phone sees in a video call: its id, 0: none, empty: the webcam of this computer.</summary>
+        PhoneCallCamera,
     }
 }

@@ -1,12 +1,19 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mortens.LiveViewAgent" android:versionCode="15">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mortens.LiveViewAgent" android:versionCode="17">
   <application android:allowBackup="true" android:icon="@mipmap/appicon" android:supportsRtl="true" android:label="LiveView Agent">
   </application>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.CAMERA" />
-  <!-- Only while the user talks to LiveView (Talk button). -->
+  <!-- Only while the user talks to LiveView (Talk and Call buttons). -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+  <!-- "Keep sending when the phone is locked or another app is open" (CameraService). -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
   <!-- Any camera will do (android.hardware.camera alone means a back camera). -->
   <uses-feature android:name="android.hardware.camera.any" android:required="false" />

@@ -26,7 +26,7 @@
 
             <!-- The ScrollView is as high as the page: the background belongs to its content, so that the picture can be seen under it. -->
             <ScrollView x:Name="settingsPanel" VerticalOptions="Start">
-                <Grid BackgroundColor="#F02B2B2B" Padding="12,8" VerticalOptions="Start" RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto" ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                <Grid BackgroundColor="#F02B2B2B" Padding="12,8" VerticalOptions="Start" RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto" ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
                     <Label Text="LiveView" Style="{StaticResource SettingName}" />
                     <Entry Grid.Column="1" Grid.ColumnSpan="2" x:Name="serverEntry" Text="192.168.0.1:4444" Placeholder="Address (IP:port)" />
 
@@ -46,7 +46,13 @@
                     <Label Grid.Row="5" Text="Buffer" Style="{StaticResource SettingName}" />
                     <Entry Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" x:Name="bufferSizeEntry" Text="409600" Keyboard="Numeric" Placeholder="Socket buffer size (bytes)" />
 
-                    <Button Grid.Row="6" Grid.ColumnSpan="3" x:Name="startStopButton" Text="Start" Margin="0,8,0,0" Clicked="StartStopButton_Clicked" />
+                    <Label Grid.Row="6" Grid.ColumnSpan="2" Text="Start when the app is opened" Style="{StaticResource SettingName}" />
+                    <Switch Grid.Row="6" Grid.Column="2" x:Name="startWhenOpenedSwitch" HorizontalOptions="End" OnColor="{StaticResource PrimaryDark}" Toggled="StartWhenOpenedSwitch_Toggled" />
+
+                    <Label Grid.Row="7" Grid.ColumnSpan="2" x:Name="sendInBackgroundLabel" Text="Keep sending when the phone is locked or another app is open" Style="{StaticResource SettingName}" />
+                    <Switch Grid.Row="7" Grid.Column="2" x:Name="sendInBackgroundSwitch" HorizontalOptions="End" OnColor="{StaticResource PrimaryDark}" Toggled="SendInBackgroundSwitch_Toggled" />
+
+                    <Button Grid.Row="8" Grid.ColumnSpan="3" x:Name="startStopButton" Text="Start" Margin="0,8,0,0" Clicked="StartStopButton_Clicked" />
                 </Grid>
             </ScrollView>
 
@@ -58,12 +64,24 @@
                     <Label x:Name="logLabel" FontSize="12" TextColor="{StaticResource Gray200}" />
                 </ScrollView>
             </Grid>
+
+            <!-- The picture of LiveView during a call; the camera of the phone is seen under it. -->
+            <Grid x:Name="callPanel" BackgroundColor="#F0101010" Padding="0,0,0,12" VerticalOptions="Start" IsVisible="False" RowDefinitions="Auto, Auto, Auto">
+                <Image x:Name="callPicture" Aspect="AspectFit" IsVisible="False" />
+                <Label Grid.Row="1" x:Name="callLabel" Margin="12,10" FontSize="16" HorizontalTextAlignment="Center" />
+                <HorizontalStackLayout Grid.Row="2" HorizontalOptions="Center" Spacing="16">
+                    <Button x:Name="answerCallButton" Text="Answer" BackgroundColor="#2E7D32" TextColor="White" Clicked="CallButton_Clicked" />
+                    <Button x:Name="muteButton" Text="Mute" Clicked="MuteButton_Clicked" />
+                    <Button x:Name="endCallButton" Text="Hang up" BackgroundColor="#C62828" TextColor="White" Clicked="EndCallButton_Clicked" />
+                </HorizontalStackLayout>
+            </Grid>
         </Grid>
 
-        <Grid Grid.Row="1" ColumnDefinitions="*, *, *" ColumnSpacing="8" Padding="8">
-            <Button x:Name="settingsButton" Text="Settings" Clicked="SettingsButton_Clicked" />
-            <Button Grid.Column="1" x:Name="talkButton" Text="Talk" IsEnabled="False" Clicked="TalkButton_Clicked" />
-            <Button Grid.Column="2" x:Name="logButton" Text="Log" Clicked="LogButton_Clicked" />
+        <Grid Grid.Row="1" ColumnDefinitions="*, *, *, *" ColumnSpacing="6" Padding="8">
+            <Button x:Name="settingsButton" Text="Settings" Padding="4,10" Clicked="SettingsButton_Clicked" />
+            <Button Grid.Column="1" x:Name="talkButton" Text="Talk" Padding="4,10" IsEnabled="False" Clicked="TalkButton_Clicked" />
+            <Button Grid.Column="2" x:Name="callButton" Text="Call" Padding="4,10" IsEnabled="False" Clicked="CallButton_Clicked" />
+            <Button Grid.Column="3" x:Name="logButton" Text="Log" Padding="4,10" Clicked="LogButton_Clicked" />
         </Grid>
     </Grid>
 

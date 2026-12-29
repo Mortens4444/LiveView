@@ -1,26 +1,17 @@
-﻿using Camera.MAUI;
+﻿using LiveView.Agent.Maui.Interfaces;
 
 namespace LiveView.Agent.Maui.Services
 {
     /// <summary>
     /// Opens the cameras that are watched one after the other, because phones usually cannot open two at the same time. When only one is watched,
-    /// it stays open. It runs on the UI thread, like everything else that uses the camera view.
+    /// it stays open. It runs on the UI thread, like everything else that uses the cameras.
     /// </summary>
     public sealed class CameraSwitcher
     {
         private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(200);
         private static readonly TimeSpan TurnLength = TimeSpan.FromSeconds(3);
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
-        private static readonly TimeSpan PictureTimeout = TimeSpan.FromSeconds(5);
-        private static readonly TimeSpan LastPictureDelay = TimeSpan.FromMilliseconds(100);
 
-        /// <summary>
-        /// The first pictures of a camera are too dark or too bright.
-        /// </summary>
-        private static readonly TimeSpan ExposureDelay = TimeSpan.FromMilliseconds(500);
-
-        private readonly CameraView cameraView;
-        private readonly Size pictureSize;
         private readonly IReadOnlyList<CameraFeed> feeds;
         private readonly Action<string> log;
         private readonly Dictionary<CameraFeed, long> retryAt = new();
@@ -30,15 +21,17 @@ namespace LiveView.Agent.Maui.Services
         /// </summary>
         private readonly CancellationTokenSource cancellationTokenSource = new();
 
+        private IPhoneCameraDevice device;
+        private IPhoneCameraDevice nextDevice;
         private CameraFeed current;
         private long openedAt;
         private Task running = Task.CompletedTask;
 
-        /// <param name="feeds">The camera of the first one is open already.</param>
-        public CameraSwitcher(CameraView cameraView, Size pictureSize, IReadOnlyList<CameraFeed> feeds, Action<string> log)
+        /// <param name="device">It has the camera of the first one of <paramref name="feeds"/> open already.</param>
+        public CameraSwitcher(IPhoneCameraDevice device, IReadOnlyList<CameraFeed> feeds, Action<string> log)
         {
-            this.cameraView = cameraView;
-            this.pictureSize = pictureSize;
+            this.device = device;
+            nextDevice = device;
             this.feeds = feeds;
             this.log = log;
             current = feeds[0];
@@ -51,7 +44,15 @@ namespace LiveView.Agent.Maui.Services
         }
 
         /// <summary>
-        /// A camera that is just being opened cannot be stopped, so it ends only when that is done.
+        /// The pictures come from another device from now on, LiveView does not notice it.
+        /// </summary>
+        public void Use(IPhoneCameraDevice device)
+        {
+            nextDevice = device;
+        }
+
+        /// <summary>
+        /// Closes the camera. One that is just being opened cannot be stopped, so it ends only when that is done.
         /// </summary>
         public Task StopAsync()
         {
@@ -66,19 +67,56 @@ namespace LiveView.Agent.Maui.Services
                 try
                 {
                     await Task.Delay(PollInterval, token);
-                    if (GetNext() is CameraFeed next)
+                    if (device != nextDevice)
+                    {
+                        await ChangeDeviceAsync();
+                    }
+                    else if (device.IsLost)
+                    {
+                        current.Close();
+                        await device.CloseAsync();
+                        OnFailed(current, "the phone took it away");
+                    }
+                    else if (GetNext() is CameraFeed next)
                     {
                         await OpenAsync(next);
+                    }
+                    else if (device.ClosesUnwatched && current.IsOpen && !current.IsWatched)
+                    {
+                        current.Close();
+                        await device.CloseAsync();
                     }
                 }
                 catch (OperationCanceledException)
                 {
-                    return;
+                    break;
                 }
                 catch (Exception ex)
                 {
                     OnFailed(current, ex.Message);
                 }
+            }
+
+            current.Close();
+            await device.CloseAsync();
+        }
+
+        private async Task ChangeDeviceAsync()
+        {
+            current.Close();
+            try
+            {
+                await device.CloseAsync();
+            }
+            finally
+            {
+                device = nextDevice;
+                retryAt.Clear();
+            }
+
+            if (!device.ClosesUnwatched)
+            {
+                await OpenAsync(current);
             }
         }
 
@@ -107,34 +145,14 @@ namespace LiveView.Agent.Maui.Services
 
         private async Task OpenAsync(CameraFeed feed)
         {
-            current.IsOpen = false;
+            current.Close();
             current = feed;
-            await cameraView.StopCameraAsync();
-
-            // The view shows the last picture of the old camera until the first one of the new camera arrives.
-            await Task.Delay(LastPictureDelay);
-            var oldPicture = CameraViewImageSource.GetPictureTime(cameraView);
-            cameraView.Camera = feed.Camera.Info;
-            var result = await cameraView.StartCameraAsync(pictureSize);
-            if (result != CameraResult.Success)
+            if (await device.OpenAsync(feed.Camera) is string error)
             {
-                OnFailed(feed, result.ToString());
+                OnFailed(feed, error);
                 return;
             }
 
-            var startedAt = Environment.TickCount64;
-            while (CameraViewImageSource.GetPictureTime(cameraView) == oldPicture)
-            {
-                if (Environment.TickCount64 - startedAt >= PictureTimeout.TotalMilliseconds)
-                {
-                    OnFailed(feed, "it sends no picture");
-                    return;
-                }
-
-                await Task.Delay(LastPictureDelay);
-            }
-
-            await Task.Delay(ExposureDelay);
             retryAt.Remove(feed);
             SetOpen(feed);
         }
@@ -142,7 +160,7 @@ namespace LiveView.Agent.Maui.Services
         private void SetOpen(CameraFeed feed)
         {
             openedAt = Environment.TickCount64;
-            feed.IsOpen = true;
+            feed.Open(device);
         }
 
         private void OnFailed(CameraFeed feed, string reason)

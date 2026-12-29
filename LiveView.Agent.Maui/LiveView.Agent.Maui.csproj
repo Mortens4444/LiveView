@@ -27,7 +27,7 @@
     <!-- Versions -->
     <MajorVersion>1</MajorVersion>
     <MinorVersion>0</MinorVersion>
-    <BuildNumber>15</BuildNumber>
+    <BuildNumber>17</BuildNumber>
     <PatchNumber>0</PatchNumber>
     <FileVersion>$(MajorVersion).$(MinorVersion).$(BuildNumber).$(PatchNumber)</FileVersion>
     <AssemblyVersion>$(FileVersion)</AssemblyVersion>
@@ -79,5 +79,8 @@
     <!-- The same encryption as in LiveView: LiveView.Core itself is a Windows library. -->
     <Compile Include="..\LiveView.Core\Services\Net\SharedSecretProtector.cs" Link="Shared\SharedSecretProtector.cs" />
     <Compile Include="..\LiveView.Core\Services\Net\VoiceCipher.cs" Link="Shared\VoiceCipher.cs" />
+    <Compile Include="..\LiveView.Core\Services\Net\CallCipher.cs" Link="Shared\CallCipher.cs" />
+    <Compile Include="..\LiveView.Core\Services\Net\CipherChannel.cs" Link="Shared\CipherChannel.cs" />
+    <Compile Include="..\LiveView.Core\Services\MessageLineBuffer.cs" Link="Shared\MessageLineBuffer.cs" />
   </ItemGroup>
 </Project>

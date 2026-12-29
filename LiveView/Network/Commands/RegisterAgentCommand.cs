@@ -12,6 +12,9 @@ namespace LiveView.Network.Commands
 {
     public class RegisterAgentCommand : ICommand
     {
+        /// <summary>What a phone sends when it can be called (PhoneCalls).</summary>
+        public const string CallsCapability = "calls";
+
         private readonly string hostInfo;
         private readonly string hostName;
         private readonly ushort vncServerPort;
@@ -39,6 +42,8 @@ namespace LiveView.Network.Commands
             this.dependencies = dependencies;
         }
 
+        public bool CanBeCalled { get; init; }
+
         public void Execute()
         {
             Globals.AgentInfos[hostInfo] = new AgentInfo
@@ -46,6 +51,7 @@ namespace LiveView.Network.Commands
                 HostName = hostName,
                 VncServerPort = vncServerPort,
                 VncSoundPort = vncSoundPort,
+                CanBeCalled = CanBeCalled,
                 ScreenAddresses = (screenAddresses ?? String.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries)
             };
             Globals.Agents[hostInfo] = agentSocket; // It may be there with its previous connection.

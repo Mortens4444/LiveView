@@ -44,7 +44,7 @@ namespace LiveView.Agent.Maui
         public async Task<byte[]?> CaptureAsync(CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            var (bitmap, rotation) = await MainThread.InvokeOnMainThreadAsync(TakePicture).ConfigureAwait(false);
+            var (bitmap, rotation, isMirrored) = await MainThread.InvokeOnMainThreadAsync(TakePicture).ConfigureAwait(false);
             if (bitmap == null)
             {
                 return null;
@@ -52,10 +52,15 @@ namespace LiveView.Agent.Maui
 
             try
             {
-                if (rotation != 0)
+                if (rotation != 0 || isMirrored)
                 {
                     using var matrix = new Matrix();
                     matrix.PostRotate(rotation);
+                    if (isMirrored)
+                    {
+                        matrix.PostScale(-1, 1);
+                    }
+
                     var rotated = Bitmap.CreateBitmap(bitmap, 0, 0, bitmap.Width, bitmap.Height, matrix, false);
                     bitmap.Recycle();
                     bitmap.Dispose();
@@ -75,12 +80,15 @@ namespace LiveView.Agent.Maui
         /// The picture straight from the view of the preview. GetSnapShot() of the library gives only the part that is
         /// on the screen, in the size of the screen, and it copies and encodes it several times.
         /// </summary>
-        /// <returns>The picture, and how many degrees it has to be turned (the phone is not held upright).</returns>
-        private (Bitmap? Bitmap, float Rotation) TakePicture()
+        /// <returns>
+        /// The picture, how many degrees it has to be turned (the phone is not held upright), and whether it is mirrored: Android shows the front cameras in
+        /// a preview like a mirror, but the others have to see them (and the texts on their pictures) as they are.
+        /// </returns>
+        private (Bitmap? Bitmap, float Rotation, bool IsMirrored) TakePicture()
         {
             if (GetTextureView(cameraView) is not { IsAvailable: true, Width: > 0, Height: > 0 } textureView)
             {
-                return (null, 0);
+                return (null, 0, false);
             }
 
             // The bitmap is taken before the transformation of the view, which restores the proportions of the camera and cuts
@@ -92,7 +100,7 @@ namespace LiveView.Agent.Maui
             var height = MathF.Sqrt((sides[2] * sides[2]) + (sides[3] * sides[3]));
             var scale = LongerSide / MathF.Max(width, height);
             var bitmap = textureView.GetBitmap((int)MathF.Round(width * scale), (int)MathF.Round(height * scale));
-            return (bitmap, MathF.Round(MathF.Atan2(sides[1], sides[0]) * 180 / MathF.PI));
+            return (bitmap, MathF.Round(MathF.Atan2(sides[1], sides[0]) * 180 / MathF.PI), cameraView.Camera?.Position == CameraPosition.Front);
         }
 
         /// <summary>

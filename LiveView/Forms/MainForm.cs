@@ -387,5 +387,12 @@ namespace LiveView.Forms
             permissionManager.EnsurePermissions();
             presenter.ShowPicture3D();
         }
+
+        [RequirePermission(CameraManagementPermissions.Select)]
+        private void TsmiPhoneCall_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.ShowPhoneCall();
+        }
     }
 }

@@ -51,6 +51,13 @@
         VoiceStart,
         VoiceData,
         VoiceStop,
-        VoiceAnswer
+        VoiceAnswer,
+        CallInvite,
+        CallStart,
+        CallAnswer,
+        CallSound,
+        CallPicture,
+        CallPictureShown,
+        CallEnd
     }
 }

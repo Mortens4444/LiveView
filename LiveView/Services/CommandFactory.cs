@@ -24,8 +24,11 @@ namespace LiveView.Services
 
                 if (message.StartsWith($"{NetworkCommand.RegisterAgent}|"))
                 {
-                    // The fifth part (the encrypted VNC password), the sixth one (the addresses of the screen cameras) and the seventh one (the port of the VNC sound) are sent by the newer Windows agents only.
-                    result.Add(new RegisterAgentCommand(messageParts[1], messageParts[2], messageParts[3], messageParts.Length > 4 ? messageParts[4] : null, messageParts.Length > 5 ? messageParts[5] : null, messageParts.Length > 6 ? messageParts[6] : null, socket, dependencies));
+                    // The fifth part (the encrypted VNC password), the sixth one (the addresses of the screen cameras) and the seventh one (the port of the VNC sound) are sent by the newer Windows agents only, the eighth one by the phones that can be called.
+                    result.Add(new RegisterAgentCommand(messageParts[1], messageParts[2], messageParts[3], messageParts.Length > 4 ? messageParts[4] : null, messageParts.Length > 5 ? messageParts[5] : null, messageParts.Length > 6 ? messageParts[6] : null, socket, dependencies)
+                    {
+                        CanBeCalled = messageParts.Length > 7 && messageParts[7] == RegisterAgentCommand.CallsCapability
+                    });
                 }
                 else if (message.StartsWith($"{NetworkCommand.UnregisterAgent}|"))
                 {
@@ -94,6 +97,11 @@ namespace LiveView.Services
                 else if (message.StartsWith($"{NetworkCommand.VoiceStop}|"))
                 {
                     result.Add(new VoiceStopCommand(socket));
+                }
+                else if (message.StartsWith($"{NetworkCommand.CallStart}|") || message.StartsWith($"{NetworkCommand.CallSound}|")
+                    || message.StartsWith($"{NetworkCommand.CallPictureShown}|") || message.StartsWith($"{NetworkCommand.CallEnd}|"))
+                {
+                    result.Add(new PhoneCallCommand(messageParts, socket));
                 }
                 else
                 {

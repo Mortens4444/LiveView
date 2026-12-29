@@ -1,4 +1,4 @@
-﻿using Camera.MAUI;
+﻿using LiveView.Agent.Maui.Interfaces;
 using LiveView.Agent.Maui.Services;
 using Mtf.Network.EventArg;
 using System.Collections.ObjectModel;
@@ -17,7 +17,6 @@ namespace LiveView.Agent.Maui
         private const int MinFps = 1;
         private const int MaxFps = 30;
         private const int SlideMilliseconds = 250;
-        private static readonly Size PictureSize = new(1280, 720);
         private const int MaxLogLines = 200;
 
         private const string ServerAddressError = "IP address and port is needed in this format: 192.168.0.1:4444";
@@ -32,7 +31,15 @@ namespace LiveView.Agent.Maui
         /// </summary>
         private readonly SemaphoreSlim operationLock = new(1, 1);
 
+        private readonly PreviewCamera previewCamera;
+
+        /// <summary>
+        /// Null until it is needed.
+        /// </summary>
+        private IPhoneCameraDevice? backgroundCamera;
+
         private bool playing;
+        private bool startedWhenOpened;
         private bool restartWhenResumed;
         private CameraSwitcher? cameraSwitcher;
         private LiveViewConnector? liveViewConnector;
@@ -89,10 +96,83 @@ namespace LiveView.Agent.Maui
             AgentSettings.Bind(cameraNameEntry, "CameraName");
             AgentSettings.Bind(fpsEntry, "Fps");
             AgentSettings.Bind(bufferSizeEntry, "BufferSize");
+            startWhenOpenedSwitch.IsToggled = AgentSettings.StartWhenOpened;
+            sendInBackgroundSwitch.IsToggled = AgentSettings.SendInBackground;
+            sendInBackgroundSwitch.IsVisible = sendInBackgroundLabel.IsVisible = BackgroundSending.IsSupported;
+            callButton.IsVisible = CallDevice.IsSupported;
             ShowStateOnButtons();
-            cameraView.Loaded += (s, e) => LoadCameras();
-            DeviceDisplay.KeepScreenOn = true;
-            _ = LoadPasswordAsync();
+            SetScreen();
+            cameraView.SizeChanged += (s, e) => PlaceCallPanel();
+            previewCamera = new PreviewCamera(cameraView);
+            var passwordLoaded = LoadPasswordAsync();
+            cameraView.Loaded += async (s, e) =>
+            {
+                LoadCameras();
+                await passwordLoaded;
+                await StartWhenOpenedAsync();
+            };
+        }
+
+        /// <summary>
+        /// Only once: a camera that was stopped with the button stays stopped.
+        /// </summary>
+        private async Task StartWhenOpenedAsync()
+        {
+            if (AgentSettings.StartWhenOpened && !startedWhenOpened)
+            {
+                startedWhenOpened = true;
+                await RunExclusiveAsync(() => playing ? Task.CompletedTask : StartAsync());
+            }
+        }
+
+        /// <summary>
+        /// When the app sends in the background too, the phone may turn its screen off, except during a call.
+        /// </summary>
+        private void SetScreen()
+        {
+            DeviceDisplay.KeepScreenOn = !AgentSettings.SendInBackground || call != null;
+        }
+
+        private void StartWhenOpenedSwitch_Toggled(object? sender, ToggledEventArgs e)
+        {
+            AgentSettings.StartWhenOpened = e.Value;
+        }
+
+        private async void SendInBackgroundSwitch_Toggled(object? sender, ToggledEventArgs e)
+        {
+            // It is also called when the page shows the remembered value.
+            if (e.Value == AgentSettings.SendInBackground)
+            {
+                return;
+            }
+
+            AgentSettings.SendInBackground = e.Value;
+            SetScreen();
+            await RunExclusiveAsync(async () =>
+            {
+                if (AgentSettings.SendInBackground)
+                {
+                    await BackgroundSending.RequestNotificationAsync();
+                }
+
+                SetBackgroundSending();
+            });
+        }
+
+        /// <summary>
+        /// The service runs as long as the camera is started, because it cannot be started in the background any more. During a call it keeps the
+        /// microphone too.
+        /// </summary>
+        private void SetBackgroundSending()
+        {
+            if (playing && AgentSettings.SendInBackground)
+            {
+                BackgroundSending.Start(call?.IsAnswered == true);
+            }
+            else
+            {
+                BackgroundSending.Stop();
+            }
         }
 
         /// <summary>
@@ -296,14 +376,21 @@ namespace LiveView.Agent.Maui
         }
 
         /// <summary>
-        /// Android takes the camera away from an app in the background. Stop cleanly, so that LiveView sees the agent
-        /// leave instead of a stream that silently stops, and start again when the app comes back.
+        /// The preview does not work in the background. Without the service that sends there, Android takes the camera away too: stop cleanly,
+        /// so that LiveView sees the agent leave instead of a stream that silently stops, and start again when the app comes back.
         /// </summary>
         private async void Window_Stopped(object? sender, EventArgs e)
         {
+            isInBackground = true;
             await RunExclusiveAsync(async () =>
             {
-                if (playing)
+                if (playing && BackgroundSending.IsRunning)
+                {
+                    await StopVoiceAsync("Off");
+                    cameraSwitcher?.Use(backgroundCamera ??= BackgroundSending.CreateCamera());
+                    Log("The app is in the background, it keeps sending.");
+                }
+                else if (playing)
                 {
                     restartWhenResumed = true;
                     await StopAsync();
@@ -313,8 +400,10 @@ namespace LiveView.Agent.Maui
 
         private async void Window_Resumed(object? sender, EventArgs e)
         {
+            isInBackground = false;
             await RunExclusiveAsync(async () =>
             {
+                cameraSwitcher?.Use(previewCamera);
                 if (restartWhenResumed && !playing)
                 {
                     restartWhenResumed = false;
@@ -326,6 +415,7 @@ namespace LiveView.Agent.Maui
         private void Window_Destroying(object? sender, EventArgs e)
         {
             restartWhenResumed = false;
+            _ = EndCallAsync("The app of the phone was closed.");
             _ = StopVoiceAsync("Off");
             StopStreaming();
         }
@@ -335,6 +425,7 @@ namespace LiveView.Agent.Maui
             await operationLock.WaitAsync();
             startStopButton.IsEnabled = false;
             talkButton.IsEnabled = false;
+            callButton.IsEnabled = false;
             try
             {
                 await operation();
@@ -346,7 +437,7 @@ namespace LiveView.Agent.Maui
             finally
             {
                 startStopButton.IsEnabled = true;
-                talkButton.IsEnabled = playing;
+                SetCallButtons();
                 operationLock.Release();
             }
         }
@@ -360,11 +451,9 @@ namespace LiveView.Agent.Maui
                 return;
             }
 
-            cameraView.Camera = settings.Camera.Cameras[0].Info;
-            var result = await cameraView.StartCameraAsync(PictureSize);
-            if (result != CameraResult.Success)
+            if (await previewCamera.StartAsync(settings.Camera.Cameras[0]) is string reason)
             {
-                await DisplayAlertAsync("Error", $"The camera cannot be started: {result}", "OK");
+                await DisplayAlertAsync("Error", $"The camera cannot be started: {reason}", "OK");
                 return;
             }
 
@@ -374,6 +463,7 @@ namespace LiveView.Agent.Maui
             try
             {
                 StartStreaming(settings);
+                SetBackgroundSending();
             }
             catch
             {
@@ -456,12 +546,13 @@ namespace LiveView.Agent.Maui
         {
             try
             {
+                await EndCallAsync("The camera of the phone was stopped.");
                 await StopVoiceAsync("Off");
             }
             catch (Exception ex)
             {
                 // The rest has to be stopped too.
-                Console.Error.WriteLine($"The microphone cannot be stopped: {ex}");
+                Console.Error.WriteLine($"The call or the microphone cannot be stopped: {ex}");
             }
 
             // The network goes down even if the camera cannot be stopped.
@@ -473,16 +564,7 @@ namespace LiveView.Agent.Maui
             Log("The camera is stopped.");
             ShowStateOnButtons();
 
-            if (switcher != null)
-            {
-                await switcher.StopAsync();
-            }
-
-            var result = await cameraView.StopCameraAsync();
-            if (result != CameraResult.Success)
-            {
-                await DisplayAlertAsync("Error", $"The camera cannot be stopped: {result}", "OK");
-            }
+            await (switcher == null ? previewCamera.CloseAsync() : switcher.StopAsync());
         }
 
         private void StartStreaming(StartSettings settings)
@@ -491,7 +573,7 @@ namespace LiveView.Agent.Maui
 
             // The first camera has the plain name: LiveView finds it whether one or all cameras are selected.
             cameraFeeds = settings.Camera.Cameras.Select((camera, index) => new CameraFeed(index == 0 ? settings.CameraName : $"{settings.CameraName} - {camera.Name}",
-                camera, cameraView, settings.BufferSize, settings.Fps, settings.Password)).ToList();
+                camera, settings.BufferSize, settings.Fps, settings.Password)).ToList();
             foreach (var feed in cameraFeeds)
             {
                 feed.ErrorOccurred += CameraFeed_ErrorOccurred;
@@ -500,11 +582,13 @@ namespace LiveView.Agent.Maui
             }
 
             ShowPorts();
-            cameraSwitcher = new CameraSwitcher(cameraView, PictureSize, cameraFeeds, Log);
+            cameraSwitcher = new CameraSwitcher(previewCamera, cameraFeeds, Log);
             cameraSwitcher.Start();
 
             var connector = new LiveViewConnector(() => cameraFeeds.Where(feed => feed.IsRunning), StopVideoCaptureAsync);
             connector.StatusChanged += LiveViewConnector_StatusChanged;
+            connector.CallMessageArrived += LiveViewConnector_CallMessageArrived;
+            connector.Disconnected += LiveViewConnector_Disconnected;
             liveViewConnector = connector;
             connector.Start(settings.ServerHost, settings.ServerPort);
         }
@@ -516,11 +600,14 @@ namespace LiveView.Agent.Maui
             if (connector != null)
             {
                 connector.StatusChanged -= LiveViewConnector_StatusChanged;
+                connector.CallMessageArrived -= LiveViewConnector_CallMessageArrived;
+                connector.Disconnected -= LiveViewConnector_Disconnected;
                 connector.Dispose();
             }
 
             _ = cameraSwitcher?.StopAsync();
             cameraSwitcher = null;
+            BackgroundSending.Stop();
             foreach (var feed in cameraFeeds)
             {
                 feed.Dispose();

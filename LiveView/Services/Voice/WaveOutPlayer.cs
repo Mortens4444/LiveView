@@ -17,17 +17,20 @@ namespace LiveView.Services.Voice
         private const uint Done = 0x1; // WHDR_DONE
 
         private static readonly TimeSpan StartDelay = TimeSpan.FromMilliseconds(150);
-        private static readonly TimeSpan MaxDelay = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan DefaultMaxDelay = TimeSpan.FromSeconds(1);
 
         private readonly object sync = new object();
         private readonly int bytesPerSecond;
+        private readonly TimeSpan maxDelay;
         private readonly Queue<IntPtr> buffers = new Queue<IntPtr>();
         private IntPtr device;
         private int waitingBytes;
 
+        /// <param name="maxDelay">When so much is waiting, the new pieces are left out. Null: one second.</param>
         /// <exception cref="Win32Exception">The computer has no sound output, or it cannot be used.</exception>
-        public WaveOutPlayer(int sampleRate)
+        public WaveOutPlayer(int sampleRate, TimeSpan? maxDelay = null)
         {
+            this.maxDelay = maxDelay ?? DefaultMaxDelay;
             bytesPerSecond = sampleRate * BytesPerSample;
             var format = new WaveFormat
             {
@@ -59,7 +62,7 @@ namespace LiveView.Services.Voice
             ArgumentNullException.ThrowIfNull(samples);
             lock (sync)
             {
-                if (device == IntPtr.Zero || samples.Length < BytesPerSample || Waiting >= MaxDelay)
+                if (device == IntPtr.Zero || samples.Length < BytesPerSample || Waiting >= maxDelay)
                 {
                     return;
                 }

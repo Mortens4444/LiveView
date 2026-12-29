@@ -1,5 +1,7 @@
 ﻿using LiveView.Agent.Maui.Enums.Network;
+using LiveView.Agent.Maui.Network.Commands;
 using LiveView.Agent.Maui.Services;
+using LiveView.Core.Services;
 using Mtf.Extensions;
 using Mtf.Network;
 using Mtf.Network.EventArg;
@@ -26,6 +28,11 @@ namespace LiveView.Agent.Maui
         /// holds nothing that needs disposing.
         /// </summary>
         private readonly CancellationTokenSource cancellationTokenSource = new();
+
+        /// <summary>
+        /// The pictures of a call are long messages, they arrive in several parts. Every connection has its own one.
+        /// </summary>
+        private MessageLineBuffer lineBuffer = new();
 
         private Client? client;
         private volatile bool isConnected;
@@ -54,6 +61,11 @@ namespace LiveView.Agent.Maui
         /// Raised on a background thread with the answer of LiveView to a speech: empty when it is played, otherwise the reason why not.
         /// </summary>
         public event EventHandler<string>? VoiceAnswered;
+
+        /// <summary>
+        /// Raised on the receiving thread with the parts of a message about a video call, see <see cref="LiveViewCall"/>.
+        /// </summary>
+        public event EventHandler<string[]>? CallMessageArrived;
 
         /// <summary>
         /// Raised on a background thread when the connection ended; the connector makes it again.
@@ -99,6 +111,11 @@ namespace LiveView.Agent.Maui
             VoiceAnswered?.Invoke(this, error);
         }
 
+        public void OnCallMessageArrived(string[] message)
+        {
+            CallMessageArrived?.Invoke(this, message);
+        }
+
         public void SendVideoCaptureSourcesToLiveView()
         {
             var connection = Volatile.Read(ref client);
@@ -113,6 +130,7 @@ namespace LiveView.Agent.Maui
             while (!cancellationToken.IsCancellationRequested)
             {
                 var connection = new Client(serverHost, serverPort);
+                lineBuffer = new MessageLineBuffer();
                 connection.DataArrived += ClientDataArrivedEventHandler;
                 Volatile.Write(ref client, connection);
                 string status;
@@ -121,7 +139,10 @@ namespace LiveView.Agent.Maui
                     OnStatusChanged($"Connecting to {serverHost}:{serverPort}...");
                     connection.Connect();
                     var hostInfo = connection.Socket?.LocalEndPoint?.GetEndPointInfo(NetUtils.GetLocalIPAddresses);
-                    if (connection.Send($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|0", true))
+
+                    // The empty parts belong to the Windows agents: a VNC password, screen cameras and a sound port. The last one tells that LiveView may call the phone.
+                    var capability = CallDevice.IsSupported ? "||||calls" : String.Empty;
+                    if (connection.Send($"{NetworkCommand.RegisterAgent}|{hostInfo}|{Dns.GetHostName()}|0{capability}", true))
                     {
                         isConnected = true;
                         OnStatusChanged($"Connected to {serverHost}:{serverPort} from {GetLocalAddress(connection)}");
@@ -182,12 +203,16 @@ namespace LiveView.Agent.Maui
                     return;
                 }
 
-                var messages = connection.Encoding.GetString(e.Data);
+                var messages = connection.Encoding.GetString(lineBuffer.Append(e.Data));
                 var commands = MauiAgentCommandFactory.Create(this, stopVideoCapture, messages);
                 foreach (var command in commands)
                 {
                     await command.ExecuteAsync().ConfigureAwait(false);
-                    Console.WriteLine($"{command.GetType().Name} executed in MAUI agent.");
+                    if (command is not MauiAgentCallCommand)
+                    {
+                        // During a call there are dozens of them in every second.
+                        Console.WriteLine($"{command.GetType().Name} executed in MAUI agent.");
+                    }
                 }
             }
             catch (Exception ex)

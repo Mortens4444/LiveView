@@ -24,6 +24,7 @@ namespace CameraForms.Forms
                 OverlayBrush.Dispose();
                 red.Dispose();
                 components.Dispose();
+                components = null; // A closed form is disposed again by its using block.
             }
             base.Dispose(disposing);
         }

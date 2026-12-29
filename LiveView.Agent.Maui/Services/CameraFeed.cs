@@ -1,4 +1,4 @@
-﻿using Camera.MAUI;
+﻿using LiveView.Agent.Maui.Interfaces;
 using Mtf.Network;
 using Mtf.Network.EventArg;
 using Mtf.Network.Interfaces;
@@ -19,20 +19,18 @@ namespace LiveView.Agent.Maui.Services
         /// </summary>
         private const int ResendMilliseconds = 2000;
 
-        private readonly CameraViewImageSource preview;
         private readonly ImageCaptureServer server;
-        private volatile bool isOpen;
+        private volatile IPhoneCameraDevice? device;
         private volatile bool isRunning;
         private byte[]? lastPicture;
         private long lastSentAt;
         private string? lastError;
 
         /// <param name="name">The name LiveView shows for the camera.</param>
-        public CameraFeed(string name, PhoneCamera camera, CameraView cameraView, int bufferSize, int fps, string password)
+        public CameraFeed(string name, PhoneCamera camera, int bufferSize, int fps, string password)
         {
             Name = name;
             Camera = camera;
-            preview = new CameraViewImageSource(cameraView);
 
             // LiveView gets the picture only with the camera stream password of its General options.
             server = new ImageCaptureServer(this, name) { BufferSize = bufferSize, FPS = fps, Password = password };
@@ -53,24 +51,16 @@ namespace LiveView.Agent.Maui.Services
         /// </summary>
         public int Port { get; private set; }
 
-        /// <summary>
-        /// The preview shows the pictures of this camera now.
-        /// </summary>
-        public bool IsOpen
-        {
-            get => isOpen;
-            set => isOpen = value;
-        }
+        public bool IsOpen => device != null;
 
         public bool IsRunning => isRunning;
 
         public bool IsWatched => isRunning && server.Server?.ConnectedClients.IsEmpty == false;
 
-        public bool Compress
-        {
-            get => preview.Compress;
-            set => preview.Compress = value;
-        }
+        /// <summary>
+        /// The pictures come from the camera as WebP, where the phone can make it.
+        /// </summary>
+        public bool Compress { get; set; } = WebPEncoder.IsSupported;
 
         public void Start()
         {
@@ -80,6 +70,17 @@ namespace LiveView.Agent.Maui.Services
             listener.ErrorOccurred += Server_ErrorOccurred;
             Port = ((IPEndPoint)listener.Socket.LocalEndPoint!).Port;
             isRunning = true;
+        }
+
+        /// <param name="device">It gives the pictures of this camera from now on.</param>
+        public void Open(IPhoneCameraDevice device)
+        {
+            this.device = device;
+        }
+
+        public void Close()
+        {
+            device = null;
         }
 
         public void Dispose()
@@ -100,9 +101,9 @@ namespace LiveView.Agent.Maui.Services
                     // It would be too old for the next one who watches it.
                     lastPicture = null;
                 }
-                else if (isOpen)
+                else if (device is IPhoneCameraDevice openDevice)
                 {
-                    lastPicture = await TakePictureAsync(token).ConfigureAwait(false) ?? lastPicture;
+                    lastPicture = await TakePictureAsync(openDevice, token).ConfigureAwait(false) ?? lastPicture;
                     if (lastPicture != null)
                     {
                         lastSentAt = Environment.TickCount64;
@@ -122,11 +123,11 @@ namespace LiveView.Agent.Maui.Services
         /// <summary>
         /// The capture server gives up after a few exceptions, so they stay here.
         /// </summary>
-        private async Task<byte[]?> TakePictureAsync(CancellationToken token)
+        private async Task<byte[]?> TakePictureAsync(IPhoneCameraDevice openDevice, CancellationToken token)
         {
             try
             {
-                return await preview.CaptureAsync(token).ConfigureAwait(false);
+                return await openDevice.CaptureAsync(token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

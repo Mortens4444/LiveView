@@ -47,6 +47,11 @@ namespace LiveView.Agent.Maui.Services
                 {
                     result.Add(new MauiAgentVoiceAnswerCommand(liveViewConnector, messageParts[1]));
                 }
+                else if (message.StartsWith("Call", StringComparison.Ordinal))
+                {
+                    // CallInvite, CallAnswer, CallSound, CallPicture, CallEnd
+                    result.Add(new MauiAgentCallCommand(liveViewConnector, messageParts));
+                }
                 else if (message.StartsWith($"{NetworkCommand.PanToEast}|", StringComparison.InvariantCulture))
                 {
                     result.Add(new MauiAgentPanToEastCommand());
