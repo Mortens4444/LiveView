@@ -6,7 +6,7 @@ using System.ComponentModel;
 
 namespace LiveView.Services.Calls
 {
-    /// <summary>The default microphone of Windows for communication, and the default sound output.</summary>
+    /// <summary>A microphone of this computer, and the default sound output of Windows.</summary>
     public sealed class ComputerCallSound : ICallSound
     {
         /// <summary>40 ms: a smaller piece would only be more messages.</summary>
@@ -22,13 +22,14 @@ namespace LiveView.Services.Calls
 
         /// <param name="captured">Gets the pieces of the microphone (16-bit little-endian samples, mono) on its thread.</param>
         /// <param name="microphoneFailed">Gets the reason when there is no usable microphone: then the other side can still be heard.</param>
+        /// <param name="getMicrophoneId">The microphone to use, it may be changed during the call; empty: the default one of Windows.</param>
         /// <exception cref="Win32Exception">The computer has no sound output, or it cannot be used.</exception>
-        public ComputerCallSound(Action<byte[]> captured, Action<string> microphoneFailed)
+        public ComputerCallSound(Action<byte[]> captured, Action<string> microphoneFailed, Func<string> getMicrophoneId)
         {
             this.captured = captured;
             player = new WaveOutPlayer(CallCipher.SampleRate, MaxDelay);
             SessionDucking.TurnOff();
-            microphone = new SoundCapture(true, CallCipher.SampleRate, Microphone_Received, microphoneFailed, true);
+            microphone = new SoundCapture(true, CallCipher.SampleRate, Microphone_Received, microphoneFailed, true, getMicrophoneId);
         }
 
         public void Play(byte[] samples)

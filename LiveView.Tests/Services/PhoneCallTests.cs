@@ -99,6 +99,7 @@ namespace LiveView.Tests.Services
                 liveViewSounds[0].Captured(new[] { i, (byte)0 });
                 if (i % 10 == 0)
                 {
+                    WaitFor(() => phoneCalls.CanSendPicture(phoneCalls.Current));
                     phoneCalls.SendPicture(phoneCalls.Current, picture);
                 }
             }

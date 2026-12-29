@@ -1,6 +1,7 @@
 ﻿using Database.Enums;
 using Database.Interfaces;
 using LiveView.Core.Services;
+using LiveView.Core.Services.Sound;
 using LiveView.Services;
 using LiveView.Services.Calls;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,7 @@ using System.IO;
 using System.Linq;
 using System.Media;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -36,6 +38,7 @@ namespace LiveView.Forms
         private readonly ILogger logger;
         private readonly ComboBox phoneList = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new Padding(3, 5, 3, 3) };
         private readonly ComboBox ownCameraList = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 190, Margin = new Padding(3, 5, 3, 3) };
+        private readonly ComboBox microphoneList = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300, Margin = new Padding(3, 5, 3, 3) };
         private readonly Button callButton = CreateButton("Call");
         private readonly Button answerButton = CreateButton("Answer");
         private readonly Button hangUpButton = CreateButton("Hang up");
@@ -75,7 +78,7 @@ namespace LiveView.Forms
             hangUpButton.BackColor = Color.FromArgb(198, 40, 40);
             answerButton.ForeColor = hangUpButton.ForeColor = Color.White;
             var tools = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(3, 2, 3, 2) };
-            tools.Controls.AddRange(new Control[] { CreateLabel("Phone"), phoneList, callButton, answerButton, hangUpButton, muteCheckBox, CreateLabel("The phone sees"), ownCameraList });
+            tools.Controls.AddRange(new Control[] { CreateLabel("Phone"), phoneList, callButton, answerButton, hangUpButton, muteCheckBox, CreateLabel("The phone sees"), ownCameraList, CreateLabel("Microphone"), microphoneList });
             phonePicture.Controls.Add(ownPicture);
             Controls.Add(phonePicture);
             Controls.Add(tools);
@@ -85,6 +88,10 @@ namespace LiveView.Forms
             ownCameraList.Items.AddRange(ownCameras.ToArray<object>());
             ownCameraList.SelectedItem = OwnCamera.Choose(ownCameras, generalOptionsRepository.Get(Setting.PhoneCallCamera, String.Empty)) ?? ownCameraList.Items[0];
             ownCameraList.SelectedIndexChanged += OwnCameraList_SelectedIndexChanged;
+
+            ShowMicrophones(generalOptionsRepository.Get(Setting.PhoneCallMicrophone, String.Empty));
+            microphoneList.DropDown += (sender, e) => ShowMicrophones(phoneCalls.MicrophoneId);
+            microphoneList.SelectionChangeCommitted += MicrophoneList_SelectionChangeCommitted;
 
             callButton.Click += (sender, e) => Call();
             answerButton.Click += (sender, e) => Answer();
@@ -207,6 +214,33 @@ namespace LiveView.Forms
             {
                 OpenOwnPicture();
             }
+        }
+
+        /// <summary>Lists what is plugged in now. The default one is used when the chosen one is not there.</summary>
+        private void ShowMicrophones(string chosenId)
+        {
+            IReadOnlyList<Microphone> microphones = Array.Empty<Microphone>();
+            try
+            {
+                microphones = SoundCapture.GetMicrophones();
+            }
+            catch (COMException ex)
+            {
+                logger.LogError(ex, "The microphones cannot be listed.");
+            }
+
+            var defaultName = microphones.FirstOrDefault(microphone => microphone.IsDefault)?.Name;
+            microphoneList.Items.Clear();
+            microphoneList.Items.Add(new Microphone(String.Empty, defaultName == null ? Lng.Elem("Default") : $"{Lng.Elem("Default")}: {defaultName}", true));
+            microphoneList.Items.AddRange(microphones.ToArray<object>());
+            microphoneList.SelectedItem = microphones.FirstOrDefault(microphone => microphone.Id == chosenId) ?? microphoneList.Items[0];
+            phoneCalls.MicrophoneId = ((Microphone)microphoneList.SelectedItem).Id;
+        }
+
+        private void MicrophoneList_SelectionChangeCommitted(object sender, EventArgs e)
+        {
+            phoneCalls.MicrophoneId = ((Microphone)microphoneList.SelectedItem).Id;
+            generalOptionsRepository.Set(Setting.PhoneCallMicrophone, phoneCalls.MicrophoneId);
         }
 
         private void ShowState()

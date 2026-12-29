@@ -14,7 +14,7 @@
     <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
     <PackageReference Include="Mtf.Controls.Video.OpenCvSharp" Version="1.0.49" />
     <PackageReference Include="Mtf.MessageBoxes" Version="6.0.14" />
-    <PackageReference Include="Mtf.Network" Version="3.3.0" />
+    <PackageReference Include="Mtf.Network" Version="3.3.1" />
   </ItemGroup>
 
   <ItemGroup>

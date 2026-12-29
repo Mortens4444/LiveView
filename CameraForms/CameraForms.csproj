@@ -31,7 +31,7 @@
     <PackageReference Include="Mtf.Controls.Video.Sunell.IPR66" Version="1.0.50" />
     <PackageReference Include="Mtf.Controls.Video.Sunell.IPR67" Version="1.0.51" />
     <PackageReference Include="Mtf.Controls.Video.VLC" Version="1.0.49" />
-    <PackageReference Include="Mtf.Network" Version="3.3.0" />
+    <PackageReference Include="Mtf.Network" Version="3.3.1" />
     <PackageReference Include="Mtf.Windows.Forms.LanguageService" Version="3.1.24" />
     <!-- Direct reference: Mtf.Controls.Video.VLC excludes the build targets of this package, which copy libvlc.dll and its plugins to the output. -->
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />

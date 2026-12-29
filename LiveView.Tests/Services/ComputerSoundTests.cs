@@ -50,6 +50,17 @@ namespace LiveView.Tests.Services
             server.Dispose();
         }
 
+        /// <summary>Only lists them, no microphone is opened. A computer without one gives an empty list.</summary>
+        [Test]
+        public void EveryMicrophoneHasItsOwnIdAndAName()
+        {
+            var microphones = SoundCapture.GetMicrophones();
+
+            Assert.That(microphones.Select(microphone => microphone.Id), Is.Unique);
+            Assert.That(microphones.Select(microphone => microphone.Name), Has.None.Empty);
+            Assert.That(microphones.Count(microphone => microphone.IsDefault), Is.EqualTo(microphones.Count > 0 ? 1 : 0));
+        }
+
         [Test]
         public void ASourceIsHeardFromItsStartToItsEnd()
         {

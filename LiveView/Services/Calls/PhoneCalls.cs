@@ -28,6 +28,7 @@ namespace LiveView.Services.Calls
         private readonly ILogger logger;
         private readonly Timer timer;
         private PhoneCall current;
+        private volatile string microphoneId = String.Empty;
 
         /// <param name="send">Sends a message to a phone. False when it could not be sent.</param>
         /// <param name="openSound">Turns the microphone and the loudspeaker on. The first parameter gets the sound of the microphone, the second one the reason when it does not work.</param>
@@ -50,6 +51,13 @@ namespace LiveView.Services.Calls
 
         /// <summary>The phone sends sound all the time, silence too: without it for this long the phone is lost.</summary>
         public TimeSpan SilenceTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+        /// <summary>The microphone that the phones hear (Microphone.Id); empty: the default one of Windows. It can be changed during a call.</summary>
+        public string MicrophoneId
+        {
+            get => microphoneId;
+            set => microphoneId = value;
+        }
 
         /// <summary>The call that goes on or rings, null when there is none.</summary>
         public PhoneCall Current

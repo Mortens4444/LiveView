@@ -334,7 +334,7 @@ The sound and the picture go in both directions at the same time. Both sides can
 
 - **The phone sees** tells which camera LiveView sends: by default the webcam of this computer, when it is among the cameras. Any camera can be chosen that the user may watch, or **No picture**. The webcam is only opened during a call.
 - The phone sends its front camera when all of its cameras are shared, otherwise the one that is started.
-- LiveView uses the microphone and the sound output that are the default ones of Windows (the microphone that is set for communication). Both sides remove the sound of their loudspeaker from the one of their microphone, as far as the phone and Windows can do it. If somebody still hears an echo of themselves, turn the volume down on the other side, or use a headset there.
+- LiveView uses the default microphone and the default sound output of Windows. Another **Microphone** can be chosen in the window, during the call too. Both sides remove the sound of their loudspeaker from the one of their microphone, as far as the phone and Windows can do it. If somebody still hears an echo of themselves, turn the volume down on the other side, or use a headset there.
 - **Mute** sends silence, the picture goes on.
 - The sound in both directions and the picture of LiveView are encrypted with a new key for every call, which is protected by the camera stream password. The picture of the phone is the ordinary camera stream of the app. Nothing of the call is recorded.
 - There is one call at a time. It ends when the connection is lost, when the user of LiveView logs out, and when the app is closed or goes to the background without the setting above.

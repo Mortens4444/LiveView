@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -11,7 +13,7 @@ namespace LiveView.Core.Services.Sound
     public sealed class SoundCapture : IDisposable
     {
         private const int PollMilliseconds = 10;
-        private const long BufferLength = 200 * 10000; // 200 ms in units of 100 ns
+        private const long BufferLength = 1000 * 10000; // 1 s in units of 100 ns: nothing is lost when the thread is held up, e.g. by the network
         private const uint SilentBuffer = 0x2; // AUDCLNT_BUFFERFLAGS_SILENT
         private const uint Loopback = 0x00020000; // AUDCLNT_STREAMFLAGS_LOOPBACK
         private const uint ConvertFormat = 0x80000000 | 0x08000000; // AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY
@@ -22,6 +24,7 @@ namespace LiveView.Core.Services.Sound
 
         private readonly bool microphone;
         private readonly bool call;
+        private readonly Func<string> getDeviceId;
         private readonly int sampleRate;
         private readonly Action<short[]> received;
         private readonly Action<string> failed;
@@ -31,17 +34,57 @@ namespace LiveView.Core.Services.Sound
         /// <param name="microphone">False: what the computer plays.</param>
         /// <param name="received">Gets the samples (mono) on the thread of the capture.</param>
         /// <param name="failed">Gets the reason when it cannot be captured, once until it works again. It is tried again.</param>
-        /// <param name="call">The microphone is used for a call: it is the one that Windows has for communication, and Windows (or its driver) removes from its sound what the computer plays, where it can.</param>
-        public SoundCapture(bool microphone, int sampleRate, Action<short[]> received, Action<string> failed, bool call = false)
+        /// <param name="call">The microphone is used for a call: Windows (or its driver) removes from its sound what the computer plays, where it can.</param>
+        /// <param name="getDeviceId">The id of the device to use, it may change meanwhile; null or empty: the default one of Windows. Not the one that Windows has for communication: that is easily something else than the user thinks, e.g. a virtual cable.</param>
+        public SoundCapture(bool microphone, int sampleRate, Action<short[]> received, Action<string> failed, bool call = false, Func<string> getDeviceId = null)
         {
             this.microphone = microphone;
             this.call = call;
+            this.getDeviceId = getDeviceId;
             this.sampleRate = sampleRate;
             this.received = received ?? throw new ArgumentNullException(nameof(received));
             this.failed = failed ?? throw new ArgumentNullException(nameof(failed));
             var thread = new Thread(Run) { IsBackground = true, Name = microphone ? "Microphone capture" : "Computer sound capture" };
             thread.SetApartmentState(ApartmentState.MTA);
             thread.Start();
+        }
+
+        /// <summary>The microphones that can be used now, in the order of their names.</summary>
+        /// <exception cref="COMException">The sound service of Windows does not work.</exception>
+        public static IReadOnlyList<Microphone> GetMicrophones()
+        {
+            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+            IMMDeviceCollection devices = null;
+            try
+            {
+                enumerator.EnumAudioEndpoints(1, 1, out devices); // eCapture, DEVICE_STATE_ACTIVE
+                devices.GetCount(out var count);
+                var result = new List<Microphone>();
+                if (count > 0)
+                {
+                    enumerator.GetDefaultAudioEndpoint(1, 0, out var defaultDevice);
+                    defaultDevice.GetId(out var defaultId);
+                    Marshal.ReleaseComObject(defaultDevice);
+                    for (var i = 0; i < count; i++)
+                    {
+                        devices.Item(i, out var device);
+                        device.GetId(out var id);
+                        result.Add(new Microphone(id, GetName(device), id == defaultId));
+                        Marshal.ReleaseComObject(device);
+                    }
+                }
+
+                return result.OrderBy(device => device.Name, StringComparer.CurrentCulture).ToList();
+            }
+            finally
+            {
+                if (devices != null)
+                {
+                    _ = Marshal.ReleaseComObject(devices);
+                }
+
+                _ = Marshal.ReleaseComObject(enumerator);
+            }
         }
 
         public void Dispose()
@@ -76,7 +119,7 @@ namespace LiveView.Core.Services.Sound
             stopping.Dispose();
         }
 
-        /// <summary>Returns when it is stopped, or when Windows has another default device.</summary>
+        /// <summary>Returns when it is stopped, or when another device has to be used.</summary>
         private void Capture(Action started)
         {
             var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
@@ -85,7 +128,7 @@ namespace LiveView.Core.Services.Sound
             object capture = null;
             try
             {
-                device = GetDefaultDevice(enumerator, out var deviceId);
+                device = GetDevice(enumerator, out var deviceId);
                 var clientId = typeof(IAudioClient).GUID;
                 device.Activate(ref clientId, AllContexts, IntPtr.Zero, out client);
                 var audioClient = (IAudioClient)client;
@@ -114,7 +157,7 @@ namespace LiveView.Core.Services.Sound
                     ReadPackets((IAudioCaptureClient)capture);
                     if (Environment.TickCount64 >= nextCheck)
                     {
-                        Marshal.ReleaseComObject(GetDefaultDevice(enumerator, out var currentId));
+                        Marshal.ReleaseComObject(GetDevice(enumerator, out var currentId));
                         if (currentId != deviceId)
                         {
                             return;
@@ -136,12 +179,42 @@ namespace LiveView.Core.Services.Sound
             }
         }
 
-        private IMMDevice GetDefaultDevice(IMMDeviceEnumerator enumerator, out string id)
+        private IMMDevice GetDevice(IMMDeviceEnumerator enumerator, out string id)
         {
-            enumerator.GetDefaultAudioEndpoint(microphone ? 1 : 0, call ? 2 : 0, out var device);
+            IMMDevice device;
+            var chosenId = getDeviceId?.Invoke();
+            if (String.IsNullOrEmpty(chosenId))
+            {
+                enumerator.GetDefaultAudioEndpoint(microphone ? 1 : 0, 0, out device);
+            }
+            else
+            {
+                enumerator.GetDevice(chosenId, out device);
+            }
+
             device.GetId(out id);
             return device;
         }
+
+        private static string GetName(IMMDevice device)
+        {
+            device.OpenPropertyStore(0, out var properties); // STGM_READ
+            try
+            {
+                var key = new PropertyKey { FormatId = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), Id = 14 }; // PKEY_Device_FriendlyName
+                properties.GetValue(ref key, out var value);
+                var name = value.Type == 31 ? Marshal.PtrToStringUni(value.Pointer) : String.Empty; // VT_LPWSTR
+                _ = PropVariantClear(ref value);
+                return name;
+            }
+            finally
+            {
+                _ = Marshal.ReleaseComObject(properties);
+            }
+        }
+
+        [DllImport("ole32.dll")]
+        private static extern int PropVariantClear(ref PropertyValue value);
 
         private void ReadPackets(IAudioCaptureClient capture)
         {
@@ -187,6 +260,25 @@ namespace LiveView.Core.Services.Sound
             public int Options;
         }
 
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        private struct PropertyKey
+        {
+            public Guid FormatId;
+            public int Id;
+        }
+
+        /// <summary>PROPVARIANT: 16 bytes in a 32-bit process, 24 bytes in a 64-bit one.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PropertyValue
+        {
+            public ushort Type;
+            public ushort Reserved1;
+            public ushort Reserved2;
+            public ushort Reserved3;
+            public IntPtr Pointer;
+            public IntPtr Rest;
+        }
+
         [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
         private class MMDeviceEnumerator
         {
@@ -196,15 +288,31 @@ namespace LiveView.Core.Services.Sound
         [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IMMDeviceEnumerator
         {
-            void EnumAudioEndpoints();
+            void EnumAudioEndpoints(int dataFlow, int states, out IMMDeviceCollection devices);
             void GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+            void GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
+        }
+
+        [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IMMDeviceCollection
+        {
+            void GetCount(out int count);
+            void Item(int index, out IMMDevice device);
+        }
+
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IPropertyStore
+        {
+            void GetCount();
+            void GetAt();
+            void GetValue(ref PropertyKey key, out PropertyValue value);
         }
 
         [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IMMDevice
         {
             void Activate(ref Guid interfaceId, int context, IntPtr parameters, [MarshalAs(UnmanagedType.IUnknown)] out object instance);
-            void OpenPropertyStore();
+            void OpenPropertyStore(int access, out IPropertyStore properties);
             void GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
         }
 

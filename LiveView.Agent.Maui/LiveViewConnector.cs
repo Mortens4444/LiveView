@@ -151,7 +151,7 @@ namespace LiveView.Agent.Maui
                         while (!cancellationToken.IsCancellationRequested)
                         {
                             await Task.Delay(PingIntervalMilliseconds, cancellationToken).ConfigureAwait(false);
-                            if (!connection.Send($"{NetworkCommand.Ping}|{hostInfo}", true))
+                            if (!connection.IsConnected || !connection.Send($"{NetworkCommand.Ping}|{hostInfo}", true))
                             {
                                 break;
                             }

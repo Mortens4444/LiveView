@@ -27,7 +27,7 @@
     <!-- Versions -->
     <MajorVersion>1</MajorVersion>
     <MinorVersion>0</MinorVersion>
-    <BuildNumber>17</BuildNumber>
+    <BuildNumber>18</BuildNumber>
     <PatchNumber>0</PatchNumber>
     <FileVersion>$(MajorVersion).$(MinorVersion).$(BuildNumber).$(PatchNumber)</FileVersion>
     <AssemblyVersion>$(FileVersion)</AssemblyVersion>
@@ -72,7 +72,7 @@
     <PackageReference Include="Microsoft.Maui.Controls.Core" Version="11.0.20" />
     <PackageReference Include="Microsoft.Maui.Core" Version="11.0.20" />
     <PackageReference Include="Mtf.Extensions" Version="1.0.34" />
-    <PackageReference Include="Mtf.Network" Version="3.3.0" />
+    <PackageReference Include="Mtf.Network" Version="3.3.1" />
     <PackageReference Include="Plugin.Maui.Audio" Version="5.1.0" />
   </ItemGroup>
   <ItemGroup>

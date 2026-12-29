@@ -378,7 +378,7 @@ namespace LiveView.Presenters
             if (serverPort != default)
             {
                 Globals.VoiceReceiver = new VoiceReceiver(CameraStreamPassword.Get, sampleRate => new WaveOutPlayer(sampleRate), Logger);
-                Globals.PhoneCalls = new PhoneCalls(CameraStreamPassword.Get, Globals.SendMessage, (captured, microphoneFailed) => new ComputerCallSound(captured, microphoneFailed), GetCallRefusal, Logger);
+                Globals.PhoneCalls = new PhoneCalls(CameraStreamPassword.Get, Globals.SendMessage, (captured, microphoneFailed) => new ComputerCallSound(captured, microphoneFailed, () => Globals.PhoneCalls.MicrophoneId), GetCallRefusal, Logger);
                 Globals.PhoneCalls.Changed += PhoneCalls_Changed;
                 Globals.Server = new NetworkServer(listenerPort: serverPort);
                 Globals.Server.DataArrived += DataArrivedEventHandler;

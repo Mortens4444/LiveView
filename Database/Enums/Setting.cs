@@ -88,5 +88,7 @@
         DepthCameras,
         /// <summary>The camera whose picture a phone sees in a video call: its id, 0: none, empty: the webcam of this computer.</summary>
         PhoneCallCamera,
+        /// <summary>The microphone that a phone hears in a video call: its id in Windows, empty: the default one.</summary>
+        PhoneCallMicrophone,
     }
 }
