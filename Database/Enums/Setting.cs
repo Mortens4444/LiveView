@@ -84,5 +84,7 @@
         ShowEveryCameraPictureOnMap,
         /// <summary>The Home key moves the mouse pointer to the window of LiveView, in every program: the others do not get the key then; off by default.</summary>
         HomeKeySetsMousePosition,
+        /// <summary>The cameras of the "3D picture" window, their angles of view and distances (see DepthCameraSettings of LiveView).</summary>
+        DepthCameras,
     }
 }

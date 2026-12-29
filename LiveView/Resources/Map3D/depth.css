@@ -1,0 +1,58 @@
+#labels {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.point, .distance {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.point {
+    width: 10px;
+    height: 10px;
+    margin: -6px 0 0 -6px;
+    border: 1px solid #1f2933;
+    border-radius: 50%;
+    background: gold;
+}
+
+.point span, .distance span {
+    position: absolute;
+    white-space: nowrap;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.point span {
+    left: 14px;
+    top: -5px;
+}
+
+.distance span {
+    transform: translate(-50%, -50%);
+    background: gold;
+    font-weight: 600;
+}
+
+#strengthLabel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+}
+
+#strengthLabel[hidden] {
+    display: none;
+}
+
+#strength {
+    width: 140px;
+    margin: 0;
+    accent-color: #1a73c7;
+}

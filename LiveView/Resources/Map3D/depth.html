@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'nonce-map3d'; style-src 'self'; img-src 'self' blob:; connect-src 'self'">
+    <title>3D picture</title>
+    <link rel="stylesheet" href="map3d.css">
+    <link rel="stylesheet" href="depth.css">
+    <script type="importmap" nonce="map3d">{ "imports": { "three": "./three/build/three.module.js" } }</script>
+    <script type="module" src="depth.js"></script>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="labels"></div>
+    <div id="message" role="status"></div>
+    <div id="tools" hidden>
+        <button id="resetView" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8 8 2l6.5 6M3.5 7v7H7v-4h2v4h3.5V7"/></svg>
+        </button>
+        <button id="zoomOut" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+        <button id="zoomIn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button>
+        <label id="strengthLabel"><span></span><input id="strength" type="range" min="0" max="2" step="0.02" value="1"></label>
+    </div>
+</body>
+</html>

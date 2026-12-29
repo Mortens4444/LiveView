@@ -218,6 +218,26 @@ Then run `Database/Scripts/Setup/CreateTables.sql`: it creates the missing table
 
 ---
 
+## A camera picture in 3D
+
+**Tools > 3D picture** shows the picture of a camera as a surface that can be turned with the mouse and zoomed with the wheel. The house button goes back to the place of the camera. It makes one picture; **Refresh** makes a new one, and with **Live picture** it follows the camera (a new picture in every 1 - 3 seconds).
+
+- With one camera the depth is **estimated**: a model tells from the picture what is nearer and what is farther, but not in metres. The **Depth** slider makes the surface flatter or deeper.
+- With another camera beside it (**Camera beside it**) the distances are **measured**, as with two eyes. Click on a point to see how far it is from the camera, then on another one to see how far they are from each other. The sign ≈ means that only one of the cameras saw the point, its distance is estimated.
+
+For measuring:
+
+- Put the two cameras beside each other or one above the other, looking at the same place. The farther they are from each other, the more precisely they measure far things, but the less they see of the near ones: 5 - 20 cm is good inside a room, more outside. It does not matter when they are not quite parallel, LiveView finds that out from the pictures.
+- Give the **distance of the two cameras**, measured between the middles of their lenses: every distance is as exact as this one.
+- Give the **angle of view** of both cameras, along the longer side of the picture. It is in the data sheet of the camera, and it is about 69° with the main camera of most phones. LiveView remembers these for the cameras.
+- The things have to have some pattern (a white wall has none), and they must not move: the pictures of the two cameras are not taken at exactly the same time.
+- When a camera was moved, LiveView notices it in most cases. **Find the position of the cameras again** does it at any time.
+- The two front cameras of a phone cannot be used together: a phone usually gives the picture of one of its cameras at a time, and the two are often the same camera with a different zoom.
+
+The calculation runs on the processor of this computer, in a program of its own (`LiveView.Depth.exe`, about 0.5 GB of memory), which stops when the window is closed. Nothing is sent to the internet. The model is the Small one of [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) (Apache License 2.0), see `LiveView.Depth/Resources/SOURCE.md`.
+
+---
+
 ## License plate recognition
 
 LiveView can read the license plates on the pictures of a camera, look for them among the wanted ones of the Hungarian police, and calculate the average speed of a car between two cameras.

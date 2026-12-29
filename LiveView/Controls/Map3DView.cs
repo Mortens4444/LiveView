@@ -1,7 +1,6 @@
 ﻿using LiveView.Dto;
 using LiveView.Interfaces;
 using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.WinForms;
 using Mtf.LanguageService;
 using System;
 using System.Collections.Generic;
@@ -9,30 +8,17 @@ using System.ComponentModel;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace LiveView.Controls
 {
     /// <summary>
-    /// Shows the 3D model of a map (with the objects of the map) or of a profile with WebView2 and three.js. The page (Resources\Map3D) and everything it asks for come from this process,
-    /// on a host name that does not exist: nothing is read from the network or from the disk.
+    /// Shows the 3D model of a map (with the objects of the map) or of a profile with three.js.
     /// </summary>
     [ToolboxItem(false)]
-    public class Map3DView : UserControl, IMap3DView
+    public class Map3DView : LocalPageView, IMap3DView
     {
-        /// <summary>The top level domain "invalid" is reserved: it can never be the name of a real server.</summary>
-        private const string BaseUrl = "https://map3d.liveview.invalid/";
-        private const string ResourcePrefix = "Map3D/";
-
-        private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-
-        private readonly Label message = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Visible = false };
         private readonly Dictionary<string, LivePicture> livePictures = new Dictionary<string, LivePicture>();
-        private WebView2 webView;
-        private bool pageReady;
         private byte[] model;
         private int modelVersion;
         private int pictureVersion;
@@ -40,8 +26,8 @@ namespace LiveView.Controls
         private IReadOnlyCollection<Map3DObject> objects = Array.Empty<Map3DObject>();
 
         public Map3DView()
+            : base("index.html")
         {
-            Controls.Add(message);
         }
 
         public event EventHandler<string> ObjectClicked;
@@ -55,21 +41,20 @@ namespace LiveView.Controls
         /// <summary>The model is on the screen (null), or it could not be shown (the reason, in English).</summary>
         public event EventHandler<string> ModelShown;
 
-        /// <summary>The folder of the browser data (cache). The program folder is read-only for the users.</summary>
-        private static string UserDataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sziltech", "LiveView", "WebView2");
+        protected override bool HasContent => model != null;
 
         public void ShowModel(byte[] model, bool editable)
         {
             this.model = model;
             this.editable = editable;
             modelVersion++;
-            if (pageReady)
+            if (IsPageReady)
             {
                 SendModel();
             }
-            else if (model != null && webView == null)
+            else if (model != null)
             {
-                _ = StartBrowserAsync();
+                StartBrowser();
             }
         }
 
@@ -82,7 +67,7 @@ namespace LiveView.Controls
                 livePictures[mapObject.Id] = new LivePicture { Source = mapObject.Picture };
             }
 
-            if (pageReady)
+            if (IsPageReady)
             {
                 SendObjects();
             }
@@ -90,126 +75,20 @@ namespace LiveView.Controls
 
         public void PickPoint(Point? location)
         {
-            if (pageReady)
+            if (IsPageReady)
             {
                 Send(new { type = "pick", x = location?.X, y = location?.Y });
             }
         }
 
-        private async Task StartBrowserAsync()
+        protected override CoreWebView2WebResourceResponse GetResponse(CoreWebView2Environment environment, string path, string query)
         {
-            webView = new WebView2 { Dock = DockStyle.Fill, AllowExternalDrop = false, DefaultBackgroundColor = Color.LightSteelBlue };
-            Controls.Add(webView);
-            try
-            {
-                var environment = await CoreWebView2Environment.CreateAsync(null, UserDataFolder);
-                await webView.EnsureCoreWebView2Async(environment);
-                if (IsDisposed)
-                {
-                    return;
-                }
-
-                SetUp(webView.CoreWebView2);
-                webView.CoreWebView2.Navigate(BaseUrl + "index.html");
-            }
-            catch (WebView2RuntimeNotFoundException)
-            {
-                ShowMessage("The 3D view needs the Microsoft Edge WebView2 Runtime, it is not installed on this computer.");
-            }
-            catch (Exception ex) when (!(ex is OutOfMemoryException))
-            {
-                // The window may have been closed while the browser was starting.
-                if (!IsDisposed)
-                {
-                    ShowMessage("The 3D model could not be shown.", ex.Message);
-                }
-            }
-        }
-
-        private void SetUp(CoreWebView2 browser)
-        {
-            var settings = browser.Settings;
-            settings.AreBrowserAcceleratorKeysEnabled = false;
-            settings.AreDefaultContextMenusEnabled = false;
-            settings.AreDefaultScriptDialogsEnabled = false;
-            settings.AreDevToolsEnabled = false;
-            settings.AreHostObjectsAllowed = false;
-            settings.IsBuiltInErrorPageEnabled = false;
-            settings.IsGeneralAutofillEnabled = false;
-            settings.IsPasswordAutosaveEnabled = false;
-            settings.IsPinchZoomEnabled = false;
-            settings.IsReputationCheckingRequired = false;
-            settings.IsStatusBarEnabled = false;
-            settings.IsSwipeNavigationEnabled = false;
-            settings.IsZoomControlEnabled = false;
-
-            browser.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
-            browser.WebResourceRequested += Browser_WebResourceRequested;
-            browser.WebMessageReceived += Browser_WebMessageReceived;
-            browser.NavigationStarting += (sender, e) => e.Cancel = !e.Uri.StartsWith(BaseUrl, StringComparison.Ordinal);
-            browser.NewWindowRequested += (sender, e) => e.Handled = true;
-            browser.PermissionRequested += (sender, e) => e.State = CoreWebView2PermissionState.Deny;
-            browser.ProcessFailed += Browser_ProcessFailed;
-        }
-
-        private void Browser_ProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
-        {
-            switch (e.ProcessFailedKind)
-            {
-                case CoreWebView2ProcessFailedKind.RenderProcessExited:
-                    // The page asks for the model and the objects again when it is ready.
-                    pageReady = false;
-                    BeginInvoke(new Action(() => webView?.CoreWebView2?.Reload()));
-                    break;
-                case CoreWebView2ProcessFailedKind.BrowserProcessExited:
-                    // The browser cannot be used any more: a new one is started.
-                    pageReady = false;
-                    BeginInvoke(new Action(() =>
-                    {
-                        Controls.Remove(webView);
-                        webView.Dispose();
-                        webView = null;
-                        if (model != null)
-                        {
-                            _ = StartBrowserAsync();
-                        }
-                    }));
-                    break;
-            }
-        }
-
-        private void Browser_WebResourceRequested(object sender, CoreWebView2WebResourceRequestedEventArgs e)
-        {
-            var environment = ((CoreWebView2)sender).Environment;
-            if (!e.Request.Uri.StartsWith(BaseUrl, StringComparison.Ordinal))
-            {
-                if (!e.Request.Uri.StartsWith("blob:", StringComparison.Ordinal) && !e.Request.Uri.StartsWith("data:", StringComparison.Ordinal))
-                {
-                    e.Response = environment.CreateWebResourceResponse(null, 403, "Forbidden", String.Empty);
-                }
-
-                return;
-            }
-
-            var uri = new Uri(e.Request.Uri);
-            var path = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/'));
             if (path == "model.glb")
             {
-                e.Response = model == null
-                    ? environment.CreateWebResourceResponse(null, 404, "Not Found", String.Empty)
-                    : environment.CreateWebResourceResponse(new MemoryStream(model, false), 200, "OK", "Content-Type: model/gltf-binary\r\nCache-Control: no-store");
+                return model == null ? CreateNotFound(environment) : CreateResponse(environment, model, "model/gltf-binary");
             }
-            else if (path.StartsWith("picture/", StringComparison.Ordinal))
-            {
-                e.Response = GetPicture(environment, path.Substring("picture/".Length), uri.Query);
-            }
-            else
-            {
-                var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourcePrefix + path);
-                e.Response = resource == null
-                    ? environment.CreateWebResourceResponse(null, 404, "Not Found", String.Empty)
-                    : environment.CreateWebResourceResponse(resource, 200, "OK", $"Content-Type: {GetContentType(path)}\r\nCache-Control: no-store");
-            }
+
+            return path.StartsWith("picture/", StringComparison.Ordinal) ? GetPicture(environment, path.Substring("picture/".Length), query) : null;
         }
 
         /// <summary>The latest picture of the camera of an object; no content when the page has it already, or when there is no picture.</summary>
@@ -217,7 +96,7 @@ namespace LiveView.Controls
         {
             if (!livePictures.TryGetValue(id, out var livePicture))
             {
-                return environment.CreateWebResourceResponse(null, 404, "Not Found", String.Empty);
+                return CreateNotFound(environment);
             }
 
             var latest = livePicture.Source.Latest;
@@ -235,30 +114,18 @@ namespace LiveView.Controls
                 : environment.CreateWebResourceResponse(new MemoryStream(latest, false), 200, "OK", headers + "\r\nContent-Type: application/octet-stream");
         }
 
-        private static string GetContentType(string path)
+        protected override void OnFailed(string reason)
         {
-            switch (Path.GetExtension(path))
-            {
-                case ".html":
-                    return "text/html; charset=utf-8";
-                case ".css":
-                    return "text/css; charset=utf-8";
-                case ".js":
-                    return "text/javascript; charset=utf-8";
-                case ".wasm":
-                    return "application/wasm";
-                default:
-                    return "application/octet-stream";
-            }
+            ModelShown?.Invoke(this, reason);
         }
 
-        private void Browser_WebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        protected override void OnMessage(string json)
         {
-            var received = JsonSerializer.Deserialize<PageMessage>(e.WebMessageAsJson, JsonOptions);
+            var received = JsonSerializer.Deserialize<PageMessage>(json, JsonOptions);
             switch (received.Type)
             {
                 case "ready":
-                    pageReady = true;
+                    IsPageReady = true;
                     Send(new
                     {
                         type = "start",
@@ -327,19 +194,6 @@ namespace LiveView.Controls
                     live = mapObject.Picture != null
                 })
             });
-        }
-
-        private void Send(object value)
-        {
-            webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(value, JsonOptions));
-        }
-
-        private void ShowMessage(string text, string details = null)
-        {
-            message.Text = details == null ? Lng.Elem(text) : Lng.Elem(text) + Environment.NewLine + details;
-            message.Visible = true;
-            message.BringToFront();
-            ModelShown?.Invoke(this, message.Text);
         }
 
         /// <summary>What the page has got of the picture of a camera.</summary>

@@ -119,6 +119,21 @@
             <Component Id="cmpsd10XIG85woiv1mrGEpI_P0w2bg" Guid="{6B1DC527-29FA-44AD-B42E-160E536A0B0B}">
                 <File Id="fileABa7kdA1dMQrXsdsdKUv9HqLWc" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Core.pdb" />
             </Component>
+            <Component Id="cmpc36d6cd32d09704ba64ab58b6ec9" Guid="{E83842CA-4177-4535-93ED-9A4B172ED4C4}">
+                <File Id="filc36d6cd32d09704ba64ab58b6ec9" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Depth.deps.json" />
+            </Component>
+            <Component Id="cmp9641b6a2f108f92acef75e29d5dc" Guid="{20E1D9F0-3BF3-4CC9-B972-D6E0B95284D9}">
+                <File Id="fil9641b6a2f108f92acef75e29d5dc" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Depth.dll" />
+            </Component>
+            <Component Id="cmpea1a72cbb5b74aa443f813d6d79b" Guid="{07ACEFE2-082F-4D68-99E0-843DB2391FE8}">
+                <File Id="filea1a72cbb5b74aa443f813d6d79b" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Depth.exe" />
+            </Component>
+            <Component Id="cmp9f34bccce411cedae5a612b1cd36" Guid="{DAF18A0C-9C6D-431D-969B-1237412AA460}">
+                <File Id="fil9f34bccce411cedae5a612b1cd36" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Depth.pdb" />
+            </Component>
+            <Component Id="cmpb968d051326c4519ea5d643cf822" Guid="{93EA6A23-101F-4D07-86C7-B9B1E20CBBDD}">
+                <File Id="filb968d051326c4519ea5d643cf822" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.Depth.runtimeconfig.json" />
+            </Component>
             <Component Id="cmphQ7HUpRLum9kYLTXiPNblaseIwI" Guid="{ACA8AB14-3B7E-4556-AF86-FA7E6EDE7F9E}">
                 <File Id="fil2klTLHn4H6ERLPvbcOv9epmAN7Y" KeyPath="yes" Source="$(var.LvFilesSource)\LiveView.deps.json" />
             </Component>
@@ -2327,6 +2342,9 @@
                         <Component Id="cmp5NO6EvYVpEU.IONhbvBPB7_Ineo" Guid="{DDECE598-D3EC-4E41-B161-61BF5435BA91}">
                             <File Id="filAGcPlZuH3AGlvbmwNt4q9jeTXPU" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll" />
                         </Component>
+                        <Component Id="cmpfab0b45398de3c911ab4c596d3b0" Guid="{95ED02E9-FF64-4143-9BA2-D6FBD4A735F0}">
+                            <File Id="filfab0b45398de3c911ab4c596d3b0" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\onnxruntime.dll" />
+                        </Component>
                         <Component Id="cmptQ3OSxT080Q68g7cNccI8T.0vSQ" Guid="{85C05F3B-F62C-498A-9C87-33AC9FC24903}">
                             <File Id="fil1BTYj6AFT2QVVbx_HZBk8zFNbYk" KeyPath="yes" Source="$(var.LvFilesSource)\runtimes\win-x64\native\OpenCvSharpExtern.dll" />
                         </Component>
@@ -3136,6 +3154,11 @@
             <ComponentRef Id="cmp9G0J7OMXcX1jowwOAnH6_Fv4j5g" />
             <ComponentRef Id="cmp9w3r8QaUjmu0HgxyTda7GxIqUhc" />
             <ComponentRef Id="cmpsd10XIG85woiv1mrGEpI_P0w2bg" />
+            <ComponentRef Id="cmpc36d6cd32d09704ba64ab58b6ec9" />
+            <ComponentRef Id="cmp9641b6a2f108f92acef75e29d5dc" />
+            <ComponentRef Id="cmpea1a72cbb5b74aa443f813d6d79b" />
+            <ComponentRef Id="cmp9f34bccce411cedae5a612b1cd36" />
+            <ComponentRef Id="cmpb968d051326c4519ea5d643cf822" />
             <ComponentRef Id="cmphQ7HUpRLum9kYLTXiPNblaseIwI" />
             <ComponentRef Id="cmpM6SNlRAhcivgE2BpLkKAWlXk_NI" />
             <ComponentRef Id="cmpkYHaAoXtQqLOe5mnj4_Yd1EdSew" />
@@ -3803,6 +3826,7 @@
             <ComponentRef Id="cmpg9oR1U3B_2wWMFx0O7I.OQfbjcg" />
             <ComponentRef Id="cmpsuM6P1suFCR_5wc3z.23OV0HAa0" />
             <ComponentRef Id="cmp5NO6EvYVpEU.IONhbvBPB7_Ineo" />
+            <ComponentRef Id="cmpfab0b45398de3c911ab4c596d3b0" />
             <ComponentRef Id="cmptQ3OSxT080Q68g7cNccI8T.0vSQ" />
             <ComponentRef Id="cmpdxdzu2zmjrjOBlmPPlzrcX9JiPc" />
             <ComponentRef Id="cmpHscUdR15gKyL90LP6_j_rR1JwXw" />

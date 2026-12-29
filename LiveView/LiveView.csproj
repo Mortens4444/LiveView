@@ -7215,6 +7215,8 @@
     <ProjectReference Include="..\Database\Database.csproj" />
     <ProjectReference Include="..\LiveView.Agent\LiveView.Agent.csproj" />
     <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
+    <!-- Built before LiveView only: the 64-bit program that calculates the depth of the pictures is copied next to it (CopyDepthCalculator), LiveView starts it (see DepthProcess). -->
+    <ProjectReference Include="..\LiveView.Depth\LiveView.Depth.csproj" ReferenceOutputAssembly="false" Private="false" />
     <!-- Not used by LiveView, only built before it: the recorder service is copied next to LiveView (CopyRecorderService), so the installer finds it. -->
     <ProjectReference Include="..\LiveView.Recorder\LiveView.Recorder.csproj" ReferenceOutputAssembly="false" />
     <!-- Built before LiveView only: the 32-bit copies of CameraApp are copied next to it (PostBuild). -->
@@ -7263,6 +7265,18 @@
       <RecorderServiceFile Include="$(RecorderOutput)**\*" Exclude="$(RecorderOutput)linux-*\**;$(RecorderOutput)linux-musl-*\**;$(RecorderOutput)osx-*\**;$(RecorderOutput)win-*\**;$(RecorderOutput)runtimes\linux*\**;$(RecorderOutput)runtimes\osx*\**;$(RecorderOutput)runtimes\maccatalyst*\**;$(RecorderOutput)runtimes\tizen*\**" />
     </ItemGroup>
     <Copy SourceFiles="@(RecorderServiceFile)" DestinationFiles="@(RecorderServiceFile->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- LiveView has the managed libraries already, and the 64-bit ones of OpenCV for the agent. -->
+  <Target Name="CopyDepthCalculator" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+    <PropertyGroup>
+      <DepthOutput>$(MSBuildThisFileDirectory)..\LiveView.Depth\bin\$(Configuration)\net11.0-windows\</DepthOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <DepthFile Include="$(DepthOutput)LiveView.Depth.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DepthFile)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(DepthOutput)runtimes\win-x64\native\onnxruntime.dll" DestinationFolder="$(TargetDir)runtimes\win-x64\native" SkipUnchangedFiles="true" />
   </Target>
 
   <!-- The web server is a 32-bit program: the native libraries of the other platforms and their debug symbols (libSkiaSharp.pdb is 100 MB) are not copied. -->

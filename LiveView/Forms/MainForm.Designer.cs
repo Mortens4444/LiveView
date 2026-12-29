@@ -82,6 +82,7 @@ namespace LiveView.Forms
             tsmiVncClient = new ToolStripMenuItem();
             tsmiLicensePlates = new ToolStripMenuItem();
             tsmiWantedPersons = new ToolStripMenuItem();
+            tsmiPicture3D = new ToolStripMenuItem();
             lblUsername = new Label();
             gbUserEvents = new GroupBox();
             lvUserEvents = new Mtf.Controls.MtfListView();
@@ -502,7 +503,7 @@ namespace LiveView.Forms
             // 
             // tsmiTools
             // 
-            tsmiTools.DropDownItems.AddRange(new ToolStripItem[] { tsmiLanguageEditor, tsmiLogViewer, tsmiPositioningMousePointer, tsmiBarCodeReadings, tsmiSynchronView, tsmiInputOutputPortSettings, tsmiMotionPopup, tsmiMapCreator, tsmiKBD300ASimulator, tsmiVncClient, tsmiLicensePlates, tsmiWantedPersons });
+            tsmiTools.DropDownItems.AddRange(new ToolStripItem[] { tsmiLanguageEditor, tsmiLogViewer, tsmiPositioningMousePointer, tsmiBarCodeReadings, tsmiSynchronView, tsmiInputOutputPortSettings, tsmiMotionPopup, tsmiMapCreator, tsmiKBD300ASimulator, tsmiVncClient, tsmiLicensePlates, tsmiWantedPersons, tsmiPicture3D });
             tsmiTools.Image = (System.Drawing.Image)resources.GetObject("tsmiTools.Image");
             tsmiTools.Name = "tsmiTools";
             tsmiTools.Size = new System.Drawing.Size(63, 20);
@@ -540,6 +541,14 @@ namespace LiveView.Forms
             tsmiWantedPersons.Size = new System.Drawing.Size(215, 22);
             tsmiWantedPersons.Text = "Wanted persons";
             tsmiWantedPersons.Click += TsmiWantedPersons_Click;
+            // 
+            // tsmiPicture3D
+            // 
+            tsmiPicture3D.Image = Properties.Resources.map_creator;
+            tsmiPicture3D.Name = "tsmiPicture3D";
+            tsmiPicture3D.Size = new System.Drawing.Size(215, 22);
+            tsmiPicture3D.Text = "3D picture";
+            tsmiPicture3D.Click += TsmiPicture3D_Click;
             // 
             // lblUsername
             // 
@@ -1044,5 +1053,6 @@ namespace LiveView.Forms
         private ToolStripMenuItem tsmiVncClient;
         private ToolStripMenuItem tsmiLicensePlates;
         private ToolStripMenuItem tsmiWantedPersons;
+        private ToolStripMenuItem tsmiPicture3D;
     }
 }

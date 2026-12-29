@@ -380,5 +380,12 @@ namespace LiveView.Forms
             permissionManager.EnsurePermissions();
             presenter.ShowWantedPersons();
         }
+
+        [RequirePermission(CameraManagementPermissions.Select)]
+        private void TsmiPicture3D_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.ShowPicture3D();
+        }
     }
 }

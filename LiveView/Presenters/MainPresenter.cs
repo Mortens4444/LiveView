@@ -104,6 +104,7 @@ namespace LiveView.Presenters
         private LicensePlateMonitor licensePlateMonitor;
         private LicensePlatesForm licensePlatesForm;
         private WantedPersonsForm wantedPersonsForm;
+        private Picture3DForm picture3DForm;
         private volatile int databaseUsage = UnknownDatabaseUsage;
         private readonly RepeatedErrorFilter repeatedErrorFilter = new RepeatedErrorFilter(TimeSpan.FromMinutes(10));
         private readonly ConditionalWeakTable<Socket, MessageLineBuffer> messageLineBuffers = new ConditionalWeakTable<Socket, MessageLineBuffer>();
@@ -546,6 +547,22 @@ namespace LiveView.Presenters
             }
 
             wantedPersonsForm.Activate();
+        }
+
+        public void ShowPicture3D()
+        {
+            if (picture3DForm == null || picture3DForm.IsDisposed)
+            {
+                picture3DForm = new Picture3DForm(serviceProvider.GetRequiredService<MapObjectPictures>(), cameraRepository, permissionManager, generalOptionsRepository, new DepthProcess(Logger));
+                picture3DForm.Show();
+            }
+
+            if (picture3DForm.WindowState == FormWindowState.Minimized)
+            {
+                picture3DForm.WindowState = FormWindowState.Normal;
+            }
+
+            picture3DForm.Activate();
         }
 
         /// <summary>
