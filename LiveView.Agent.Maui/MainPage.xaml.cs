@@ -99,6 +99,8 @@ namespace LiveView.Agent.Maui
             startWhenOpenedSwitch.IsToggled = AgentSettings.StartWhenOpened;
             sendInBackgroundSwitch.IsToggled = AgentSettings.SendInBackground;
             sendInBackgroundSwitch.IsVisible = sendInBackgroundLabel.IsVisible = BackgroundSending.IsSupported;
+            compressPicturesSwitch.IsToggled = AgentSettings.CompressPictures;
+            compressPicturesSwitch.IsVisible = compressPicturesLabel.IsVisible = PictureEncoder.IsWebPSupported;
             callButton.IsVisible = CallDevice.IsSupported;
             ShowStateOnButtons();
             SetScreen();
@@ -136,6 +138,15 @@ namespace LiveView.Agent.Maui
         private void StartWhenOpenedSwitch_Toggled(object? sender, ToggledEventArgs e)
         {
             AgentSettings.StartWhenOpened = e.Value;
+        }
+
+        private void CompressPicturesSwitch_Toggled(object? sender, ToggledEventArgs e)
+        {
+            AgentSettings.CompressPictures = e.Value;
+            foreach (var feed in cameraFeeds)
+            {
+                feed.SetCompression(e.Value);
+            }
         }
 
         private async void SendInBackgroundSwitch_Toggled(object? sender, ToggledEventArgs e)
@@ -573,7 +584,7 @@ namespace LiveView.Agent.Maui
 
             // The first camera has the plain name: LiveView finds it whether one or all cameras are selected.
             cameraFeeds = settings.Camera.Cameras.Select((camera, index) => new CameraFeed(index == 0 ? settings.CameraName : $"{settings.CameraName} - {camera.Name}",
-                camera, settings.BufferSize, settings.Fps, settings.Password)).ToList();
+                camera, settings.BufferSize, settings.Fps, AgentSettings.CompressPictures, settings.Password)).ToList();
             foreach (var feed in cameraFeeds)
             {
                 feed.ErrorOccurred += CameraFeed_ErrorOccurred;

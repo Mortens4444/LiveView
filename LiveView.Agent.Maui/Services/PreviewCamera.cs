@@ -78,9 +78,9 @@ namespace LiveView.Agent.Maui.Services
             }
         }
 
-        public Task<byte[]?> CaptureAsync(CancellationToken token)
+        public Task<byte[]?> CaptureAsync(int longerSide, bool compress, CancellationToken token)
         {
-            return pictures.CaptureAsync(token);
+            return pictures.CaptureAsync(longerSide, compress, token);
         }
     }
 }

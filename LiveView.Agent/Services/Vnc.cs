@@ -1,4 +1,5 @@
-﻿using LiveView.Core.Services;
+﻿using Database.Services;
+using LiveView.Core.Services;
 using Mtf.Network;
 using Mtf.Network.EventArg;
 using System;
@@ -33,6 +34,7 @@ namespace LiveView.Agent.Services
                 Console.WriteLine("Starting VNC server...");
                 var password = CreatePassword();
                 var vncServer = new VncServer(new ScreenInfoProvider(), password);
+                vncServer.ImageCaptureServer.Compress = AppConfig.GetBoolean(Database.Constants.ImageCaptureServerCompress);
                 vncServer.ErrorOccurred += VncServer_ErrorOccurred;
                 vncServer.Start();
                 Console.WriteLine($"VNC server started at: {vncServer}");

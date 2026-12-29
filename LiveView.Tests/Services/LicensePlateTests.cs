@@ -5,6 +5,7 @@ using Database.Repositories.InMemory;
 using LiveView.Controls;
 using LiveView.Dto;
 using LiveView.Forms;
+using LiveView.Recording;
 using LiveView.Services;
 using LiveView.Services.LicensePlates;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -91,6 +92,52 @@ namespace LiveView.Tests.Services
                 Assert.That(Add(30, "ABC128"), Is.Empty, "the previous reading is too old");
                 var later = 31 + LicensePlateVotes.RepeatInSamePlaceAfter.TotalSeconds;
                 Assert.That(Add(later, "ABC123") + Add(later + 1, "ABC123"), Is.EqualTo($"ABC123 {(byte)later} {later}"), "it has come back");
+            }
+        }
+
+        /// <summary>Ten pictures in a second: "m" is a picture on which something moves, "s" is a still one, "*n" repeats it. The result is the index of the pictures that are read.</summary>
+        [TestCase("m*21", ExpectedResult = "0 5 10 15 20", Description = "Twice in a second while something moves.")]
+        [TestCase("s*60", ExpectedResult = "0 5 10 15 20", Description = "Only the first pictures when nothing moves.")]
+        [TestCase("s*40 m*1 s*40", ExpectedResult = "0 5 10 15 20 40 45 50 55 60", Description = "A car after a still picture is read at once, not half a second later.")]
+        [TestCase("s*22 m*1 s*40", ExpectedResult = "0 5 10 15 20 25 30 35 40 45", Description = "A motion that comes too early is read on the next picture.")]
+        public string ThePlatesAreReadAtMostTwiceInASecond(string pictures)
+        {
+            var filter = new LicensePlatePictureFilter();
+            var luma = new byte[MotionDetector.SampleLength];
+            var result = new List<int>();
+            var index = 0;
+            foreach (Match match in Regex.Matches(pictures, @"(?<kind>[ms])\*(?<count>\d+)"))
+            {
+                for (var i = 0; i < Int32.Parse(match.Groups["count"].Value); i++, index++)
+                {
+                    if (match.Groups["kind"].Value == "m")
+                    {
+                        // A tenth of the picture changes: a change of the whole picture is only a change of the light.
+                        luma = luma.Select((value, pixel) => pixel < luma.Length / 10 ? (byte)(200 - value) : value).ToArray();
+                    }
+
+                    if (filter.ShouldRead(luma, new DateTime(2026, 1, 1).AddMilliseconds(index * 100)))
+                    {
+                        result.Add(index);
+                    }
+                }
+            }
+
+            return String.Join(" ", result);
+        }
+
+        [Test]
+        public void ThePlatesAreReadAfterTheClockWasSetBack()
+        {
+            var filter = new LicensePlatePictureFilter();
+            var luma = new byte[MotionDetector.SampleLength];
+            var time = new DateTime(2026, 1, 1);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(filter.ShouldRead(luma, time), Is.True);
+                Assert.That(filter.ShouldRead(luma, time.AddMilliseconds(100)), Is.False);
+                Assert.That(filter.ShouldRead(luma, time.AddHours(-1)), Is.True);
             }
         }
 
@@ -224,7 +271,7 @@ namespace LiveView.Tests.Services
             sections.SelectAll().Returns(new System.Collections.ObjectModel.ReadOnlyCollection<RoadSection>(new List<RoadSection>()));
             LicensePlateSighting seen = null;
             using (var stop = new CancellationTokenSource())
-            using (var agent = new ImageCaptureServer(new CarPicture(), "0") { Password = "made up password" })
+            using (var agent = new ImageCaptureServer(new CarPicture(), "0") { Password = "made up password", Compress = true })
             {
                 var port = agent.StartVideoCaptureServer(stop).ListenerPortOfServer;
                 using (var monitor = new LicensePlateMonitor(cameras, new InMemoryReadLicensePlateRepository(), sections, Substitute.For<ISpeedViolationRepository>(), CreateLog(new InMemorySeenLicensePlateRepository(), false),

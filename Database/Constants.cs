@@ -73,6 +73,10 @@
         public const string MortoGraphyReadTimeoutInSeconds = "MortoGraphy.ReadTimeoutInSeconds";
         public const string MortoGraphyNoSignalTimeoutInSeconds = "MortoGraphy.NoSignalTimeoutInSeconds";
         public const string ImageCaptureServerBufferSize = "ImageCaptureServer.BufferSize";
+
+        /// <summary>The agent sends the pictures of its video sources and of its desktop (VNC) as WebP instead of JPEG: less data, much more processor time; false by default.</summary>
+        public const string ImageCaptureServerCompress = "ImageCaptureServer.Compress";
+
         public const string VideoSourceCameraWindowReconnectTimeout = "VideoSourceCameraWindowReconnectTimeout";
 
         public static string StartAppsWithRedirectedOutput = "StartAppsWithRedirectedOutput";

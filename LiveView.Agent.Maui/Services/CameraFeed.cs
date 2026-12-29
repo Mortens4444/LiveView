@@ -19,21 +19,34 @@ namespace LiveView.Agent.Maui.Services
         /// </summary>
         private const int ResendMilliseconds = 2000;
 
+        private const int LongerSide = 1280;
+
+        /// <summary>
+        /// During a call the movement has to be smooth: more pictures in a second, but smaller ones.
+        /// </summary>
+        private const int CallLongerSide = 960;
+        private const int CallFps = 15;
+
         private readonly ImageCaptureServer server;
+        private readonly int fps;
         private volatile IPhoneCameraDevice? device;
         private volatile bool isRunning;
+        private volatile bool isInCall;
         private byte[]? lastPicture;
         private long lastSentAt;
         private string? lastError;
 
         /// <param name="name">The name LiveView shows for the camera.</param>
-        public CameraFeed(string name, PhoneCamera camera, int bufferSize, int fps, string password)
+        /// <param name="compress">See <see cref="SetCompression"/>.</param>
+        public CameraFeed(string name, PhoneCamera camera, int bufferSize, int fps, bool compress, string password)
         {
             Name = name;
             Camera = camera;
+            this.fps = fps;
 
             // LiveView gets the picture only with the camera stream password of its General options.
             server = new ImageCaptureServer(this, name) { BufferSize = bufferSize, FPS = fps, Password = password };
+            SetCompression(compress);
             server.ErrorOccurred += Server_ErrorOccurred;
         }
 
@@ -58,9 +71,22 @@ namespace LiveView.Agent.Maui.Services
         public bool IsWatched => isRunning && server.Server?.ConnectedClients.IsEmpty == false;
 
         /// <summary>
-        /// The pictures come from the camera as WebP, where the phone can make it.
+        /// The camera has to give WebP pictures. Set by the server, see <see cref="SetCompression"/>.
         /// </summary>
-        public bool Compress { get; set; } = WebPEncoder.IsSupported;
+        public bool Compress { get; set; }
+
+        /// <param name="compress">The pictures are sent as WebP instead of JPEG, where the phone can make it. It works while the camera is sent too.</param>
+        public void SetCompression(bool compress)
+        {
+            server.Compress = compress && PictureEncoder.IsWebPSupported;
+        }
+
+        /// <param name="isInCall">There is a video call, in which this camera may be seen.</param>
+        public void SetCall(bool isInCall)
+        {
+            this.isInCall = isInCall;
+            server.FPS = isInCall ? Math.Max(fps, CallFps) : fps;
+        }
 
         public void Start()
         {
@@ -127,7 +153,7 @@ namespace LiveView.Agent.Maui.Services
         {
             try
             {
-                return await openDevice.CaptureAsync(token).ConfigureAwait(false);
+                return await openDevice.CaptureAsync(isInCall ? CallLongerSide : LongerSide, Compress, token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

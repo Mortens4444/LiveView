@@ -24,10 +24,7 @@ namespace LiveView.Services.LicensePlates
     {
         public const int MaxSightings = 100;
 
-        /// <summary>
-        /// A plate has to be read twice, and a fast car is in the picture only for a second or two: the next picture is read soon after the previous one,
-        /// which takes about 0.3 seconds for each camera with motion.
-        /// </summary>
+        /// <summary>Short: a fast car should be noticed soon. How often the plates are read is limited by <see cref="LicensePlatePictureFilter"/>.</summary>
         private const int IntervalInMs = 100;
 
         private static readonly TimeSpan CameraRefreshInterval = TimeSpan.FromSeconds(10);
@@ -308,15 +305,8 @@ namespace LiveView.Services.LicensePlates
 
         private sealed class WatchedCamera
         {
-            /// <summary>Percent of the picture. The recognition is slow, it runs only while something moves.</summary>
-            private const double MinimumChange = 0.2;
-
-            /// <summary>A car that has stopped is read a few times more. Not a time: the first readings are slow.</summary>
-            private const int PicturesAfterChange = 5;
-
-            private readonly MotionDetector motionDetector = new MotionDetector();
+            private readonly LicensePlatePictureFilter filter = new LicensePlatePictureFilter();
             private readonly LicensePlateVotes votes = new LicensePlateVotes();
-            private int picturesToRead = PicturesAfterChange;
 
             public WatchedCamera(int id, string address, CameraPictureSource pictures)
             {
@@ -335,22 +325,13 @@ namespace LiveView.Services.LicensePlates
 
             public IReadOnlyList<LicensePlateSighting> Read(CameraPicture cameraPicture, LicensePlateReader reader)
             {
-                // The agents send WebP, which Bitmap cannot read.
+                // The agents may send WebP, which Bitmap cannot read.
                 using (var image = FrameDecoder.Decode(cameraPicture.Content))
                 using (var picture = image as Bitmap ?? new Bitmap(image))
                 {
-                    if (motionDetector.Measure(GetLuma(picture)) >= MinimumChange)
-                    {
-                        picturesToRead = PicturesAfterChange;
-                    }
-
-                    if (picturesToRead == 0)
-                    {
-                        return Array.Empty<LicensePlateSighting>();
-                    }
-
-                    picturesToRead--;
-                    return votes.Add(reader.Read(picture), cameraPicture);
+                    return filter.ShouldRead(GetLuma(picture), cameraPicture.TimeUtc)
+                        ? votes.Add(reader.Read(picture), cameraPicture)
+                        : Array.Empty<LicensePlateSighting>();
                 }
             }
 

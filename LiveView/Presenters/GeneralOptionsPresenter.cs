@@ -130,6 +130,7 @@ namespace LiveView.Presenters
             view.ChkStartWebServerWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.StartWebServerWhenProgramStarts, false);
             view.ChkStartAgentWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.StartAgentWhenProgramStarts, false);
             view.ChkShareMicrophone.Checked = generalOptionsRepository.Get(Setting.ShareMicrophoneOfThisComputer, false);
+            view.ChkCompressPictures.Checked = generalOptionsRepository.Get(Setting.CompressPicturesOfThisComputer, false);
             view.ChkHomeKeySetsMousePosition.Checked = generalOptionsRepository.Get(Setting.HomeKeySetsMousePosition, false);
             view.ChkUseCustomNoSignalImage.Checked = generalOptionsRepository.Get(Setting.UseCustomNoSignalImage, false);
             view.ChkVerboseDebugLogging.Checked = generalOptionsRepository.Get(Setting.VerboseDebugLogging, false);
@@ -204,6 +205,7 @@ namespace LiveView.Presenters
             view.ChkStartWebServerWhenProgramStarts.Checked = false;
             view.ChkStartAgentWhenProgramStarts.Checked = false;
             view.ChkShareMicrophone.Checked = false;
+            view.ChkCompressPictures.Checked = false;
             view.ChkHomeKeySetsMousePosition.Checked = false;
             view.ChkUseCustomNoSignalImage.Checked = false;
             view.ChkVerboseDebugLogging.Checked = false;
@@ -237,6 +239,7 @@ namespace LiveView.Presenters
             view.ChkStartWebServerWhenProgramStarts.Checked = false;
             view.ChkStartAgentWhenProgramStarts.Checked = false;
             view.ChkShareMicrophone.Checked = false;
+            view.ChkCompressPictures.Checked = false;
             view.ChkHomeKeySetsMousePosition.Checked = false;
             view.ChkUseCustomNoSignalImage.Checked = false;
             view.ChkVerboseDebugLogging.Checked = false;
@@ -315,8 +318,10 @@ namespace LiveView.Presenters
             generalOptionsRepository.Set(Setting.OpenControlCenterWhenProgramStarts, view.ChkOpenControlCenterWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.StartWebServerWhenProgramStarts, view.ChkStartWebServerWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.StartAgentWhenProgramStarts, view.ChkStartAgentWhenProgramStarts.Checked);
-            var isMicrophoneChanged = generalOptionsRepository.Get(Setting.ShareMicrophoneOfThisComputer, false) != view.ChkShareMicrophone.Checked;
+            var isAgentChanged = generalOptionsRepository.Get(Setting.ShareMicrophoneOfThisComputer, false) != view.ChkShareMicrophone.Checked
+                || generalOptionsRepository.Get(Setting.CompressPicturesOfThisComputer, false) != view.ChkCompressPictures.Checked;
             generalOptionsRepository.Set(Setting.ShareMicrophoneOfThisComputer, view.ChkShareMicrophone.Checked);
+            generalOptionsRepository.Set(Setting.CompressPicturesOfThisComputer, view.ChkCompressPictures.Checked);
             generalOptionsRepository.Set(Setting.HomeKeySetsMousePosition, view.ChkHomeKeySetsMousePosition.Checked);
             generalOptionsRepository.Set(Setting.UseCustomNoSignalImage, view.ChkUseCustomNoSignalImage.Checked);
             generalOptionsRepository.Set(Setting.VerboseDebugLogging, view.ChkVerboseDebugLogging.Checked);
@@ -334,7 +339,7 @@ namespace LiveView.Presenters
 
             logger.LogInfo(SettingsManagementPermissions.UpdateStatic, "Settings has been changed.");
             Globals.OnGeneralOptionsChanged();
-            if (isMicrophoneChanged)
+            if (isAgentChanged)
             {
                 LocalAgentStarter.RestartWithNewSettings(generalOptionsRepository, logger);
             }

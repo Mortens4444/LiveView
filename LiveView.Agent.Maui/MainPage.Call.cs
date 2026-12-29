@@ -230,6 +230,11 @@ namespace LiveView.Agent.Maui
                 callPictureSize = Size.Zero;
             }
 
+            foreach (var feed in cameraFeeds)
+            {
+                feed.SetCall(isAnswered);
+            }
+
             PlaceCallPanel();
             SetCallButtons();
         }

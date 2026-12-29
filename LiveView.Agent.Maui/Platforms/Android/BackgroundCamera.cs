@@ -77,17 +77,32 @@ internal sealed class BackgroundCamera : IPhoneCameraDevice
         return closed == null ? Task.CompletedTask : closed.CloseAsync();
     }
 
-    public async Task<byte[]?> CaptureAsync(CancellationToken token)
+    public async Task<byte[]?> CaptureAsync(int longerSide, bool compress, CancellationToken token)
     {
         if (session is not Session opened || await opened.TakePictureAsync(token).ConfigureAwait(false) is not YuvPicture picture)
         {
             return null;
         }
 
-        using var bitmap = picture.ToBitmap(opened.GetPictureRotation(phoneRotation));
-        var result = WebPEncoder.Encode(bitmap);
-        bitmap.Recycle();
-        return result;
+        var bitmap = picture.ToBitmap(opened.GetPictureRotation(phoneRotation));
+        try
+        {
+            var scale = (float)longerSide / Math.Max(bitmap.Width, bitmap.Height);
+            if (scale < 1)
+            {
+                var smaller = Bitmap.CreateScaledBitmap(bitmap, (int)MathF.Round(bitmap.Width * scale), (int)MathF.Round(bitmap.Height * scale), true)!;
+                bitmap.Recycle();
+                bitmap.Dispose();
+                bitmap = smaller;
+            }
+
+            return PictureEncoder.Encode(bitmap, compress);
+        }
+        finally
+        {
+            bitmap.Recycle();
+            bitmap.Dispose();
+        }
     }
 
     private static int GetDisplayRotation()

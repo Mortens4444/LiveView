@@ -1,6 +1,5 @@
 ﻿using Camera.MAUI;
 using LiveView.Agent.Maui.Services;
-using Mtf.Network.Interfaces;
 #if ANDROID
 using Android.Graphics;
 using Android.Views;
@@ -9,42 +8,28 @@ using Android.Views;
 namespace LiveView.Agent.Maui
 {
     /// <summary>
-    /// Takes the frames of the camera preview. Where the platform can encode WebP (<see cref="WebPEncoder.IsSupported"/>)
-    /// the frames leave as WebP, otherwise as PNG; the capture server sends them as they are either way.
+    /// Takes the frames of the camera preview: on Android as JPEG or WebP, elsewhere as PNG.
     /// </summary>
-    public class CameraViewImageSource : ICompressibleImageSource
+    public class CameraViewImageSource
     {
         private readonly CameraView cameraView;
-        private bool compress = WebPEncoder.IsSupported;
 
         public CameraViewImageSource(CameraView cameraView)
         {
             this.cameraView = cameraView;
         }
 
-        /// <summary>
-        /// Can only be switched on where the platform encodes WebP.
-        /// </summary>
-        public bool Compress
-        {
-            get => compress;
-            set => compress = value && WebPEncoder.IsSupported;
-        }
-
 #if ANDROID
-        /// <summary>
-        /// The longer side of the pictures in pixels, whatever the size of the screen is.
-        /// </summary>
-        private const int LongerSide = 1280;
-
         /// <summary>
         /// Returns null when there is no frame (the camera does not play), so the capture server reports a failure
         /// instead of sending an empty frame.
         /// </summary>
-        public async Task<byte[]?> CaptureAsync(CancellationToken token)
+        /// <param name="longerSide">The longer side of the picture in pixels, whatever the size of the screen is.</param>
+        /// <param name="compress">WebP instead of JPEG.</param>
+        public async Task<byte[]?> CaptureAsync(int longerSide, bool compress, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            var (bitmap, rotation, isMirrored) = await MainThread.InvokeOnMainThreadAsync(TakePicture).ConfigureAwait(false);
+            var (bitmap, rotation, isMirrored) = await MainThread.InvokeOnMainThreadAsync(() => TakePicture(longerSide)).ConfigureAwait(false);
             if (bitmap == null)
             {
                 return null;
@@ -67,7 +52,7 @@ namespace LiveView.Agent.Maui
                     bitmap = rotated;
                 }
 
-                return compress ? WebPEncoder.Encode(bitmap) : EncodePng(bitmap);
+                return PictureEncoder.Encode(bitmap, compress);
             }
             finally
             {
@@ -84,7 +69,7 @@ namespace LiveView.Agent.Maui
         /// The picture, how many degrees it has to be turned (the phone is not held upright), and whether it is mirrored: Android shows the front cameras in
         /// a preview like a mirror, but the others have to see them (and the texts on their pictures) as they are.
         /// </returns>
-        private (Bitmap? Bitmap, float Rotation, bool IsMirrored) TakePicture()
+        private (Bitmap? Bitmap, float Rotation, bool IsMirrored) TakePicture(int longerSide)
         {
             if (GetTextureView(cameraView) is not { IsAvailable: true, Width: > 0, Height: > 0 } textureView)
             {
@@ -98,7 +83,7 @@ namespace LiveView.Agent.Maui
             transform.MapVectors(sides);
             var width = MathF.Sqrt((sides[0] * sides[0]) + (sides[1] * sides[1]));
             var height = MathF.Sqrt((sides[2] * sides[2]) + (sides[3] * sides[3]));
-            var scale = LongerSide / MathF.Max(width, height);
+            var scale = longerSide / MathF.Max(width, height);
             var bitmap = textureView.GetBitmap((int)MathF.Round(width * scale), (int)MathF.Round(height * scale));
             return (bitmap, MathF.Round(MathF.Atan2(sides[1], sides[0]) * 180 / MathF.PI), cameraView.Camera?.Position == CameraPosition.Front);
         }
@@ -115,18 +100,12 @@ namespace LiveView.Agent.Maui
         {
             return (cameraView.Handler?.PlatformView as ViewGroup)?.GetChildAt(0) as TextureView;
         }
-
-        private static byte[]? EncodePng(Bitmap bitmap)
-        {
-            using var stream = new MemoryStream();
-            return bitmap.Compress(Bitmap.CompressFormat.Png!, 100, stream) ? stream.ToArray() : null;
-        }
 #else
         /// <summary>
         /// Returns null when there is no frame (the camera does not play), so the capture server reports a failure
-        /// instead of sending an empty frame.
+        /// instead of sending an empty frame. The picture has the size of the preview.
         /// </summary>
-        public async Task<byte[]?> CaptureAsync(CancellationToken token)
+        public async Task<byte[]?> CaptureAsync(int longerSide, bool compress, CancellationToken token)
         {
             if (cameraView.GetSnapShot(Camera.MAUI.ImageFormat.PNG) is not StreamImageSource streamImageSource)
             {

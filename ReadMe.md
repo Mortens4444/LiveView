@@ -60,6 +60,7 @@ Where its settings come from:
 | Address of LiveView, database, camera stream password | This LiveView, whatever `LiveView.Agent.dll.config` says. |
 | Password of the screen cameras | The one set with **Modify**. When it is empty, `ScreenCameras.Password` of `LiveView.Agent.dll.config`. When that is empty too, the screens are not shared as cameras. |
 | Microphone | **Its sound has the microphone of this computer too** next to the box of step 1 (off by default), whatever `ScreenCameras.Microphone` says. See [the sound](#the-sound-of-the-computer). |
+| Compressed pictures | **The agent compresses its pictures (slow network)** on the same tab (off by default), whatever `ImageCaptureServer.Compress` says. See [the pictures of the agents](#the-pictures-of-the-agents). |
 | Everything else (`StartCameras`, the other `ScreenCameras` settings) | `LiveView.Agent.dll.config`. |
 
 - **Modify** needs the permission to change the general options. The password is stored encrypted in the database, and a running agent restarts with it at once, so its cameras stop for a few seconds. Set the new password in the cameras that show the screens, and in `recorder.json`, too.
@@ -100,6 +101,16 @@ The web server and the agent of the LiveView computer can be started, stopped an
 - The agents of other computers, and one that was started by hand, cannot be started or stopped here.
 
 ---
+
+### The pictures of the agents
+
+The agents send the pictures of their video sources and of their desktop (VNC) as JPEG. They can also compress them more (WebP): it is about half as much data, but it takes several times as much processor time, and fewer pictures arrive in a second, so it is only for slow networks. It is off by default everywhere:
+
+- The agent of the LiveView computer: **Options > General options > General > The agent compresses its pictures (slow network)**, the agent restarts with it.
+- The other agents: `ImageCaptureServer.Compress` in `LiveView.Agent.dll.config`, restart the agent after a change.
+- The phone app: **Compress the pictures** in its settings.
+
+LiveView shows both. An older LiveView (before 2026-12-29) only shows the compressed ones: update LiveView before its agents and the phone app, or turn the compression on. The [screen cameras](#the-screens-of-a-computer-as-cameras) always send JPEG.
 
 ## The screens of a computer as cameras
 
@@ -245,7 +256,7 @@ LiveView can read the license plates on the pictures of a camera, look for them 
 1. Choose the cameras: **Tools > License plate recognition**, **Cameras...** button. It is the same setting as **Read the license plates while LiveView runs...** in the properties of the camera (**Motion recording** tab), and it is off by default. A camera that you have no permission to view cannot be chosen.
 2. The same window shows the plates with their pictures. A wanted plate opens this window at once, with a sound. A double click on it opens its page on police.hu.
 
-It works while LiveView runs, with the cameras that the logged in user may watch. The recognition runs on this computer. A plate counts when it was read the same way on two pictures. Every passing of a car is one entry; a car that comes back gets another one after it has left the picture. The camera has to see it large enough (about 100 pixels wide) and sharp.
+It works while LiveView runs, with the cameras that the logged in user may watch. The recognition runs on this computer, while something moves in the picture, on at most two pictures of a camera in a second. A plate counts when it was read the same way on two pictures. Every passing of a car is one entry; a car that comes back gets another one after it has left the picture. The camera has to see it large enough (about 100 pixels wide) and sharp.
 
 **Wanted plates.** The list is the one of [police.hu](https://www.police.hu/hu/koral/forgalmi-rendszam-korozesek). It is kept in the [Police database](#the-police-database), and LiveView updates it there when it is older than a day (about 6 minutes, in the background). When there is no such database (e.g. LiveView works without an SQL Server), LiveView downloads the list for itself to `%LOCALAPPDATA%\Sziltech\LiveView\WantedLicensePlates.txt`. A plate that is on the list is asked from police.hu again before it is shown as wanted. Check a hit yourself before you do anything: a misread character is another car.
 
@@ -315,9 +326,10 @@ This document serves as a reference for setting up and configuring the LiveView 
 1. In the app give the address of LiveView (`192.168.0.10:4444`) and the camera stream password of its general options (**Camera streams** tab), and tap **Start**. The app remembers the settings. They slide away after the start; the **Settings** button brings them back, with the **Stop** button.
 2. The phone appears in the camera list of the Control Center while it is connected. To put it on a map or to give it a name, add a camera with the full screen mode `VideoSource`, and choose the video source of the phone.
 3. With **All Cameras** every camera of the phone is a separate video source: the first one has the name of the phone, the others e.g. `Camera - Front Camera`. A phone usually opens only one camera at a time, so those that are watched take turns: each is live for 3 seconds, meanwhile the others show their last picture. A camera that is watched alone is always live.
-4. The app has two switches in its settings, both are off by default:
+4. The app has three switches in its settings, all are off by default:
    - **Start when the app is opened**: it starts the camera by itself, without tapping **Start**.
    - **Keep sending when the phone is locked or another app is open**: without it the picture stops then, until the app is on the screen again. With it a notification tells that LiveView can see the camera, and the camera is open only while somebody watches it. The phone stays awake meanwhile: put it on a charger if it is used for long.
+   - **Compress the pictures**: less data on a slow network, but only 4-5 pictures in a second, see [the pictures of the agents](#the-pictures-of-the-agents).
 5. When there is no picture, open the **Log** in the app. The `⚠` sign on the button tells that the phone is not connected, or that LiveView uses another password.
 6. If the phone cannot reach LiveView, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView agents on the local network' -Direction Inbound -Protocol TCP -LocalPort 4444 -Profile Private -RemoteAddress LocalSubnet -Action Allow`
 
@@ -333,7 +345,7 @@ The sound and the picture go in both directions at the same time. Both sides can
 4. The phone shows LiveView above its own camera picture, LiveView shows the phone in the whole window and itself in the corner. **Hang up** ends the call on either side.
 
 - **The phone sees** tells which camera LiveView sends: by default the webcam of this computer, when it is among the cameras. Any camera can be chosen that the user may watch, or **No picture**. The webcam is only opened during a call.
-- The phone sends its front camera when all of its cameras are shared, otherwise the one that is started.
+- The phone sends its front camera when all of its cameras are shared, otherwise the one that is started. During a call it tries to send at least 15 pictures in a second whatever its settings say, but smaller ones (960 pixels instead of 1280).
 - LiveView uses the default microphone and the default sound output of Windows. Another **Microphone** can be chosen in the window, during the call too. Both sides remove the sound of their loudspeaker from the one of their microphone, as far as the phone and Windows can do it. If somebody still hears an echo of themselves, turn the volume down on the other side, or use a headset there.
 - **Mute** sends silence, the picture goes on.
 - The sound in both directions and the picture of LiveView are encrypted with a new key for every call, which is protected by the camera stream password. The picture of the phone is the ordinary camera stream of the app. Nothing of the call is recorded.

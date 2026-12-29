@@ -83,7 +83,7 @@ namespace LiveView.Tests.Services
         [Test]
         public void TheAgentGetsTheAddressAndTheDatabaseOfLiveView()
         {
-            var startInfo = LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", "screen password", false);
+            var startInfo = LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", "screen password", false, false);
 
             using (Assert.EnterMultipleScope())
             {
@@ -96,8 +96,10 @@ namespace LiveView.Tests.Services
                 Assert.That(startInfo.Environment["LiveView.Agent.CameraStreamPassword"], Is.EqualTo("password"));
                 Assert.That(startInfo.Environment["ScreenCameras.Password"], Is.EqualTo("screen password"));
                 Assert.That(startInfo.Environment["ScreenCameras.Microphone"], Is.EqualTo("False"), "also when it is on in its configuration file");
-                Assert.That(LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", String.Empty, true).Environment["ScreenCameras.Microphone"], Is.EqualTo("True"));
-                Assert.That(LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", String.Empty, false).Environment.ContainsKey("ScreenCameras.Password"), Is.False, "the one in its configuration file is used");
+                Assert.That(LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", String.Empty, true, false).Environment["ScreenCameras.Microphone"], Is.EqualTo("True"));
+                Assert.That(startInfo.Environment["ImageCaptureServer.Compress"], Is.EqualTo("False"), "also when it is on in its configuration file");
+                Assert.That(LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", String.Empty, false, true).Environment["ImageCaptureServer.Compress"], Is.EqualTo("True"));
+                Assert.That(LocalAgent.CreateStartInfo(@"C:\LiveView", 4445, ConnectionString, "password", String.Empty, false, false).Environment.ContainsKey("ScreenCameras.Password"), Is.False, "the one in its configuration file is used");
                 Assert.That(LocalAgent.IsStartedByLiveView, Is.False, "only for the agent, not for the other programs LiveView starts");
             }
         }

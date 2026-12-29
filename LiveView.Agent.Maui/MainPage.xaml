@@ -26,7 +26,7 @@
 
             <!-- The ScrollView is as high as the page: the background belongs to its content, so that the picture can be seen under it. -->
             <ScrollView x:Name="settingsPanel" VerticalOptions="Start">
-                <Grid BackgroundColor="#F02B2B2B" Padding="12,8" VerticalOptions="Start" RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto" ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                <Grid BackgroundColor="#F02B2B2B" Padding="12,8" VerticalOptions="Start" RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto" ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
                     <Label Text="LiveView" Style="{StaticResource SettingName}" />
                     <Entry Grid.Column="1" Grid.ColumnSpan="2" x:Name="serverEntry" Text="192.168.0.1:4444" Placeholder="Address (IP:port)" />
 
@@ -52,7 +52,10 @@
                     <Label Grid.Row="7" Grid.ColumnSpan="2" x:Name="sendInBackgroundLabel" Text="Keep sending when the phone is locked or another app is open" Style="{StaticResource SettingName}" />
                     <Switch Grid.Row="7" Grid.Column="2" x:Name="sendInBackgroundSwitch" HorizontalOptions="End" OnColor="{StaticResource PrimaryDark}" Toggled="SendInBackgroundSwitch_Toggled" />
 
-                    <Button Grid.Row="8" Grid.ColumnSpan="3" x:Name="startStopButton" Text="Start" Margin="0,8,0,0" Clicked="StartStopButton_Clicked" />
+                    <Label Grid.Row="8" Grid.ColumnSpan="2" x:Name="compressPicturesLabel" Text="Compress the pictures: less data, but fewer pictures" Style="{StaticResource SettingName}" />
+                    <Switch Grid.Row="8" Grid.Column="2" x:Name="compressPicturesSwitch" HorizontalOptions="End" OnColor="{StaticResource PrimaryDark}" Toggled="CompressPicturesSwitch_Toggled" />
+
+                    <Button Grid.Row="9" Grid.ColumnSpan="3" x:Name="startStopButton" Text="Start" Margin="0,8,0,0" Clicked="StartStopButton_Clicked" />
                 </Grid>
             </ScrollView>
 

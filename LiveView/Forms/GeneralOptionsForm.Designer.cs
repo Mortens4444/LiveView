@@ -43,6 +43,7 @@ namespace LiveView.Forms
             chkStartWebServerWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkStartAgentWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkShareMicrophone = new System.Windows.Forms.CheckBox();
+            chkCompressPictures = new System.Windows.Forms.CheckBox();
             chkHomeKeySetsMousePosition = new System.Windows.Forms.CheckBox();
             lblMinutes2 = new System.Windows.Forms.Label();
             nudRestartTemplate = new System.Windows.Forms.NumericUpDown();
@@ -174,6 +175,7 @@ namespace LiveView.Forms
             pMain.Controls.Add(chkStartWebServerWhenProgramStarts);
             pMain.Controls.Add(chkStartAgentWhenProgramStarts);
             pMain.Controls.Add(chkShareMicrophone);
+            pMain.Controls.Add(chkCompressPictures);
             pMain.Controls.Add(chkHomeKeySetsMousePosition);
             pMain.Controls.Add(lblMinutes2);
             pMain.Controls.Add(nudRestartTemplate);
@@ -281,6 +283,17 @@ namespace LiveView.Forms
             chkShareMicrophone.TabIndex = 31;
             chkShareMicrophone.Text = "Its sound has the microphone of this computer too";
             chkShareMicrophone.UseVisualStyleBackColor = true;
+            // 
+            // chkCompressPictures
+            // 
+            chkCompressPictures.AutoSize = true;
+            chkCompressPictures.Location = new System.Drawing.Point(320, 67);
+            chkCompressPictures.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            chkCompressPictures.Name = "chkCompressPictures";
+            chkCompressPictures.Size = new System.Drawing.Size(285, 19);
+            chkCompressPictures.TabIndex = 33;
+            chkCompressPictures.Text = "The agent compresses its pictures (slow network)";
+            chkCompressPictures.UseVisualStyleBackColor = true;
             // 
             // chkHomeKeySetsMousePosition
             // 
@@ -1193,6 +1206,7 @@ namespace LiveView.Forms
         private System.Windows.Forms.CheckBox chkStartWebServerWhenProgramStarts;
         private System.Windows.Forms.CheckBox chkStartAgentWhenProgramStarts;
         private System.Windows.Forms.CheckBox chkShareMicrophone;
+        private System.Windows.Forms.CheckBox chkCompressPictures;
         private System.Windows.Forms.CheckBox chkHomeKeySetsMousePosition;
         private System.Windows.Forms.Label lblMinutes2;
         private System.Windows.Forms.NumericUpDown nudRestartTemplate;

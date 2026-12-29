@@ -42,6 +42,15 @@
         }
 
         /// <summary>
+        /// The pictures are sent as WebP instead of JPEG: less data, but fewer pictures in a second.
+        /// </summary>
+        public static bool CompressPictures
+        {
+            get => PictureEncoder.IsWebPSupported && Preferences.Default.Get(nameof(CompressPictures), false);
+            set => Preferences.Default.Set(nameof(CompressPictures), value);
+        }
+
+        /// <summary>
         /// The fingerprint of the certificate that the user accepted from the web server of a LiveView; empty when there is none yet.
         /// </summary>
         public static string GetServerCertificate(string serverHost)

@@ -39,6 +39,8 @@ namespace LiveView.Interfaces
 
         CheckBox ChkShareMicrophone { get; }
 
+        CheckBox ChkCompressPictures { get; }
+
         CheckBox ChkHomeKeySetsMousePosition { get; }
 
         CheckBox ChkUseCustomNoSignalImage { get; }

@@ -28,7 +28,9 @@ namespace LiveView.Agent.Maui.Interfaces
         /// </summary>
         Task CloseAsync();
 
+        /// <param name="longerSide">The longer side of the picture in pixels.</param>
+        /// <param name="compress">WebP instead of JPEG, where the phone can make it.</param>
         /// <returns>Null when there is no picture.</returns>
-        Task<byte[]?> CaptureAsync(CancellationToken token);
+        Task<byte[]?> CaptureAsync(int longerSide, bool compress, CancellationToken token);
     }
 }

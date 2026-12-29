@@ -4,7 +4,7 @@ using System;
 namespace LiveView.Core.Services.Net
 {
     /// <summary>
-    /// Receives the pictures of a video source (e.g. a webcam) of an agent as the agent sent them (PNG or WebP): they are decoded only where they are shown.
+    /// Receives the pictures of a video source (e.g. a webcam) of an agent as the agent sent them (JPEG, PNG or WebP): they are decoded only where they are shown.
     /// </summary>
     public sealed class EncodedPictureClient : VideoCaptureClient
     {

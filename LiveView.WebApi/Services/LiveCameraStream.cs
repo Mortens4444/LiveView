@@ -161,7 +161,7 @@ namespace LiveView.WebApi.Services
                 }
             }
 
-            /// <summary>The cameras send JPEG, the agents WebP or PNG.</summary>
+            /// <summary>The cameras send JPEG, the agents WebP or PNG too.</summary>
             private static string GetContentType(byte[] picture) => picture[0] switch
             {
                 (byte)'R' => "image/webp",

@@ -54,7 +54,8 @@ namespace LiveView.Services
                 }
 
                 LocalAgent.Start(AppConfig.GetUInt16(Database.Constants.LiveViewServerListenerPort), DatabaseInitializer.ConnectionString, CameraStreamPassword.Get(),
-                    GetScreenCamerasPassword(generalOptionsRepository), generalOptionsRepository.Get(Setting.ShareMicrophoneOfThisComputer, false), () => Globals.AgentInfos.Values.Any(IsOnThisComputer), logger);
+                    GetScreenCamerasPassword(generalOptionsRepository), generalOptionsRepository.Get(Setting.ShareMicrophoneOfThisComputer, false),
+                    generalOptionsRepository.Get(Setting.CompressPicturesOfThisComputer, false), () => Globals.AgentInfos.Values.Any(IsOnThisComputer), logger);
                 logger.LogInformation("The agent of this computer is started.");
                 return null;
             }

@@ -5,26 +5,27 @@ using Android.Graphics;
 namespace LiveView.Agent.Maui.Services
 {
     /// <summary>
-    /// Encodes a picture as WebP with the platform's own encoder. Mtf.Network cannot do it on a phone: its
+    /// Encodes a picture with the platform's own encoder, as JPEG or as WebP. Mtf.Network cannot do it on a phone: its
     /// decoder needs System.Drawing, which only works on Windows. Only Android has a WebP encoder.
     /// </summary>
-    public static class WebPEncoder
+    public static class PictureEncoder
     {
 #if ANDROID
         /// <summary>
-        /// The same quality as Mtf.Network's ImageUtils.DefaultWebPQuality.
+        /// The same quality as in Mtf.Network's ImageUtils.
         /// </summary>
         public const int Quality = 80;
 
-        public static bool IsSupported => true;
+        public static bool IsWebPSupported => true;
 
         /// <summary>
         /// Returns null when the picture cannot be encoded.
         /// </summary>
-        public static byte[]? Encode(Bitmap bitmap)
+        /// <param name="compress">WebP instead of JPEG: half as much data, but it takes seven times as long (150 ms for 1280 x 720 pixels).</param>
+        public static byte[]? Encode(Bitmap bitmap, bool compress)
         {
             using var stream = new MemoryStream();
-            return bitmap.Compress(GetWebPFormat(), Quality, stream) ? stream.ToArray() : null;
+            return bitmap.Compress(compress ? GetWebPFormat() : Bitmap.CompressFormat.Jpeg!, Quality, stream) ? stream.ToArray() : null;
         }
 
         private static Bitmap.CompressFormat GetWebPFormat()
@@ -40,7 +41,7 @@ namespace LiveView.Agent.Maui.Services
 #pragma warning restore CA1422, CS0618
         }
 #else
-        public static bool IsSupported => false;
+        public static bool IsWebPSupported => false;
 #endif
     }
 }

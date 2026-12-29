@@ -47,6 +47,8 @@ namespace LiveView.Forms
 
         public CheckBox ChkShareMicrophone => chkShareMicrophone;
 
+        public CheckBox ChkCompressPictures => chkCompressPictures;
+
         public CheckBox ChkHomeKeySetsMousePosition => chkHomeKeySetsMousePosition;
         
         public CheckBox ChkUseCustomNoSignalImage => chkUseCustomNoSignalImage;

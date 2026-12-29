@@ -55,12 +55,12 @@ namespace LiveView.Core.Services
 
         /// <param name="screenCamerasPassword">Empty: the one in the configuration file of the agent.</param>
         /// <param name="isConnected">True when the agent has connected to LiveView.</param>
-        public static void Start(ushort serverPort, string connectionString, string cameraStreamPassword, string screenCamerasPassword, bool shareMicrophone, Func<bool> isConnected, ILogger logger)
+        public static void Start(ushort serverPort, string connectionString, string cameraStreamPassword, string screenCamerasPassword, bool shareMicrophone, bool compressPictures, Func<bool> isConnected, ILogger logger)
         {
-            Program.Start(CreateStartInfo(AppContext.BaseDirectory, serverPort, connectionString, cameraStreamPassword, screenCamerasPassword, shareMicrophone), isConnected, logger);
+            Program.Start(CreateStartInfo(AppContext.BaseDirectory, serverPort, connectionString, cameraStreamPassword, screenCamerasPassword, shareMicrophone, compressPictures), isConnected, logger);
         }
 
-        public static ProcessStartInfo CreateStartInfo(string folder, ushort serverPort, string connectionString, string cameraStreamPassword, string screenCamerasPassword, bool shareMicrophone)
+        public static ProcessStartInfo CreateStartInfo(string folder, ushort serverPort, string connectionString, string cameraStreamPassword, string screenCamerasPassword, bool shareMicrophone, bool compressPictures)
         {
             var startInfo = new ProcessStartInfo(Path.Combine(folder, Exe))
             {
@@ -80,6 +80,7 @@ namespace LiveView.Core.Services
             }
             // Always: a microphone that is off in LiveView must not be on because of the configuration file.
             startInfo.Environment[Database.Constants.ScreenCamerasMicrophone] = shareMicrophone.ToString();
+            startInfo.Environment[Database.Constants.ImageCaptureServerCompress] = compressPictures.ToString();
             return startInfo;
         }
     }

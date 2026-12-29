@@ -28,7 +28,7 @@ namespace LiveView.Agent.Services
         private readonly List<IDisposable> imageSources = new List<IDisposable>();
         private bool disposed;
 
-        /// <summary>The images of the video files are encoded as WebP, which is slow: a full HD image takes half a second.</summary>
+        /// <summary>A full HD video at its own speed would take too much processor time, above all when its images are compressed (WebP): one takes half a second.</summary>
         private const int MaxVideoFileWidth = 800;
         private const int MaxVideoFileFps = 10;
 
@@ -128,6 +128,7 @@ namespace LiveView.Agent.Services
                 var imageCaptureServer = new ImageCaptureServer(videoFile ?? (IImageSource)cameraImages, videoCaptureId)
                 {
                     BufferSize = bufferSize,
+                    Compress = AppConfig.GetBoolean(Database.Constants.ImageCaptureServerCompress),
                     Password = password
                 };
                 imageCaptureServers.Add(imageCaptureServer);

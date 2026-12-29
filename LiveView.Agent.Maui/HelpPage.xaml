@@ -52,9 +52,11 @@
             <Label Style="{StaticResource Body}"
                    Text="8. Keep sending when the phone is locked or another app is open: see &quot;Locked phone&quot; below. It is off by default." />
             <Label Style="{StaticResource Body}"
-                   Text="9. Tap Start, and allow camera access when Android asks for it. The settings slide away, the Settings button brings them back, with the Stop button. The app remembers them." />
+                   Text="9. Compress the pictures: they are sent as WebP instead of JPEG. It is half as much data, but the phone can only send 4-5 pictures in a second, and it uses more battery: only for a slow network. It is off by default." />
             <Label Style="{StaticResource Body}"
-                   Text="10. The Log button shows what happens; with the sign ⚠ on it something is wrong. &quot;Server: listening on port …&quot; means the phone is sending its picture. &quot;LiveView: Connected to … from …&quot; means LiveView has registered the phone (the address after &quot;from&quot; is the IP address of the phone)." />
+                   Text="10. Tap Start, and allow camera access when Android asks for it. The settings slide away, the Settings button brings them back, with the Stop button. The app remembers them." />
+            <Label Style="{StaticResource Body}"
+                   Text="11. The Log button shows what happens; with the sign ⚠ on it something is wrong. &quot;Server: listening on port …&quot; means the phone is sending its picture. &quot;LiveView: Connected to … from …&quot; means LiveView has registered the phone (the address after &quot;from&quot; is the IP address of the phone)." />
 
             <Label Style="{StaticResource Heading}" Text="In LiveView" />
             <Label Style="{StaticResource Body}"
@@ -82,7 +84,7 @@
             <Label Style="{StaticResource Body}"
                    Text="4. Mute turns your microphone off, Hang up ends the call. The call uses the loudspeaker, or the headset when there is one. If the other side hears an echo of itself, turn the volume of your phone down." />
             <Label Style="{StaticResource Body}"
-                   Text="The camera is the one selected in the settings; with All Cameras it is the front one. Somebody has to be logged in to LiveView to answer." />
+                   Text="The camera is the one selected in the settings; with All Cameras it is the front one. During a call the phone tries to send at least 15 pictures in a second, smaller ones than otherwise. Somebody has to be logged in to LiveView to answer." />
 
             <Label Style="{StaticResource Heading}" Text="Talk through LiveView" />
             <Label Style="{StaticResource Body}"

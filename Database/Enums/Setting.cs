@@ -90,5 +90,7 @@
         PhoneCallCamera,
         /// <summary>The microphone that a phone hears in a video call: its id in Windows, empty: the default one.</summary>
         PhoneCallMicrophone,
+        /// <summary>The agent of this computer sends its pictures as WebP instead of JPEG: less data, much more processor time; off by default.</summary>
+        CompressPicturesOfThisComputer,
     }
 }
