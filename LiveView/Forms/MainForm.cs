@@ -1,4 +1,5 @@
-﻿using Database.Models;
+﻿using LiveView.Services.VideoServer;
+using Database.Models;
 using Database.Services;
 using LiveView.Core.Services;
 using LiveView.Interfaces;
@@ -198,6 +199,12 @@ namespace LiveView.Forms
         private void TsmiSynchronView_Click(object sender, EventArgs e)
         {
             permissionManager.EnsurePermissions();
+            if (Environment.Is64BitProcess)
+            {
+                _ = VideoWindowProcess.RunAsync(VideoWindows.Synchron, permissionManager.CurrentUser?.Tag.Id ?? 0);
+                return;
+            }
+
             presenter.ShowForm<SynchronView>();
         }
 
@@ -386,6 +393,13 @@ namespace LiveView.Forms
         {
             permissionManager.EnsurePermissions();
             presenter.ShowPicture3D();
+        }
+
+        [RequirePermission(CameraManagementPermissions.Select)]
+        private void TsmiFaceMatch_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.ShowFaceMatch();
         }
 
         [RequirePermission(CameraManagementPermissions.Select)]

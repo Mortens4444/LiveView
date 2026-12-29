@@ -1,4 +1,4 @@
-using CameraForms.Services;
+﻿using CameraForms.Services;
 using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
@@ -23,6 +23,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace LiveView.Services
@@ -43,7 +44,7 @@ namespace LiveView.Services
         /// <summary>
         /// Kept until the panel is disposed: while it tries to connect to a video server that does not answer, disposing it takes more than 10 seconds.
         /// </summary>
-        private AxVideoPlayerWindow videoServerWindow;
+        private Control videoServerWindow; // an AxVideoPlayerWindow, see HideVideoServerWindow
 
         /// <summary>What is on the panel now, null when nothing is shown.</summary>
         private Control player;
@@ -104,8 +105,7 @@ namespace LiveView.Services
 
             if (player != null && player == videoServerWindow)
             {
-                videoServerWindow.AxVideoPlayer.Stop();
-                videoServerWindow.Visible = false;
+                HideVideoServerWindow();
             }
             else if (player != null)
             {
@@ -154,7 +154,27 @@ namespace LiveView.Services
             }
         }
 
+        // Mtf.Controls.Video.ActiveX is a 32-bit assembly: only the methods that touch it may name its types, and they are never inlined.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void HideVideoServerWindow()
+        {
+            ((AxVideoPlayerWindow)videoServerWindow).AxVideoPlayer.Stop();
+            videoServerWindow.Visible = false;
+        }
+
         private void ShowCameraOfVideoServer(Camera camera, Rectangle bounds)
+        {
+            if (Environment.Is64BitProcess)
+            {
+                ShowMessage("A camera of this mode has no picture here, but it can be saved in the grid.", bounds);
+                return;
+            }
+
+            StartVideoServerWindow(camera, bounds);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void StartVideoServerWindow(Camera camera, Rectangle bounds)
         {
             var server = videoServers.FirstOrDefault(videoServer => videoServer.Id == camera.VideoServerId);
             if (server == null)
@@ -167,7 +187,7 @@ namespace LiveView.Services
             player = videoServerWindow;
             videoServerWindow.Bounds = bounds;
             videoServerWindow.Visible = true;
-            videoServerWindow.AxVideoPlayer.Start(server.IpAddress, camera.Guid, server.Username, VideoServerPasswordCryptor.PasswordDecrypt(server.EncryptedPassword));
+            ((AxVideoPlayerWindow)videoServerWindow).AxVideoPlayer.Start(server.IpAddress, camera.Guid, server.Username, VideoServerPasswordCryptor.PasswordDecrypt(server.EncryptedPassword));
         }
 
         /// <summary>From the recorder when it serves the camera, as in the camera windows: many cameras cannot send their stream twice.</summary>

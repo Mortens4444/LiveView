@@ -13,7 +13,7 @@
     <FileVersion>$(Version)</FileVersion>
     <!-- Shown in the About window: the version of an installer that is built now (see Installer.props); the SDK adds the commit to it. -->
     <InformationalVersion>$(InstallerVersion)</InformationalVersion>
-    <PlatformTarget>x86</PlatformTarget>
+    <PlatformTarget>AnyCPU</PlatformTarget>
     <ApplicationIcon>Resources\eye.ico</ApplicationIcon>
     <WarningLevel>9999</WarningLevel>
     <DesignerExcludedFiles>e_sqlite3.dll</DesignerExcludedFiles>
@@ -7187,10 +7187,10 @@
     <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <!-- Shows the 3D maps (Map3DView). The WebView2 runtime is part of Windows 11, and it comes with Edge on Windows 10. -->
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
-    <!-- Runs the models of the license plate recognition. LiveView is a 32-bit program: 1.22.1 is the last version with a 32-bit library, only that one is copied (see below). -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.22.1" />
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <!-- Runs the models of the license plate recognition. Only the 64-bit library is copied (see below). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.32.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" ExcludeAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -7201,7 +7201,7 @@
     <PackageReference Include="Mtf.HardwareKey" Version="1.0.39" />
     <PackageReference Include="Mtf.Police" Version="1.0.2" />
     <PackageReference Include="Mtf.Police.Database" Version="1.0.0" />
-    <PackageReference Include="Mtf.Joystick" Version="2.0.15" />
+    <PackageReference Include="Mtf.Joystick" Version="2.0.16" />
     <PackageReference Include="Mtf.MessageBoxes" Version="6.0.14" />
     <PackageReference Include="Mtf.Network" Version="3.4.0" />
     <PackageReference Include="Mtf.Permissions" Version="7.0.13" />
@@ -7217,6 +7217,8 @@
     <ProjectReference Include="..\LiveView.Core\LiveView.Core.csproj" />
     <!-- Built before LiveView only: the 64-bit program that calculates the depth of the pictures is copied next to it (CopyDepthCalculator), LiveView starts it (see DepthProcess). -->
     <ProjectReference Include="..\LiveView.Depth\LiveView.Depth.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <!-- Built before LiveView only: the 64-bit program that compares faces is copied next to it (CopyFaceMatcher), LiveView starts it (see FaceMatchProcess). -->
+    <ProjectReference Include="..\LiveView.FaceMatch\LiveView.FaceMatch.csproj" ReferenceOutputAssembly="false" Private="false" />
     <!-- Not used by LiveView, only built before it: the recorder service is copied next to LiveView (CopyRecorderService), so the installer finds it. -->
     <ProjectReference Include="..\LiveView.Recorder\LiveView.Recorder.csproj" ReferenceOutputAssembly="false" />
     <!-- Built before LiveView only: the 32-bit copies of CameraApp are copied next to it (PostBuild). -->
@@ -7279,6 +7281,20 @@
     <Copy SourceFiles="$(DepthOutput)runtimes\win-x64\native\onnxruntime.dll" DestinationFolder="$(TargetDir)runtimes\win-x64\native" SkipUnchangedFiles="true" />
   </Target>
 
+  <Target Name="CopyFaceMatcher" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+    <PropertyGroup>
+      <FaceMatchOutput>$(MSBuildThisFileDirectory)..\LiveView.FaceMatch\bin\$(Configuration)\net11.0-windows\</FaceMatchOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <FaceMatchFile Include="$(FaceMatchOutput)LiveView.FaceMatch.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FaceMatchFile)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <MediaPipeFile Include="$(FaceMatchOutput)mediapipe\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(MediaPipeFile)" DestinationFolder="$(TargetDir)mediapipe" SkipUnchangedFiles="true" />
+  </Target>
+
   <!-- The web server is a 32-bit program: the native libraries of the other platforms and their debug symbols (libSkiaSharp.pdb is 100 MB) are not copied. -->
   <Target Name="CopyWebServer" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
     <PropertyGroup>
@@ -7301,6 +7317,6 @@
   </Target>
 
   <ItemGroup>
-    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)\runtimes\win-x86\native\onnxruntime.dll" Link="onnxruntime.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)\runtimes\win-x64\native\onnxruntime.dll" Link="onnxruntime.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 </Project>

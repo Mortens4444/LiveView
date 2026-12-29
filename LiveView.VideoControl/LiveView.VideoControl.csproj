@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Everything that needs VideoControl4.ocx, which is registered only as 32-bit, so that LiveView need not be 32-bit for it
+    (Documentation\LiveView AnyCPU plan.md). Built with the MSBuild of Visual Studio: the dotnet command cannot read COM references.
+    Modes (first argument): "server" asks a video server (request and answer on the standard input and output);
+    "grid", "synchron", "motion" show those windows of LiveView (LiveView.VideoWindows), as CameraApp's 32-bit copy does.
+    Build the solution: this project copies itself next to LiveView.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>x86</PlatformTarget>
+    <!-- The settings of LiveView (connection strings, keys). -->
+    <AppConfig>..\LiveView\App.config</AppConfig>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <COMReference Include="VIDEOCONTROL4Lib">
+      <WrapperTool>tlbimp</WrapperTool>
+      <VersionMinor>4</VersionMinor>
+      <VersionMajor>1</VersionMajor>
+      <Guid>419d9aed-e973-424e-80b0-257e01858caf</Guid>
+      <Lcid>0</Lcid>
+      <Isolated>false</Isolated>
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </COMReference>
+    <COMReference Include="AxVIDEOCONTROL4Lib">
+      <WrapperTool>aximp</WrapperTool>
+      <VersionMinor>4</VersionMinor>
+      <VersionMajor>1</VersionMajor>
+      <Guid>419d9aed-e973-424e-80b0-257e01858caf</Guid>
+      <Lcid>0</Lcid>
+      <Isolated>false</Isolated>
+      <EmbedInteropTypes>False</EmbedInteropTypes>
+    </COMReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LiveView\LiveView.csproj" />
+  </ItemGroup>
+
+  <Target Name="CopyNextToLiveView" AfterTargets="Build">
+    <ItemGroup>
+      <OwnFile Include="$(TargetDir)LiveView.VideoControl.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(OwnFile)" DestinationFolder="$(MSBuildThisFileDirectory)..\LiveView\bin\$(Configuration)\net11.0-windows" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

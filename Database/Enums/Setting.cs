@@ -92,5 +92,7 @@
         PhoneCallMicrophone,
         /// <summary>The agent of this computer sends its pictures as WebP instead of JPEG: less data, much more processor time; off by default.</summary>
         CompressPicturesOfThisComputer,
+        /// <summary>So many of the wanted persons who look the most alike are shown by the Face match window when it searches the whole list.</summary>
+        WantedPersonMatchCount,
     }
 }

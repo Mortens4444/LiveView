@@ -106,6 +106,7 @@ namespace LiveView.Presenters
         private LicensePlatesForm licensePlatesForm;
         private WantedPersonsForm wantedPersonsForm;
         private Picture3DForm picture3DForm;
+        private FaceMatchForm faceMatchForm;
         private PhoneCallForm phoneCallForm;
         private volatile int databaseUsage = UnknownDatabaseUsage;
         private readonly RepeatedErrorFilter repeatedErrorFilter = new RepeatedErrorFilter(TimeSpan.FromMinutes(10));
@@ -569,6 +570,23 @@ namespace LiveView.Presenters
             picture3DForm.Activate();
         }
 
+        public void ShowFaceMatch()
+        {
+            if (faceMatchForm == null || faceMatchForm.IsDisposed)
+            {
+                faceMatchForm = new FaceMatchForm(serviceProvider.GetRequiredService<MapObjectPictures>(), cameraRepository, permissionManager, new FaceMatchProcess(Logger),
+                    generalOptionsRepository: generalOptionsRepository);
+                faceMatchForm.Show();
+            }
+
+            if (faceMatchForm.WindowState == FormWindowState.Minimized)
+            {
+                faceMatchForm.WindowState = FormWindowState.Normal;
+            }
+
+            faceMatchForm.Activate();
+        }
+
         public void ShowPhoneCall()
         {
             if (phoneCallForm == null || phoneCallForm.IsDisposed)
@@ -624,40 +642,19 @@ namespace LiveView.Presenters
 
         private void StartMotionTriggeredCameras()
         {
-            var cameras = cameraRepository.SelectMotionTriggeredCameras();
-            var motionCameras = cameras.Where(c => c.MotionTrigger != null);
-            var connectionTimeout = generalOptionsRepository.Get(Setting.MaximumTimeToWaitForAVideoServerIs, 500);
-            foreach (var motionCamera in motionCameras)
+            // The video control is 32-bit: a 64-bit LiveView has it watched by its 32-bit program.
+            if (Environment.Is64BitProcess)
             {
-                var partnerCamera = motionCamera.PartnerCameraId.HasValue ? cameras.FirstOrDefault(c => c.Id == motionCamera.PartnerCameraId) : null;
-                _ = StartMotionTriggeredCameraAsync(motionCamera, partnerCamera, connectionTimeout);
-            }
-        }
-
-        private async Task StartMotionTriggeredCameraAsync(Camera motionCamera, Camera partnerCamera, int connectionTimeout)
-        {
-            var description = $"Watching the motion of camera '{motionCamera}'";
-            try
-            {
-                var server = serviceProvider.GetRequiredService<IVideoServerRepository>().Select(motionCamera.VideoServerId);
-                var motionPopup = partnerCamera == null ? CreateForm<MotionPopup>(motionCamera) : CreateForm<MotionPopup>(motionCamera, partnerCamera);
-                var connected = await VideoCameraMotionTrigger.ConnectAsync(motionPopup, motionCamera, server, () =>
+                if (cameraRepository.SelectMotionTriggeredCameras().Any(c => c.MotionTrigger != null))
                 {
-                    if (!motionPopup.Visible)
-                    {
-                        motionPopup.Show();
-                    }
-                }, ex => LogRepeatedException(description, ex), connectionTimeout);
-
-                if (!connected)
-                {
-                    Logger.LogWarning("{Description}: the video server is not connected.", description);
+                    _ = VideoWindowProcess.RunAsync(VideoWindows.Motion, permissionManager.CurrentUser?.Tag.Id ?? 0);
                 }
+
+                return;
             }
-            catch (Exception ex)
-            {
-                Logger.LogException(ex, description);
-            }
+
+            MotionWatching.Start(serviceProvider, Logger, (camera, partner) => partner == null ? CreateForm<MotionPopup>(camera) : CreateForm<MotionPopup>(camera, partner),
+                (ex, description) => LogRepeatedException(description, ex));
         }
 
         public void LoadLanguage(long userId)

@@ -1,5 +1,4 @@
-﻿using AxVIDEOCONTROL4Lib;
-using Database.Enums;
+﻿using Database.Enums;
 using LiveView.Interfaces;
 using LiveView.Presenters;
 using Mtf.LanguageService.Windows.Forms;
@@ -10,7 +9,7 @@ using System.Windows.Forms;
 
 namespace LiveView.Forms
 {
-    public partial class ServerAndCameraManagement : BaseView, IServerAndCameraManagementView, IVideoServerView
+    public partial class ServerAndCameraManagement : BaseView, IServerAndCameraManagementView
     {
         private ServerAndCameraManagementPresenter presenter;
 
@@ -33,8 +32,6 @@ namespace LiveView.Forms
         public Button BtnStop => btnStop;
 
         public Button BtnRestart => btnRestart;
-
-        public AxVideoServer AxVideoServer => axVideoServer;
 
         public ServerAndCameraManagement(IServiceProvider serviceProvider) : base(serviceProvider, typeof(ServerAndCameraManagementPresenter))
         {

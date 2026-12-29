@@ -20,8 +20,8 @@
 
   <ItemGroup>
     <!-- Only the 64-bit Windows library is copied (see below), into the folder of the ones of OpenCV: LiveView has its 32-bit one beside the programs. -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.22.1" />
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.32.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" ExcludeAssets="all" GeneratePathProperty="true" />
     <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
     <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.14.0.20261127" />
   </ItemGroup>

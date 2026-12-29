@@ -72,6 +72,10 @@
             btnStepNext = new System.Windows.Forms.Button();
             btnPlay = new System.Windows.Forms.Button();
             gbCameras = new System.Windows.Forms.GroupBox();
+            axVideoPlayerWindow1 = new Mtf.Controls.Video.ActiveX.AxVideoPlayerWindow();
+            axVideoPlayerWindow2 = new Mtf.Controls.Video.ActiveX.AxVideoPlayerWindow();
+            axVideoPlayerWindow3 = new Mtf.Controls.Video.ActiveX.AxVideoPlayerWindow();
+            axVideoPlayerWindow4 = new Mtf.Controls.Video.ActiveX.AxVideoPlayerWindow();
             axVideoTimeline4 = new AxVIDEOCONTROL4Lib.AxVideoTimeline();
             axVideoTimeline3 = new AxVIDEOCONTROL4Lib.AxVideoTimeline();
             axVideoTimeline2 = new AxVIDEOCONTROL4Lib.AxVideoTimeline();
@@ -273,6 +277,10 @@
             // gbCameras
             // 
             gbCameras.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            gbCameras.Controls.Add(axVideoPlayerWindow1);
+            gbCameras.Controls.Add(axVideoPlayerWindow2);
+            gbCameras.Controls.Add(axVideoPlayerWindow3);
+            gbCameras.Controls.Add(axVideoPlayerWindow4);
             gbCameras.Controls.Add(axVideoTimeline4);
             gbCameras.Controls.Add(axVideoTimeline3);
             gbCameras.Controls.Add(axVideoTimeline2);
@@ -283,6 +291,50 @@
             gbCameras.TabIndex = 1;
             gbCameras.TabStop = false;
             gbCameras.Text = "Cameras";
+            // 
+            // axVideoPlayerWindow1
+            // 
+            axVideoPlayerWindow1.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+            axVideoPlayerWindow1.ContextMenuStrip = cmsMenu;
+            axVideoPlayerWindow1.Location = new System.Drawing.Point(6, 13);
+            axVideoPlayerWindow1.Name = "axVideoPlayerWindow1";
+            axVideoPlayerWindow1.OverlayLocation = new System.Drawing.Point(10, 10);
+            axVideoPlayerWindow1.OverlayText = "";
+            axVideoPlayerWindow1.Size = new System.Drawing.Size(380, 209);
+            axVideoPlayerWindow1.TabIndex = 15;
+            // 
+            // axVideoPlayerWindow2
+            // 
+            axVideoPlayerWindow2.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+            axVideoPlayerWindow2.ContextMenuStrip = cmsMenu;
+            axVideoPlayerWindow2.Location = new System.Drawing.Point(5, 283);
+            axVideoPlayerWindow2.Name = "axVideoPlayerWindow2";
+            axVideoPlayerWindow2.OverlayLocation = new System.Drawing.Point(10, 10);
+            axVideoPlayerWindow2.OverlayText = "";
+            axVideoPlayerWindow2.Size = new System.Drawing.Size(381, 210);
+            axVideoPlayerWindow2.TabIndex = 16;
+            // 
+            // axVideoPlayerWindow3
+            // 
+            axVideoPlayerWindow3.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+            axVideoPlayerWindow3.ContextMenuStrip = cmsMenu;
+            axVideoPlayerWindow3.Location = new System.Drawing.Point(393, 13);
+            axVideoPlayerWindow3.Name = "axVideoPlayerWindow3";
+            axVideoPlayerWindow3.OverlayLocation = new System.Drawing.Point(10, 10);
+            axVideoPlayerWindow3.OverlayText = "";
+            axVideoPlayerWindow3.Size = new System.Drawing.Size(381, 210);
+            axVideoPlayerWindow3.TabIndex = 17;
+            // 
+            // axVideoPlayerWindow4
+            // 
+            axVideoPlayerWindow4.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+            axVideoPlayerWindow4.ContextMenuStrip = cmsMenu;
+            axVideoPlayerWindow4.Location = new System.Drawing.Point(393, 284);
+            axVideoPlayerWindow4.Name = "axVideoPlayerWindow4";
+            axVideoPlayerWindow4.OverlayLocation = new System.Drawing.Point(10, 10);
+            axVideoPlayerWindow4.OverlayText = "";
+            axVideoPlayerWindow4.Size = new System.Drawing.Size(381, 210);
+            axVideoPlayerWindow4.TabIndex = 18;
             // 
             // axVideoTimeline4
             // 

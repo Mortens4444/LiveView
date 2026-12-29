@@ -109,7 +109,7 @@ namespace LiveView.Presenters
             view.LblServerCameras.Text = Lng.Elem("Server cameras");
 
             var connectionTimeout = generalOptionsRepository.Get(Setting.MaximumTimeToWaitForAVideoServerIs, 500);
-            var connectionResult = await VideoServerConnector.ConnectAsync(view.GetSelf<IVideoServerView>(), server, connectionTimeout);
+            var connectionResult = await VideoServerConnector.ConnectAsync(server, connectionTimeout);
             if (!Equals(server, view.GetSelectedItem<VideoServer>(view.VideoServers)))
             {
                 return; // Another video server has been selected during the connection.

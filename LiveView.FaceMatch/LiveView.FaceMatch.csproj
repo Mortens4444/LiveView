@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tells how likely the faces of two pictures belong to the same person, for the "Face match" window of LiveView, which starts it and talks to it on its standard input and output.
+    It is a program of its own, because OpenCV has no 32-bit files and LiveView is 32-bit (like LiveView.Depth).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <WarningLevel>9999</WarningLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- See SOURCE.md there. -->
+    <EmbeddedResource Include="Resources\yunet.onnx" LogicalName="yunet.onnx" />
+    <EmbeddedResource Include="Resources\sface.onnx" LogicalName="sface.onnx" />
+    <EmbeddedResource Include="Resources\age_model.json" LogicalName="age_model.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MediaPipe's library and face model (Resources\SOURCE.md); it is loaded only when the user asks for the proportions. -->
+    <None Include="MediaPipe\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only the 64-bit Windows library is copied (see below), into the folder of the ones of OpenCV: LiveView has its 32-bit one beside the programs. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.32.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.14.0.20261127" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LiveView.FaceMatch.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)\runtimes\win-x64\native\onnxruntime.dll" Link="runtimes\win-x64\native\onnxruntime.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The messages between the two programs. The rest of LiveView.Core is not needed here. -->
+    <Compile Include="..\LiveView.Core\Services\FaceMatch\*.cs" LinkBase="Protocol" />
+    <Compile Include="..\LiveView.Core\Services\MessageProtocol.cs" LinkBase="Protocol" />
+  </ItemGroup>
+
+</Project>

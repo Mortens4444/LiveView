@@ -31,28 +31,5 @@ namespace LiveView.Extensions
             }
             return ShallowCopyHelper.ShallowCopy(newControl);
         }
-
-        public static AxVideoServer RecreateFrom(this AxVideoServer control, AxVideoServer originalControl)
-        {
-            var newControl = ShallowCopyHelper.ShallowCopy(originalControl);
-            if (control != null)
-            {
-                try
-                {
-                    Task.Run(() =>
-                    {
-                        control.InvokeIfRequired(() => control.Disconnect());
-                    }).ContinueWith((t) =>
-                    {
-                        control.InvokeIfRequired(() => control.Dispose());
-                    });
-                }
-                catch (Exception ex)
-                {
-                    DebugErrorBox.Show(ex);
-                }
-            }
-            return ShallowCopyHelper.ShallowCopy(newControl);
-        }
     }
 }

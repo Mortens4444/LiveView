@@ -72,7 +72,6 @@
             pbRemoteVideoServerConnectionStatus = new Mtf.Controls.MtfPictureBox();
             lblPingTestStatus = new System.Windows.Forms.Label();
             gbAvailabilityTests = new System.Windows.Forms.GroupBox();
-            axVideoServer = new AxVIDEOCONTROL4Lib.AxVideoServer();
             lblRemoteVideoServerConnectionStatus = new System.Windows.Forms.Label();
             gbVideoServer = new System.Windows.Forms.GroupBox();
             lblPassword = new System.Windows.Forms.Label();
@@ -140,7 +139,6 @@
             ((System.ComponentModel.ISupportInitialize)pbPingTestStatus).BeginInit();
             ((System.ComponentModel.ISupportInitialize)pbRemoteVideoServerConnectionStatus).BeginInit();
             gbAvailabilityTests.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)axVideoServer).BeginInit();
             gbVideoServer.SuspendLayout();
             tpVideoServer.SuspendLayout();
             gbWindowsCredentials.SuspendLayout();
@@ -648,7 +646,6 @@
             // 
             // gbAvailabilityTests
             // 
-            gbAvailabilityTests.Controls.Add(axVideoServer);
             gbAvailabilityTests.Controls.Add(lblRemoteVideoServerConnectionStatus);
             gbAvailabilityTests.Controls.Add(pbRemoteVideoServerConnectionStatus);
             gbAvailabilityTests.Controls.Add(lblPingTestStatus);
@@ -662,16 +659,6 @@
             gbAvailabilityTests.TabIndex = 1;
             gbAvailabilityTests.TabStop = false;
             gbAvailabilityTests.Text = "Availability tests";
-            // 
-            // axVideoServer
-            // 
-            axVideoServer.Enabled = true;
-            axVideoServer.Location = new System.Drawing.Point(306, 12);
-            axVideoServer.Name = "axVideoServer";
-            axVideoServer.OcxState = (System.Windows.Forms.AxHost.State)resources.GetObject("axVideoServer.OcxState");
-            axVideoServer.Size = new System.Drawing.Size(100, 50);
-            axVideoServer.TabIndex = 25;
-            axVideoServer.Visible = false;
             // 
             // lblRemoteVideoServerConnectionStatus
             // 
@@ -1312,7 +1299,6 @@
             ((System.ComponentModel.ISupportInitialize)pbRemoteVideoServerConnectionStatus).EndInit();
             gbAvailabilityTests.ResumeLayout(false);
             gbAvailabilityTests.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)axVideoServer).EndInit();
             gbVideoServer.ResumeLayout(false);
             gbVideoServer.PerformLayout();
             tpVideoServer.ResumeLayout(false);
@@ -1428,7 +1414,6 @@
         private System.Windows.Forms.Label lblPassword;
         private System.Windows.Forms.SaveFileDialog saveFileDialog;
         private System.Windows.Forms.ImageList imageList;
-        private AxVIDEOCONTROL4Lib.AxVideoServer axVideoServer;
         private System.Windows.Forms.TextBox tbRecording;
         private System.Windows.Forms.Label lblRecording;
         private System.Windows.Forms.GroupBox gbHardwareInformation;

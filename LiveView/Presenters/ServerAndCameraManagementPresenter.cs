@@ -367,7 +367,7 @@ namespace LiveView.Presenters
                 {
                     var camerasInDatabase = cameraRepository.SelectWhere(new { VideoServerId = videoServer.Id });
                     var connectionTimeout = generalOptionsRepository.Get(Setting.MaximumTimeToWaitForAVideoServerIs, 500);
-                    var connectionResult = await VideoServerConnector.ConnectAsync(view.GetSelf<IVideoServerView>(), videoServer, connectionTimeout);
+                    var connectionResult = await VideoServerConnector.ConnectAsync(videoServer, connectionTimeout);
                     if (connectionResult.ErrorCode == VideoServerErrorHandler.Success)
                     {
                         foreach (var camera in connectionResult.Cameras)

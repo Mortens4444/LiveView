@@ -99,6 +99,8 @@ namespace LiveView.Forms
             lblTimeBetweenCheckVideoServers = new System.Windows.Forms.Label();
             nudMaximumTimeToWaitForAVideoServerIs = new System.Windows.Forms.NumericUpDown();
             lblMaximumTimeToWaitForAVideoServerIs = new System.Windows.Forms.Label();
+            lblWantedPersonMatchCount = new System.Windows.Forms.Label();
+            nudWantedPersonMatchCount = new System.Windows.Forms.NumericUpDown();
             chkDeblock = new System.Windows.Forms.CheckBox();
             chkThreading = new System.Windows.Forms.CheckBox();
             chkReduceSequenceUsageOfNetworkAndCPU = new System.Windows.Forms.CheckBox();
@@ -166,6 +168,8 @@ namespace LiveView.Forms
             // 
             // pMain
             // 
+            pMain.Controls.Add(lblWantedPersonMatchCount);
+            pMain.Controls.Add(nudWantedPersonMatchCount);
             pMain.Controls.Add(cbAutoLoadedTemplate);
             pMain.Controls.Add(lblAutoLoadedTemplate);
             pMain.Controls.Add(cbCameraOpenedAfterLogin);
@@ -743,6 +747,22 @@ namespace LiveView.Forms
             lblStatisticMessageAfterEvery.TabIndex = 12;
             lblStatisticMessageAfterEvery.Text = "Statistic message after every ";
             // 
+            // lblWantedPersonMatchCount
+            // 
+            lblWantedPersonMatchCount.AutoSize = true;
+            lblWantedPersonMatchCount.Location = new System.Drawing.Point(6, 245);
+            lblWantedPersonMatchCount.Name = "lblWantedPersonMatchCount";
+            lblWantedPersonMatchCount.Text = "Wanted persons shown by a face search";
+            // 
+            // nudWantedPersonMatchCount
+            // 
+            nudWantedPersonMatchCount.Location = new System.Drawing.Point(444, 243);
+            nudWantedPersonMatchCount.Maximum = new decimal(new int[] { 50, 0, 0, 0 });
+            nudWantedPersonMatchCount.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            nudWantedPersonMatchCount.Name = "nudWantedPersonMatchCount";
+            nudWantedPersonMatchCount.Size = new System.Drawing.Size(82, 23);
+            nudWantedPersonMatchCount.Value = new decimal(new int[] { 10, 0, 0, 0 });
+            // 
             // tpVideo
             // 
             tpVideo.Controls.Add(lblFps);
@@ -1257,6 +1277,8 @@ After:
         private System.Windows.Forms.Label lblTimeBetweenCheckVideoServers;
         private System.Windows.Forms.NumericUpDown nudMaximumTimeToWaitForAVideoServerIs;
         private System.Windows.Forms.Label lblMaximumTimeToWaitForAVideoServerIs;
+        private System.Windows.Forms.Label lblWantedPersonMatchCount;
+        private System.Windows.Forms.NumericUpDown nudWantedPersonMatchCount;
         private System.Windows.Forms.CheckBox chkDeblock;
         private System.Windows.Forms.CheckBox chkThreading;
         private System.Windows.Forms.CheckBox chkReduceSequenceUsageOfNetworkAndCPU;

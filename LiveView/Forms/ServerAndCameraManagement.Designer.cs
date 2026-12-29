@@ -57,10 +57,8 @@
             btnStop = new System.Windows.Forms.Button();
             btnRestart = new System.Windows.Forms.Button();
             gbRegisteredServersAndCameras = new System.Windows.Forms.GroupBox();
-            axVideoServer = new AxVIDEOCONTROL4Lib.AxVideoServer();
             pMain = new System.Windows.Forms.Panel();
             gbRegisteredServersAndCameras.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)axVideoServer).BeginInit();
             pMain.SuspendLayout();
             SuspendLayout();
             // 
@@ -344,7 +342,6 @@
             // gbRegisteredServersAndCameras
             // 
             gbRegisteredServersAndCameras.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
-            gbRegisteredServersAndCameras.Controls.Add(axVideoServer);
             gbRegisteredServersAndCameras.Controls.Add(btnMotionDetection);
             gbRegisteredServersAndCameras.Controls.Add(btnNewDbServer);
             gbRegisteredServersAndCameras.Controls.Add(lblHorizontalLine);
@@ -370,16 +367,6 @@
             gbRegisteredServersAndCameras.TabIndex = 0;
             gbRegisteredServersAndCameras.TabStop = false;
             gbRegisteredServersAndCameras.Text = "Registered servers and cameras";
-            // 
-            // axVideoServer
-            // 
-            axVideoServer.Enabled = true;
-            axVideoServer.Location = new System.Drawing.Point(495, 253);
-            axVideoServer.Name = "axVideoServer";
-            axVideoServer.OcxState = (System.Windows.Forms.AxHost.State)resources.GetObject("axVideoServer.OcxState");
-            axVideoServer.Size = new System.Drawing.Size(100, 50);
-            axVideoServer.TabIndex = 26;
-            axVideoServer.Visible = false;
             // 
             // pMain
             // 
@@ -407,7 +394,6 @@
             Shown += ServerAndCameraManagement_Shown;
             gbRegisteredServersAndCameras.ResumeLayout(false);
             gbRegisteredServersAndCameras.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)axVideoServer).EndInit();
             pMain.ResumeLayout(false);
             ResumeLayout(false);
         }
@@ -436,6 +422,5 @@
         private System.Windows.Forms.Button btnRestart;
         private System.Windows.Forms.GroupBox gbRegisteredServersAndCameras;
         private System.Windows.Forms.Panel pMain;
-        private AxVIDEOCONTROL4Lib.AxVideoServer axVideoServer;
     }
 }

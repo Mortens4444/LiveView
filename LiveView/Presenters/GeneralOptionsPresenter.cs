@@ -119,6 +119,7 @@ namespace LiveView.Presenters
             view.NudStatisticMessageAfterEveryMinutes.Value = generalOptionsRepository.Get(Setting.StatisticMessageAfterEveryMinutes, 1440);
             view.NudTimeBetweenCheckVideoServers.Value = generalOptionsRepository.Get(Setting.TimeBetweenCheckVideoServers, 3000);
             view.NudMaximumTimeToWaitForAVideoServerIs.Value = generalOptionsRepository.Get(Setting.MaximumTimeToWaitForAVideoServerIs, 500);
+            view.NudWantedPersonMatchCount.Value = generalOptionsRepository.Get(Setting.WantedPersonMatchCount, FaceMatchForm.DefaultMatchCount);
 
             view.ChkReduceSequenceUsageOfNetworkAndCPU.Checked = generalOptionsRepository.Get(Setting.ReduceSequenceUsageOfNetworkAndCPU, false);
             view.ChkDeblock.Checked = generalOptionsRepository.Get(Setting.Deblock, false);
@@ -194,6 +195,7 @@ namespace LiveView.Presenters
             view.NudStatisticMessageAfterEveryMinutes.Value = 1440;
             view.NudTimeBetweenCheckVideoServers.Value = 3000;
             view.NudMaximumTimeToWaitForAVideoServerIs.Value = 5000;
+            view.NudWantedPersonMatchCount.Value = FaceMatchForm.DefaultMatchCount;
 
             view.ChkReduceSequenceUsageOfNetworkAndCPU.Checked = false;
             view.ChkDeblock.Checked = false;
@@ -228,6 +230,7 @@ namespace LiveView.Presenters
             view.NudStatisticMessageAfterEveryMinutes.Value = 1440;
             view.NudTimeBetweenCheckVideoServers.Value = 3000;
             view.NudMaximumTimeToWaitForAVideoServerIs.Value = 500;
+            view.NudWantedPersonMatchCount.Value = FaceMatchForm.DefaultMatchCount;
 
             view.ChkReduceSequenceUsageOfNetworkAndCPU.Checked = false;
             view.ChkDeblock.Checked = false;
@@ -333,6 +336,7 @@ namespace LiveView.Presenters
             generalOptionsRepository.Set(Setting.StatisticMessageAfterEveryMinutes, (int)view.NudStatisticMessageAfterEveryMinutes.Value);
             generalOptionsRepository.Set(Setting.TimeBetweenCheckVideoServers, (int)view.NudTimeBetweenCheckVideoServers.Value);
             generalOptionsRepository.Set(Setting.MaximumTimeToWaitForAVideoServerIs, (int)view.NudMaximumTimeToWaitForAVideoServerIs.Value);
+            generalOptionsRepository.Set(Setting.WantedPersonMatchCount, (int)view.NudWantedPersonMatchCount.Value);
 
             generalOptionsRepository.Set(Setting.KBD300ACOMPort, view.CbKBD300ACOMPort.SelectedItem);
             generalOptionsRepository.Set(Setting.WatchdogPort, view.CbWatchdogPort.SelectedIndex == 1 ? AutoDetect : view.CbWatchdogPort.SelectedItem);

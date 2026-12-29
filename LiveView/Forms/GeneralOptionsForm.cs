@@ -27,6 +27,8 @@ namespace LiveView.Forms
 
         public NumericUpDown NudMaximumTimeToWaitForAVideoServerIs => nudMaximumTimeToWaitForAVideoServerIs;
 
+        public NumericUpDown NudWantedPersonMatchCount => nudWantedPersonMatchCount;
+
         public CheckBox ChkReduceSequenceUsageOfNetworkAndCPU => chkReduceSequenceUsageOfNetworkAndCPU;
 
         public CheckBox ChkDeblock => chkDeblock;

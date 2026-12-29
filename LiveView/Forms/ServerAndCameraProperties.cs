@@ -1,5 +1,4 @@
-﻿using AxVIDEOCONTROL4Lib;
-using Database.Models;
+﻿using Database.Models;
 using LiveView.Interfaces;
 using LiveView.Presenters;
 using Mtf.Controls;
@@ -12,7 +11,7 @@ using System.Windows.Forms;
 
 namespace LiveView.Forms
 {
-    public partial class ServerAndCameraProperties : BaseView, IServerAndCameraPropertiesView, IVideoServerView
+    public partial class ServerAndCameraProperties : BaseView, IServerAndCameraPropertiesView
     {
         private ServerAndCameraPropertiesPresenter presenter;
 
@@ -60,8 +59,6 @@ namespace LiveView.Forms
         public TextBox TbVideoServerErrorMessage => tbVideoServerErrorMessage;
 
         public TextBox TbManufacturer => tbManufacturer;
-
-        public AxVideoServer AxVideoServer => axVideoServer;
 
         public TextBox TbReturnCode => tbReturnCode;
 

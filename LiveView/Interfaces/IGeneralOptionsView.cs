@@ -19,6 +19,8 @@ namespace LiveView.Interfaces
 
         NumericUpDown NudMaximumTimeToWaitForAVideoServerIs { get;  }
 
+        NumericUpDown NudWantedPersonMatchCount { get; }
+
         CheckBox ChkReduceSequenceUsageOfNetworkAndCPU { get; }
 
         CheckBox ChkDeblock { get; }

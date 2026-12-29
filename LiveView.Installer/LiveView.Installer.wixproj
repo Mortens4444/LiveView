@@ -33,6 +33,12 @@
       <TargetFrameworks>net11.0-windows</TargetFrameworks>
       <SetPlatform>Platform=AnyCPU</SetPlatform>
     </ProjectReference>
+    <!-- The 32-bit program of the video control: it copies itself next to LiveView. -->
+    <ProjectReference Include="..\LiveView.VideoControl\LiveView.VideoControl.csproj">
+      <TargetFrameworks>net11.0-windows</TargetFrameworks>
+      <SetPlatform>Platform=AnyCPU</SetPlatform>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
     <!-- C++: needs the "Desktop development with C++" workload of Visual Studio. -->
     <ProjectReference Include="..\LiveView.Webcam\LiveView.Webcam.vcxproj">
       <SetConfiguration>Configuration=Release</SetConfiguration>

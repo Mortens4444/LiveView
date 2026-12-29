@@ -1,5 +1,4 @@
-﻿using AxVIDEOCONTROL4Lib;
-using Database.Models;
+﻿using Database.Models;
 using LiveView.Interfaces;
 using LiveView.Presenters;
 using Mtf.LanguageService.Windows.Forms;
@@ -11,15 +10,13 @@ using System.Windows.Forms;
 
 namespace LiveView.Forms
 {
-    public partial class AddCameras : BaseView, IAddCamerasView, IVideoServerView
+    public partial class AddCameras : BaseView, IAddCamerasView
     {
         private readonly VideoServer server;
         private readonly bool cameraLicenseRunnedOut;
         private readonly bool isSziltech;
 
         private AddCamerasPresenter presenter;
-
-        public AxVideoServer AxVideoServer => axVideoServer;
 
         public ListView ServerCameras => lvCamerasOfServer;
 

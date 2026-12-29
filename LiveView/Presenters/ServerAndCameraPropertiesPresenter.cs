@@ -69,7 +69,7 @@ namespace LiveView.Presenters
             }
 
             var connectionTimeout = generalOptionsRepository.Get(Setting.MaximumTimeToWaitForAVideoServerIs, 500);
-            var connectionResult = await VideoServerConnector.ConnectAsync(view.GetSelf<IVideoServerView>(), view.Server, connectionTimeout);
+            var connectionResult = await VideoServerConnector.ConnectAsync(view.Server, connectionTimeout);
             if (connectionResult.ErrorCode == VideoServerErrorHandler.Success)
             {
                 view.PbRemoteVideoServerConnectionStatus.Image = view.ImageList.Images[0];

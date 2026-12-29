@@ -1,6 +1,33 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Compile Update="Controls\Depth3DView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\LicensePlatePicture.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\LocalPageView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\Map3DView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\PictureComparer.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\RecorderCameraView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\RoadSectionsView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\SeenLicensePlatesView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Controls\SpeedingView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Update="Forms\About.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -49,10 +76,28 @@
     <Compile Update="Forms\DisplayProperties.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Forms\FaceMatchForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\LicensePlatesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="Forms\MotionPopup.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Forms\PasswordInputForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\PhoneCallForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\Picture3DForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="Forms\SearchCameraUrlForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\TextViewerForm.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="Forms\UpgradeForm.cs">
@@ -116,6 +161,15 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="Forms\VncClientForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\WantedPersonPicker.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\WantedPersonsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\WantedSearchForm.cs">
       <SubType>Form</SubType>
     </Compile>
   </ItemGroup>

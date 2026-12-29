@@ -110,7 +110,7 @@ namespace LiveView
         /// Connects to the database and creates it if needed. When that is not possible the user is warned
         /// and the caller falls back to the in-memory storage, so the application can still be started.
         /// </summary>
-        private static bool TryInitializeDatabase()
+        internal static bool TryInitializeDatabase()
         {
             string reason;
             var renewalOffered = false;

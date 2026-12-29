@@ -41,7 +41,6 @@
             btnRemoveAll = new System.Windows.Forms.Button();
             btnAddSelected = new System.Windows.Forms.Button();
             pHeader = new System.Windows.Forms.Panel();
-            axVideoServer = new AxVIDEOCONTROL4Lib.AxVideoServer();
             lblHost = new System.Windows.Forms.Label();
             btnAddCameras = new System.Windows.Forms.Button();
             btnRemoveSelected = new System.Windows.Forms.Button();
@@ -51,7 +50,6 @@
             pMain = new System.Windows.Forms.Panel();
             gbMain = new System.Windows.Forms.GroupBox();
             pHeader.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)axVideoServer).BeginInit();
             pFooter.SuspendLayout();
             pCameras.SuspendLayout();
             pMain.SuspendLayout();
@@ -190,7 +188,6 @@
             // 
             // pHeader
             // 
-            pHeader.Controls.Add(axVideoServer);
             pHeader.Controls.Add(lblCamerasToView);
             pHeader.Controls.Add(lblCamerasOfServer);
             pHeader.Controls.Add(cbVideoServers);
@@ -201,16 +198,6 @@
             pHeader.Name = "pHeader";
             pHeader.Size = new System.Drawing.Size(428, 70);
             pHeader.TabIndex = 0;
-            // 
-            // axVideoServer
-            // 
-            axVideoServer.Enabled = true;
-            axVideoServer.Location = new System.Drawing.Point(335, 3);
-            axVideoServer.Name = "axVideoServer";
-            axVideoServer.OcxState = (System.Windows.Forms.AxHost.State)resources.GetObject("axVideoServer.OcxState");
-            axVideoServer.Size = new System.Drawing.Size(62, 44);
-            axVideoServer.TabIndex = 4;
-            axVideoServer.Visible = false;
             // 
             // lblHost
             // 
@@ -325,7 +312,6 @@
             Shown += AddCameras_Shown;
             pHeader.ResumeLayout(false);
             pHeader.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)axVideoServer).EndInit();
             pFooter.ResumeLayout(false);
             pCameras.ResumeLayout(false);
             pMain.ResumeLayout(false);
@@ -354,6 +340,5 @@
         private System.Windows.Forms.Panel pCameras;
         private System.Windows.Forms.Panel pMain;
         private System.Windows.Forms.GroupBox gbMain;
-        private AxVIDEOCONTROL4Lib.AxVideoServer axVideoServer;
     }
 }
