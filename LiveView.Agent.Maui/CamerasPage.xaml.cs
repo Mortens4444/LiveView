@@ -74,7 +74,7 @@ namespace LiveView.Agent.Maui
             if (isReachable)
             {
                 webView.IsVisible = true;
-                webView.Source = new UrlWebViewSource { Url = $"https://{serverHost}:{WebServerPort}/mobile/" };
+                webView.Source = new UrlWebViewSource { Url = $"https://{serverHost}:{WebServerPort}/mobile/?language=en" };
             }
             else
             {

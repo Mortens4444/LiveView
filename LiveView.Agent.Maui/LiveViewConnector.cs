@@ -18,8 +18,7 @@ namespace LiveView.Agent.Maui
         private const int PingIntervalMilliseconds = 1000;
         private const int ReconnectDelayMilliseconds = 5000;
 
-        private readonly string cameraIdentifier;
-        private readonly Func<int> getCameraCaptureServerPort;
+        private readonly Func<IEnumerable<CameraFeed>> getCameras;
         private readonly Func<string, Task> stopVideoCapture;
 
         /// <summary>
@@ -33,13 +32,11 @@ namespace LiveView.Agent.Maui
         private bool started;
         private bool disposed;
 
-        /// <param name="cameraIdentifier">The name LiveView shows for the camera.</param>
-        /// <param name="getCameraCaptureServerPort">The port of the camera's capture server; 0 when it does not run.</param>
+        /// <param name="getCameras">The cameras that LiveView can watch now; it is called on a background thread.</param>
         /// <param name="stopVideoCapture">Called with the identifier of a video capture that LiveView wants to stop.</param>
-        public LiveViewConnector(string cameraIdentifier, Func<int> getCameraCaptureServerPort, Func<string, Task> stopVideoCapture)
+        public LiveViewConnector(Func<IEnumerable<CameraFeed>> getCameras, Func<string, Task> stopVideoCapture)
         {
-            this.cameraIdentifier = cameraIdentifier;
-            this.getCameraCaptureServerPort = getCameraCaptureServerPort;
+            this.getCameras = getCameras;
             this.stopVideoCapture = stopVideoCapture;
         }
 
@@ -205,10 +202,11 @@ namespace LiveView.Agent.Maui
         /// </summary>
         private void SendVideoCaptureSources(Client connection)
         {
-            var port = getCameraCaptureServerPort();
-            if (port > 0)
+            var address = GetLocalAddress(connection);
+            var cameras = String.Join(';', getCameras().Select(camera => $"{camera.Name}={address}:{camera.Port}"));
+            if (cameras.Length > 0)
             {
-                connection.Send($"{NetworkCommand.VideoCaptureSourcesResponse}|{cameraIdentifier}={GetLocalAddress(connection)}:{port}", true);
+                connection.Send($"{NetworkCommand.VideoCaptureSourcesResponse}|{cameras}", true);
             }
         }
 

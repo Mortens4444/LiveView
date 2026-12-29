@@ -1,11 +1,9 @@
 ﻿using Camera.MAUI;
 using LiveView.Agent.Maui.Services;
-using Mtf.Network;
 using Mtf.Network.EventArg;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Net;
 using System.Security.Authentication;
 
 namespace LiveView.Agent.Maui
@@ -19,6 +17,7 @@ namespace LiveView.Agent.Maui
         private const int MinFps = 1;
         private const int MaxFps = 30;
         private const int SlideMilliseconds = 250;
+        private static readonly Size PictureSize = new(1280, 720);
         private const int MaxLogLines = 200;
 
         private const string ServerAddressError = "IP address and port is needed in this format: 192.168.0.1:4444";
@@ -35,11 +34,10 @@ namespace LiveView.Agent.Maui
 
         private bool playing;
         private bool restartWhenResumed;
-        private ImageCaptureServer? imageCaptureServer;
+        private CameraSwitcher? cameraSwitcher;
         private LiveViewConnector? liveViewConnector;
         private VoiceSender? voiceSender;
         private string cameraStreamPassword = String.Empty;
-        private string? cameraName;
         private Window? window;
         private bool settingsShown = true;
         private bool logShown;
@@ -51,9 +49,9 @@ namespace LiveView.Agent.Maui
         private readonly Queue<string> logLines = new();
 
         /// <summary>
-        /// Read by the connector on a background thread; 0 while the capture server does not run.
+        /// Read by the connector on a background thread.
         /// </summary>
-        private volatile int cameraCaptureServerPort;
+        private volatile IReadOnlyList<CameraFeed> cameraFeeds = [];
 
         public ObservableCollection<CameraChoice> AvailableCameras { get; } = new();
 
@@ -73,7 +71,7 @@ namespace LiveView.Agent.Maui
                 OnPropertyChanged();
                 if (value != null)
                 {
-                    AgentSettings.SelectedCamera = value.Info.DeviceId;
+                    AgentSettings.SelectedCamera = value.Id;
                 }
             }
         }
@@ -150,7 +148,7 @@ namespace LiveView.Agent.Maui
             }
 
             var remembered = AgentSettings.SelectedCamera;
-            SelectedCamera = AvailableCameras.FirstOrDefault(camera => camera.Info.DeviceId == remembered) ?? AvailableCameras.FirstOrDefault();
+            SelectedCamera = AvailableCameras.FirstOrDefault(camera => camera.Id == remembered) ?? AvailableCameras.FirstOrDefault();
         }
 
         private async void StartStopButton_Clicked(object? sender, EventArgs e)
@@ -362,8 +360,8 @@ namespace LiveView.Agent.Maui
                 return;
             }
 
-            cameraView.Camera = settings.Camera.Info;
-            var result = await cameraView.StartCameraAsync(new Size(1280, 720));
+            cameraView.Camera = settings.Camera.Cameras[0].Info;
+            var result = await cameraView.StartCameraAsync(PictureSize);
             if (result != CameraResult.Success)
             {
                 await DisplayAlertAsync("Error", $"The camera cannot be started: {result}", "OK");
@@ -467,12 +465,18 @@ namespace LiveView.Agent.Maui
             }
 
             // The network goes down even if the camera cannot be stopped.
+            var switcher = cameraSwitcher;
             StopStreaming();
             playing = false;
             startStopButton.Text = "Start";
             serverLabel.Text = "Server: Not started";
             Log("The camera is stopped.");
             ShowStateOnButtons();
+
+            if (switcher != null)
+            {
+                await switcher.StopAsync();
+            }
 
             var result = await cameraView.StopCameraAsync();
             if (result != CameraResult.Success)
@@ -483,27 +487,23 @@ namespace LiveView.Agent.Maui
 
         private void StartStreaming(StartSettings settings)
         {
-            // LiveView gets the picture only with the camera stream password of its General options.
-            var server = new ImageCaptureServer(new CameraViewImageSource(cameraView), settings.CameraName)
-            {
-                BufferSize = settings.BufferSize,
-                FPS = settings.Fps,
-                Password = settings.Password
-            };
-            imageCaptureServer = server;
-
-            // No address: the server listens on every interface. LiveView connects to the address the agent reached it
-            // from, and that is only known once connected. The capture server owns (and disposes) the token source.
-            var listener = server.StartVideoCaptureServer(new CancellationTokenSource());
-            cameraName = settings.CameraName;
             cameraStreamPassword = settings.Password;
-            cameraCaptureServerPort = ((IPEndPoint)listener.Socket.LocalEndPoint!).Port;
-            serverLabel.Text = $"Server: listening on port {cameraCaptureServerPort}";
-            Log($"The camera '{settings.Camera.Name}' is started, port {cameraCaptureServerPort}.");
-            server.ErrorOccurred += CaptureServer_ErrorOccurred;
-            listener.ErrorOccurred += CaptureServer_ErrorOccurred;
 
-            var connector = new LiveViewConnector(settings.CameraName, () => cameraCaptureServerPort, StopVideoCaptureAsync);
+            // The first camera has the plain name: LiveView finds it whether one or all cameras are selected.
+            cameraFeeds = settings.Camera.Cameras.Select((camera, index) => new CameraFeed(index == 0 ? settings.CameraName : $"{settings.CameraName} - {camera.Name}",
+                camera, cameraView, settings.BufferSize, settings.Fps, settings.Password)).ToList();
+            foreach (var feed in cameraFeeds)
+            {
+                feed.ErrorOccurred += CameraFeed_ErrorOccurred;
+                feed.Start();
+                Log($"The camera '{feed.Camera.Name}' is started as '{feed.Name}', port {feed.Port}.");
+            }
+
+            ShowPorts();
+            cameraSwitcher = new CameraSwitcher(cameraView, PictureSize, cameraFeeds, Log);
+            cameraSwitcher.Start();
+
+            var connector = new LiveViewConnector(() => cameraFeeds.Where(feed => feed.IsRunning), StopVideoCaptureAsync);
             connector.StatusChanged += LiveViewConnector_StatusChanged;
             liveViewConnector = connector;
             connector.Start(settings.ServerHost, settings.ServerPort);
@@ -519,16 +519,21 @@ namespace LiveView.Agent.Maui
                 connector.Dispose();
             }
 
-            StopCaptureServer();
+            _ = cameraSwitcher?.StopAsync();
+            cameraSwitcher = null;
+            foreach (var feed in cameraFeeds)
+            {
+                feed.Dispose();
+            }
+
+            cameraFeeds = [];
             connectionLabel.Text = "LiveView: Not connected";
         }
 
-        private void StopCaptureServer()
+        private void ShowPorts()
         {
-            cameraCaptureServerPort = 0;
-            var server = imageCaptureServer;
-            imageCaptureServer = null;
-            server?.Dispose();
+            var ports = cameraFeeds.Where(feed => feed.IsRunning).Select(feed => feed.Port).ToList();
+            serverLabel.Text = ports.Count == 0 ? "Server: Stopped by LiveView" : $"Server: listening on port {String.Join(", ", ports)}";
         }
 
         /// <summary>
@@ -539,10 +544,10 @@ namespace LiveView.Agent.Maui
         {
             return MainThread.InvokeOnMainThreadAsync(() =>
             {
-                if (imageCaptureServer != null && videoCaptureId == cameraName)
+                if (cameraFeeds.FirstOrDefault(feed => feed.IsRunning && feed.Name == videoCaptureId) is CameraFeed feed)
                 {
-                    StopCaptureServer();
-                    serverLabel.Text = "Server: Stopped by LiveView";
+                    feed.Dispose();
+                    ShowPorts();
                 }
             });
         }
@@ -560,7 +565,7 @@ namespace LiveView.Agent.Maui
             });
         }
 
-        private void CaptureServer_ErrorOccurred(object? sender, ExceptionEventArgs e)
+        private void CameraFeed_ErrorOccurred(object? sender, ExceptionEventArgs e)
         {
             if (e.Exception is not AuthenticationException)
             {

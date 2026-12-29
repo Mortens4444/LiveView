@@ -78,7 +78,7 @@ namespace LiveView.Agent.Maui
         /// <returns>The picture, and how many degrees it has to be turned (the phone is not held upright).</returns>
         private (Bitmap? Bitmap, float Rotation) TakePicture()
         {
-            if (cameraView.Handler?.PlatformView is not ViewGroup group || group.GetChildAt(0) is not TextureView { IsAvailable: true, Width: > 0, Height: > 0 } textureView)
+            if (GetTextureView(cameraView) is not { IsAvailable: true, Width: > 0, Height: > 0 } textureView)
             {
                 return (null, 0);
             }
@@ -93,6 +93,19 @@ namespace LiveView.Agent.Maui
             var scale = LongerSide / MathF.Max(width, height);
             var bitmap = textureView.GetBitmap((int)MathF.Round(width * scale), (int)MathF.Round(height * scale));
             return (bitmap, MathF.Round(MathF.Atan2(sides[1], sides[0]) * 180 / MathF.PI));
+        }
+
+        /// <summary>
+        /// Another value for every picture that the preview shows.
+        /// </summary>
+        public static long GetPictureTime(CameraView cameraView)
+        {
+            return GetTextureView(cameraView)?.SurfaceTexture?.Timestamp ?? 0;
+        }
+
+        private static TextureView? GetTextureView(CameraView cameraView)
+        {
+            return (cameraView.Handler?.PlatformView as ViewGroup)?.GetChildAt(0) as TextureView;
         }
 
         private static byte[]? EncodePng(Bitmap bitmap)
@@ -121,6 +134,14 @@ namespace LiveView.Agent.Maui
             using var memoryStream = new MemoryStream();
             await stream.CopyToAsync(memoryStream, token).ConfigureAwait(false);
             return memoryStream.Length == 0 ? null : memoryStream.ToArray();
+        }
+
+        /// <summary>
+        /// Another value for every picture that the preview shows. It is not known here, so it only changes with the time.
+        /// </summary>
+        public static long GetPictureTime(CameraView cameraView)
+        {
+            return Environment.TickCount64;
         }
 #endif
     }

@@ -67,6 +67,9 @@ const texts = {
     }
 };
 
-export const language = navigator.language.toLowerCase().startsWith('hu') ? 'hu' : 'en';
+/** The language of the browser, unless the address asks for one (?language=en): the phone app is only in English, so its page is too. */
+const requested = new URLSearchParams(location.search).get('language') ?? navigator.language;
+
+export const language = requested.toLowerCase().startsWith('hu') ? 'hu' : 'en';
 
 export const text = key => texts[language][key];

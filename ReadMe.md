@@ -294,8 +294,9 @@ This document serves as a reference for setting up and configuring the LiveView 
 
 1. In the app give the address of LiveView (`192.168.0.10:4444`) and the camera stream password of its general options (**Camera streams** tab), and tap **Start**. The app remembers the settings. They slide away after the start; the **Settings** button brings them back, with the **Stop** button.
 2. The phone appears in the camera list of the Control Center while it is connected. To put it on a map or to give it a name, add a camera with the full screen mode `VideoSource`, and choose the video source of the phone.
-3. When there is no picture, open the **Log** in the app. The `⚠` sign on the button tells that the phone is not connected, or that LiveView uses another password.
-4. If the phone cannot reach LiveView, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView agents on the local network' -Direction Inbound -Protocol TCP -LocalPort 4444 -Profile Private -RemoteAddress LocalSubnet -Action Allow`
+3. With **All Cameras** every camera of the phone is a separate video source: the first one has the name of the phone, the others e.g. `Camera - Front Camera`. A phone usually opens only one camera at a time, so those that are watched take turns: each is live for 3 seconds, meanwhile the others show their last picture. A camera that is watched alone is always live.
+4. When there is no picture, open the **Log** in the app. The `⚠` sign on the button tells that the phone is not connected, or that LiveView uses another password.
+5. If the phone cannot reach LiveView, let the port in once, as administrator: `New-NetFirewallRule -DisplayName 'LiveView agents on the local network' -Direction Inbound -Protocol TCP -LocalPort 4444 -Profile Private -RemoteAddress LocalSubnet -Action Allow`
 
 Without LiveView the picture of the phone can be watched in [LiveView Agent Viewer](https://github.com/Mortens4444/LiveView.Agent.Viewer), a minimal Windows application.
 

@@ -42,6 +42,8 @@
             <Label Style="{StaticResource Body}"
                    Text="4. Camera: the front or the back camera. When the phone tells several on one side, their angle of view is beside their name: the larger the angle, the more the camera sees. Some phones tell the same camera twice, once with a narrower picture." />
             <Label Style="{StaticResource Body}"
+                   Text="    All Cameras: every camera of the phone is a separate camera in LiveView. The first one has the name of the phone, the name of the others also tells which one it is, for example &quot;Camera - Front Camera&quot;. A phone usually opens only one camera at a time, so those that somebody watches take turns: each is live for 3 seconds, meanwhile the others show their last picture. When only one is watched, it is always live." />
+            <Label Style="{StaticResource Body}"
                    Text="5. Frames/s: 1 to 30 (10 by default). Fewer frames use less battery and network." />
             <Label Style="{StaticResource Body}"
                    Text="6. Buffer: the size of the socket buffer, leave it at 409600 unless you have a reason to change it." />
