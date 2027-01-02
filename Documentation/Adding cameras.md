@@ -166,6 +166,7 @@ The screen of another computer can be recorded without the recorder too: **Tools
 |---|---|
 | Nothing, and the camera has a password | `{username}:{password}@` is in the stream URL. |
 | A camera that worked does not answer any more after wrong passwords | Many cameras lock themselves after refused logins. Wait or restart the camera, then use the right password. |
+| "The camera refuses the username or the password." | In the mode `FFMpeg` the window does not try it again, so that the camera does not lock itself. Type the right login in the properties of the camera, press **Save** (the recorder gets it too), then open the camera again. |
 | "No permission" | Step 4. |
 | Nothing from an RTSP camera | The mode is not `MortoGraphy`; try `Vlc` or `FFMpeg`. |
 | An RTSP camera starts with a colour bar for some seconds | In the mode `FFMpeg` the picture starts with the first whole image of the camera, some send one only every few seconds. A shorter key frame (I-frame) interval in the settings of the camera makes it faster. |

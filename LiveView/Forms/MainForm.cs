@@ -4,14 +4,17 @@ using Database.Services;
 using LiveView.Core.Services;
 using LiveView.Interfaces;
 using LiveView.Presenters;
+using LiveView.Services.Coloring;
 using Mtf.Controls;
 using Mtf.Extensions;
 using Mtf.HardwareKey;
+using Mtf.LanguageService;
 using Mtf.Permissions.Attributes;
 using Mtf.Permissions.Enums;
 using System;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace LiveView.Forms
@@ -34,13 +37,28 @@ namespace LiveView.Forms
 
         public PasswordBox TbPassword => tbPassword;
 
-        public Label LblPassword => lblPassword;
-
-        public GroupBox GbPrimaryLogon => gbPrimaryLogon;
-
-        public Button BtnLoginLogoutPrimary => btnLoginLogoutPrimary;
-
         public ListView LvUserEvents => lvUserEvents;
+
+        public void ShowUsedParts(string username)
+        {
+            var isLoggedIn = username != null;
+            gbPrimaryLogon.Visible = !isLoggedIn;
+            tsmiLogout.Visible = isLoggedIn;
+            tsmiLogout.Text = $"{Lng.Elem("Logout")} ({username})";
+
+            // The default event always exists: there is nothing to choose while it is the only one.
+            var hasEvents = lvUserEvents.Items.Count > 1;
+            var hasPorts = lvInputOutputPorts.Items.Count > 0 || tvInputOutputPorts.Nodes.Cast<TreeNode>().Any(root => root.Nodes.Count > 0);
+            gbUserEvents.Visible = hasEvents;
+            lvInputOutputPorts.Visible = splitter2.Visible = lvInputOutputPorts.Items.Count > 0;
+            tvInputOutputPorts.Visible = hasPorts;
+            splitter4.Visible = hasPorts && hasEvents;
+            pLeft.Visible = splitter.Visible = !isLoggedIn || hasEvents || hasPorts;
+            pRightBottom.Visible = splitter3.Visible = lvPortEvents.Items.Count > 0;
+            pLeftBottom.PerformLayout();
+            pLeft.PerformLayout();
+            pMain.PerformLayout();
+        }
 
         static MainForm()
         {
@@ -70,6 +88,12 @@ namespace LiveView.Forms
         {
             InitializeComponent();
             tbPassword.ShowRealPasswordLength = AppConfig.GetBoolean(Database.Constants.ProtectPasswordLength);
+            if (DarkMode.IsOn)
+            {
+                pbMap.BackColor = SystemColors.Control;
+            }
+
+            ShowUsedParts(null);
         }
 
         private void MainForm_Shown(object sender, EventArgs e)
@@ -258,16 +282,14 @@ namespace LiveView.Forms
             presenter.Exit();
         }
 
-        private void BtnLoginLogoutPrimary_Click(object sender, EventArgs e)
+        private void BtnLogin_Click(object sender, EventArgs e)
         {
-            if (permissionManager.CurrentUser == null)
-            {
-                presenter.Login();
-            }
-            else
-            {
-                presenter.Logout();
-            }
+            presenter.Login();
+        }
+
+        private void TsmiLogout_Click(object sender, EventArgs e)
+        {
+            presenter.Logout();
         }
 
         public ToolStripMenuItem TsmiPositioningMousePointer => tsmiPositioningMousePointer;

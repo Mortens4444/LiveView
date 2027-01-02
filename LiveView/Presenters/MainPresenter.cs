@@ -312,6 +312,7 @@ namespace LiveView.Presenters
             LocalAgentStarter.StartWhenTurnedOn(generalOptionsRepository, Logger);
             LoadFirstMap();
             LoadEvents();
+            Globals.UserEventsChanged += (sender, e) => LoadEvents();
             CheckLanguageFile();
             StartJoystick();
             StartRecorderMotionMonitor();
@@ -371,6 +372,20 @@ namespace LiveView.Presenters
                 result.SubItems.Add(userEvent.Note);
                 return result;
             });
+
+            // The permissions of a deleted event are not valid any more.
+            var actualUserEvent = PermissionSetter.ActualUserEvent;
+            if (actualUserEvent != null && permissionManager.CurrentUser != null && userEvents.All(userEvent => userEvent.Id != actualUserEvent.Id))
+            {
+                ChangeEvent(null);
+            }
+
+            ShowUsedParts();
+        }
+
+        private void ShowUsedParts()
+        {
+            view.ShowUsedParts(permissionManager.CurrentUser?.Username);
         }
 
         private void StartServer()
@@ -437,7 +452,7 @@ namespace LiveView.Presenters
 
         private void ShowControlCenter()
         {
-            if (generalOptionsRepository.Get(Setting.OpenControlCenterWhenProgramStarts, true))
+            if (generalOptionsRepository.Get(Setting.OpenControlCenterWhenProgramStarts, true) && generalOptionsRepository.Get(Setting.ControlCenterIsOpen, true))
             {
                 if (Globals.ControlCenter != null)
                 {
@@ -663,6 +678,7 @@ namespace LiveView.Presenters
             Lng.DefaultLanguage = Enum.TryParse(implementedLanguage.ToString(), out Mtf.LanguageService.Enums.Language selectedLanguage) ? selectedLanguage : Mtf.LanguageService.Enums.Language.Hungarian;
             LiveViewTranslator.Translate();
             Translator.Translate(view.GetSelf());
+            generalOptionsRepository.Set(Setting.DarkMode, personalOptionsRepository.Get(Setting.DarkMode, userId, true));
             ShowControlCenter();
         }
 
@@ -826,7 +842,6 @@ namespace LiveView.Presenters
                 }
             }
 
-            ChangeControlsOnLogin(user.Username);
             return result;
         }
 
@@ -1009,7 +1024,7 @@ namespace LiveView.Presenters
                     LoadLanguage(permissionUser.Tag.Id);
                     mapLoader?.RefreshCameraPictures();
                     licensePlateMonitor?.RefreshCameras();
-                    ChangeControlsOnLogin(user.Username);
+                    ChangeControlsOnLogin();
                     OpenCameraAfterLogin();
                 }
             }
@@ -1055,26 +1070,18 @@ namespace LiveView.Presenters
             }
         }
 
-        private void ChangeControlsOnLogin(string username)
+        private void ChangeControlsOnLogin()
         {
-            view.TbUsername.ReadOnly = true;
-            view.TbUsername.Text = username;
-            view.LblPassword.Visible = false;
-            view.TbPassword.Visible = false;
-            view.GbPrimaryLogon.Size = new Size(253, 111);
-            view.BtnLoginLogoutPrimary.Text = Lng.Elem("Logout");
+            view.TbPassword.Text = String.Empty;
+            ShowUsedParts();
             Globals.ControlCenter?.SetImagesEnabledState();
         }
 
         private void ChangeControlsOnLogout()
         {
-            view.TbUsername.ReadOnly = false;
             view.TbUsername.Text = String.Empty;
-            view.LblPassword.Visible = true;
-            view.TbPassword.Visible = true;
             view.TbPassword.Text = String.Empty;
-            view.GbPrimaryLogon.Size = new Size(253, 161);
-            view.BtnLoginLogoutPrimary.Text = Lng.Elem("Login");
+            ShowUsedParts();
             Globals.ControlCenter?.SetImagesEnabledState();
         }
 
@@ -1100,6 +1107,7 @@ namespace LiveView.Presenters
                 LoadLanguage(user.Tag.Id);
                 mapLoader?.RefreshCameraPictures();
                 licensePlateMonitor?.RefreshCameras();
+                ChangeControlsOnLogin();
                 OpenCameraAfterLogin();
             }
         }

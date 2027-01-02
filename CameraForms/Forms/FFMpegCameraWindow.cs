@@ -12,6 +12,7 @@ using LiveView.Core.Extensions;
 using LiveView.Core.Services;
 using LiveView.Core.Services.Pipe;
 using Microsoft.Extensions.DependencyInjection;
+using Mtf.LanguageService;
 using Mtf.Permissions.Services;
 using System;
 using System.Drawing;
@@ -154,6 +155,15 @@ namespace CameraForms.Forms
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             fFmpegWindow.ReconnectDelay = CameraReconnection.Delay;
             OsdSetter.SetInfo(this, fFmpegWindow, gridCamera, osdSettings, text);
+            fFmpegWindow.LoginRefused -= ShowLoginRefused;
+            fFmpegWindow.LoginRefused += ShowLoginRefused;
+        }
+
+        /// <summary>The window does not try it again: many cameras lock themselves after a few refused logins. The clock of the overlay text would overwrite the message.</summary>
+        private void ShowLoginRefused()
+        {
+            OsdSetter.StopClock(this);
+            fFmpegWindow.OverlayText = Lng.Elem("The camera refuses the username or the password.");
         }
 
         private void OnExit()

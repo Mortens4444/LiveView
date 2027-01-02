@@ -6,6 +6,7 @@ using LiveView.Core.Services.Logging;
 using LiveView.Core.Services.Net;
 using LiveView.Forms;
 using LiveView.Services;
+using LiveView.Services.Coloring;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.MessageBoxes;
@@ -60,6 +61,7 @@ namespace LiveView
                 ExceptionHandler.SetLogger(new ExceptionHandlerLogger(exceptionLogger));
 
                 StartupDataInitializer.Initialize(serviceProvider);
+                DarkMode.Start(serviceProvider.GetRequiredService<IGeneralOptionsRepository>());
                 EnsureCameraStreamPassword(exceptionLogger);
 
                 var mainForm = serviceProvider.GetRequiredService<MainForm>();

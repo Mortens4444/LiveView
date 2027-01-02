@@ -207,6 +207,7 @@ namespace LiveView.Presenters
 
                 userEventRepository.Insert(userEvent);
                 view.CbEvents.AddItemsAndSelectFirst(userEventRepository.SelectAll());
+                Globals.OnUserEventsChanged();
             }
             catch (Exception ex)
             {
@@ -238,6 +239,7 @@ namespace LiveView.Presenters
 
                 userEventRepository.Delete(userEvent.Id);
                 view.CbEvents.AddItemsAndSelectFirst(userEventRepository.SelectAll());
+                Globals.OnUserEventsChanged();
             }
             catch (Exception ex)
             {
@@ -265,6 +267,7 @@ namespace LiveView.Presenters
 
                 existingUserEvent.Note = userEvent.Note;
                 userEventRepository.Update(existingUserEvent);
+                Globals.OnUserEventsChanged();
             }
             catch (Exception ex)
             {

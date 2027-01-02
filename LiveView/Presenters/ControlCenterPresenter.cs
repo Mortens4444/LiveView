@@ -310,10 +310,40 @@ namespace LiveView.Presenters
         {
             view.InitializeMouseUpdateTimer(view.PDisplayDevices);
 
-            view.LvSequences.AddItems(sequenceRepository.SelectAll(), sequence => new ListViewItem(sequence.Name) { Tag = sequence });
-            view.LvTemplates.AddItems(templateRepository.SelectAll(), template => new ListViewItem(template.TemplateName) { Tag = template });
+            view.SectionHeights = generalOptionsRepository.Get(Setting.ControlCenterSectionHeights, String.Empty);
+            LoadLists();
+
+            // Load runs twice for the first Control Center (see MainPresenter), and a new Control Center is opened at every login.
+            Globals.SequencesOrTemplatesChanged -= SequencesOrTemplates_Changed;
+            Globals.SequencesOrTemplatesChanged += SequencesOrTemplates_Changed;
+            view.GetSelf().Disposed += (sender, e) => Globals.SequencesOrTemplatesChanged -= SequencesOrTemplates_Changed;
 
             RefreshAgents();
+        }
+
+        private void LoadLists()
+        {
+            var sequences = sequenceRepository.SelectAll();
+            var templates = templateRepository.SelectAll();
+            view.LvSequences.AddItems(sequences, sequence => new ListViewItem(sequence.Name) { Tag = sequence });
+            view.LvTemplates.AddItems(templates, template => new ListViewItem(template.TemplateName) { Tag = template });
+            view.ShowLists(sequences.Count > 0, templates.Count > 0);
+        }
+
+        private void SequencesOrTemplates_Changed(object sender, EventArgs e)
+        {
+            view.InvokeAction(LoadLists);
+        }
+
+        public void SaveSectionHeights()
+        {
+            generalOptionsRepository.Set(Setting.ControlCenterSectionHeights, view.SectionHeights);
+        }
+
+        /// <summary>At the next start of LiveView the Control Center is opened only when it is open now.</summary>
+        public void SaveIsOpen(bool isOpen)
+        {
+            generalOptionsRepository.Set(Setting.ControlCenterIsOpen, isOpen);
         }
 
         public void RefreshAgents()
@@ -546,6 +576,7 @@ namespace LiveView.Presenters
         {
             try
             {
+                view.ShowActiveSequence(sequenceProcess != null);
                 if (sequenceProcess == null)
                 {
                     selectedSequenceProcess = null;

@@ -38,12 +38,12 @@ namespace LiveView.Recording
         public const string UserName = "liveview";
 
         /// <summary>How far back a replay starts.</summary>
-        public static readonly TimeSpan ReplayDuration = TimeSpan.FromSeconds(5);
+        public static readonly TimeSpan ReplayDuration = TimeSpan.FromSeconds(3);
 
         private const string ReplaySuffix = "/replay";
 
         /// <summary>The replay is played this many times faster than the images arrived.</summary>
-        private const double ReplaySpeed = 2;
+        private const double ReplaySpeed = 4;
 
         /// <summary>At most this much is kept of the images of a camera for the replay.</summary>
         private const long MaxReplayBytes = 32L << 20;
@@ -353,18 +353,21 @@ namespace LiveView.Recording
             }
         }
 
-        /// <summary>Sends the images of the last <see cref="ReplayDuration"/> until the viewer reaches the newest one; returns the last image sent.</summary>
+        /// <summary>
+        /// Sends the images of the last <see cref="ReplayDuration"/> until the viewer reaches the newest one; returns the last image sent.
+        /// A viewer too slow for every image gets fewer of them, so it reaches the present in the same time.
+        /// </summary>
         private static async Task<byte[]> ReplayAsync(SslStream stream, Feed feed, Task closed, CancellationToken cancellationToken)
         {
             var started = Stopwatch.StartNew();
-            var current = feed.GetNext(0);
+            var current = feed.GetNext(0, 0);
             byte[] sent = null;
             while (current != null && started.Elapsed < MaxReplayTime && !closed.IsCompleted)
             {
                 var sending = Stopwatch.StartNew();
                 await WriteFrameAsync(stream, current.Jpeg, cancellationToken).ConfigureAwait(false);
                 sent = current.Jpeg;
-                var next = feed.GetNext(current.Number);
+                var next = feed.GetNext(current.Number, current.ArrivedAt + (long)(sending.ElapsedMilliseconds * ReplaySpeed));
                 if (next != null)
                 {
                     var wait = TimeSpan.FromMilliseconds((next.ArrivedAt - current.ArrivedAt) / ReplaySpeed);
@@ -558,12 +561,12 @@ namespace LiveView.Recording
                 previous.TrySetResult(true);
             }
 
-            /// <summary>The oldest kept image after the one with this number; null when there is no newer one.</summary>
-            public ReplayFrame GetNext(long number)
+            /// <summary>The newest image that arrived until this time, but at least the next one after the image with this number; null when there is no newer one.</summary>
+            public ReplayFrame GetNext(long number, long time)
             {
                 lock (sync)
                 {
-                    return replayFrames.FirstOrDefault(item => item.Number > number);
+                    return replayFrames.LastOrDefault(item => item.Number > number && item.ArrivedAt <= time) ?? replayFrames.FirstOrDefault(item => item.Number > number);
                 }
             }
 

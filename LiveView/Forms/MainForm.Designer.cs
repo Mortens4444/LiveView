@@ -49,7 +49,7 @@ namespace LiveView.Forms
             tsmiGridManagement = new ToolStripMenuItem();
             tssSeparator = new ToolStripSeparator();
             tsmiServerAndCameraManagement = new ToolStripMenuItem();
-            btnLoginLogoutPrimary = new Button();
+            btnLogin = new Button();
             tbPassword = new Mtf.Controls.PasswordBox();
             lblPassword = new Label();
             tbUsername = new TextBox();
@@ -64,6 +64,7 @@ namespace LiveView.Forms
             tsslServerData = new ToolStripStatusLabel();
             tsslOsUptime = new ToolStripStatusLabel();
             tsslJoystick = new ToolStripStatusLabel();
+            tsmiLogout = new ToolStripMenuItem();
             tsmiExit = new ToolStripMenuItem();
             tsmiLicense = new ToolStripMenuItem();
             tsmiMain = new ToolStripMenuItem();
@@ -259,17 +260,17 @@ namespace LiveView.Forms
             tsmiServerAndCameraManagement.Text = "Server and camera management";
             tsmiServerAndCameraManagement.Click += TsmiServerAndCameraManagement_Click;
             // 
-            // btnLoginLogoutPrimary
+            // btnLogin
             // 
-            btnLoginLogoutPrimary.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            btnLoginLogoutPrimary.Location = new System.Drawing.Point(7, 126);
-            btnLoginLogoutPrimary.Margin = new Padding(4, 3, 4, 3);
-            btnLoginLogoutPrimary.Name = "btnLoginLogoutPrimary";
-            btnLoginLogoutPrimary.Size = new System.Drawing.Size(234, 27);
-            btnLoginLogoutPrimary.TabIndex = 18;
-            btnLoginLogoutPrimary.Text = "Login";
-            btnLoginLogoutPrimary.UseVisualStyleBackColor = true;
-            btnLoginLogoutPrimary.Click += BtnLoginLogoutPrimary_Click;
+            btnLogin.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            btnLogin.Location = new System.Drawing.Point(7, 126);
+            btnLogin.Margin = new Padding(4, 3, 4, 3);
+            btnLogin.Name = "btnLogin";
+            btnLogin.Size = new System.Drawing.Size(234, 27);
+            btnLogin.TabIndex = 18;
+            btnLogin.Text = "Login";
+            btnLogin.UseVisualStyleBackColor = true;
+            btnLogin.Click += BtnLogin_Click;
             // 
             // tbPassword
             // 
@@ -390,6 +391,14 @@ namespace LiveView.Forms
             tsslJoystick.Name = "tsslJoystick";
             tsslJoystick.Size = new System.Drawing.Size(48, 17);
             tsslJoystick.Text = "Joystick";
+            // 
+            // tsmiLogout
+            // 
+            tsmiLogout.Name = "tsmiLogout";
+            tsmiLogout.Size = new System.Drawing.Size(57, 20);
+            tsmiLogout.Text = "Logout";
+            tsmiLogout.Visible = false;
+            tsmiLogout.Click += TsmiLogout_Click;
             // 
             // tsmiExit
             // 
@@ -766,7 +775,7 @@ namespace LiveView.Forms
             // gbPrimaryLogon
             // 
             gbPrimaryLogon.BackColor = System.Drawing.Color.Silver;
-            gbPrimaryLogon.Controls.Add(btnLoginLogoutPrimary);
+            gbPrimaryLogon.Controls.Add(btnLogin);
             gbPrimaryLogon.Controls.Add(tbPassword);
             gbPrimaryLogon.Controls.Add(lblPassword);
             gbPrimaryLogon.Controls.Add(tbUsername);
@@ -939,7 +948,7 @@ namespace LiveView.Forms
             // 
             // msMenu
             // 
-            msMenu.Items.AddRange(new ToolStripItem[] { tsmiControlCenter, tsmiMain, tsmiUsers, tsmiOptions, tsmiTools, tsmiHelp, tsmiExit });
+            msMenu.Items.AddRange(new ToolStripItem[] { tsmiControlCenter, tsmiMain, tsmiUsers, tsmiOptions, tsmiTools, tsmiHelp, tsmiLogout, tsmiExit });
             msMenu.LayoutStyle = ToolStripLayoutStyle.Flow;
             msMenu.Location = new System.Drawing.Point(0, 0);
             msMenu.Name = "msMenu";
@@ -1003,7 +1012,7 @@ namespace LiveView.Forms
         private System.Windows.Forms.ToolStripMenuItem tsmiGridManagement;
         private System.Windows.Forms.ToolStripSeparator tssSeparator;
         private System.Windows.Forms.ToolStripMenuItem tsmiServerAndCameraManagement;
-        private System.Windows.Forms.Button btnLoginLogoutPrimary;
+        private System.Windows.Forms.Button btnLogin;
         private Mtf.Controls.PasswordBox tbPassword;
         private System.Windows.Forms.Label lblPassword;
         private System.Windows.Forms.TextBox tbUsername;
@@ -1015,6 +1024,7 @@ namespace LiveView.Forms
         private System.Windows.Forms.ToolStripStatusLabel tsslSpaceHolder;
         private System.Windows.Forms.ToolStripStatusLabel tsslLoggedOnUser;
         private System.Windows.Forms.StatusStrip ssStatusStrip;
+        private System.Windows.Forms.ToolStripMenuItem tsmiLogout;
         private System.Windows.Forms.ToolStripMenuItem tsmiExit;
         private System.Windows.Forms.ToolStripMenuItem tsmiLicense;
         private System.Windows.Forms.ToolStripMenuItem tsmiMain;

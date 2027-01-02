@@ -72,6 +72,10 @@ namespace LiveView.Forms
                 colorizeControlsService.ColorizeControl(this, Setting.GroupBoxBackgroundColor, Setting.GroupBoxForeColor, Color.FromArgb(50, 50, 50), Color.White);
                 colorizeControlsService.ColorizeControls(Controls);
             }
+            else if (DarkMode.IsOn)
+            {
+                DarkMode.Colorize(this);
+            }
         }
 
         public void InvokeAction(Action action)

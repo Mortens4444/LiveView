@@ -94,5 +94,11 @@
         CompressPicturesOfThisComputer,
         /// <summary>So many of the wanted persons who look the most alike are shown by the Face match window when it searches the whole list.</summary>
         WantedPersonMatchCount,
+        /// <summary>The Control Center was open when LiveView was used the last time: it is opened with the program only then.</summary>
+        ControlCenterIsOpen,
+        /// <summary>The heights of the parts of the Control Center that the user can change: sequences;displays;templates.</summary>
+        ControlCenterSectionHeights,
+        /// <summary>Dark windows; on by default. A personal option; the general option with the same name is the choice of the last user: nobody is logged in yet when LiveView starts.</summary>
+        DarkMode,
     }
 }

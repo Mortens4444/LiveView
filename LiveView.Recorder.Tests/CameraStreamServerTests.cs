@@ -159,6 +159,47 @@ namespace LiveView.Recorder.Tests
             }
         }
 
+        /// <summary>The motion window should show the present soon, also when it is too slow for every image.</summary>
+        [Test]
+        public async Task ASlowViewerOfAReplayReachesThePresentSoon()
+        {
+            // 1.5 seconds of a camera with 10 big images per second. The viewer needs 100 ms for each: without leaving images out it would never catch up.
+            const int imageSize = 2_000_000;
+            byte[] Create(int number)
+            {
+                var image = new byte[imageSize];
+                (image[0], image[1], image[2]) = (0xFF, 0xD8, 0xFF);
+                image[3] = (byte)number;
+                (image[imageSize - 2], image[imageSize - 1]) = (0xFF, 0xD9);
+                return image;
+            }
+
+            for (var i = 1; i <= 15; i++)
+            {
+                server.Publish(1, Create(i));
+                await Task.Delay(100);
+            }
+
+            var received = new ConcurrentQueue<byte>();
+            using (var response = await client.GetAsync($"{endpoint.BaseUrl}camera/1/replay", HttpCompletionOption.ResponseHeadersRead))
+            {
+                var reading = MjpegFrameReader.ReadFramesAsync(await response.Content.ReadAsStreamAsync(), image =>
+                {
+                    received.Enqueue(image[3]);
+                    Thread.Sleep(100);
+                }, CancellationToken.None);
+
+                Assert.That(WaitFor(() => received.Contains((byte)15)), Is.True, "the newest image was not sent");
+                var numbers = received.ToArray();
+                Assert.That(numbers[0], Is.LessThan(8), "it starts with an early image (not surely with the first one: only those of the last seconds are kept)");
+                Assert.That(numbers, Is.Ordered);
+                Assert.That(numbers, Has.Length.LessThan(12), "images are left out");
+
+                server.SetCameras(new[] { 2 });
+                _ = await Task.WhenAny(reading, Task.Delay(Timeout));
+            }
+        }
+
         [Test]
         public async Task AReplayDoesNotShowTheImagesFromBeforeALostStream()
         {

@@ -46,6 +46,8 @@ namespace LiveView.Presenters
         {
             personalOptionsRepository.Set(Setting.Language, userId, view.CbLanguages.SelectedIndex);
             personalOptionsRepository.Set(Setting.UseCustomControlColors, userId, view.ChkUseCustomColors.Checked);
+            personalOptionsRepository.Set(Setting.DarkMode, userId, view.ChkDarkMode.Checked);
+            generalOptionsRepository.Set(Setting.DarkMode, view.ChkDarkMode.Checked);
             personalOptionsRepository.Set(Setting.VideoServerIdentifierDisplayName, userId, view.RbDisplayedName.Checked);
             personalOptionsRepository.Set(Setting.VideoServerIdentifierIpAddress, userId, view.RbIpAddress.Checked);
             personalOptionsRepository.Set(Setting.VideoServerIdentifierNone, userId, view.RbNone.Checked);
@@ -68,6 +70,7 @@ namespace LiveView.Presenters
             view.SelectByIndex(view.CbLanguages, selectedLanguage);
             
             view.ChkUseCustomColors.Checked = personalOptionsRepository.Get(Setting.UseCustomControlColors, userId, false);
+            view.ChkDarkMode.Checked = personalOptionsRepository.Get(Setting.DarkMode, userId, true);
 
             view.RbDisplayedName.Checked = personalOptionsRepository.Get(Setting.VideoServerIdentifierDisplayName, userId, true);
             view.RbIpAddress.Checked = personalOptionsRepository.Get(Setting.VideoServerIdentifierIpAddress, userId, false);

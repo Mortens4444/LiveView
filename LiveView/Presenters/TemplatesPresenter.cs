@@ -52,6 +52,7 @@ namespace LiveView.Presenters
             {
                 view.LvTemplates.Items.Remove(item);
             }
+            Globals.OnSequencesOrTemplatesChanged();
         }
 
         public void Save()
@@ -64,6 +65,7 @@ namespace LiveView.Presenters
             SaveSequenceProcesses(templateId);
             logger.LogInfo(TemplateManagementPermissions.Create, "Template '{0}' has been saved.", view.TbTemplateName.Text);
             Load();
+            Globals.OnSequencesOrTemplatesChanged();
         }
 
         /*private void SaveCameraProcesses(long templateId)

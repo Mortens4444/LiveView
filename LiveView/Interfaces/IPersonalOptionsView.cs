@@ -10,6 +10,8 @@ namespace LiveView.Interfaces
 
         CheckBox ChkUseCustomColors { get; }
 
+        CheckBox ChkDarkMode { get; }
+
         RadioButton RbDisplayedName { get; }
 
         RadioButton RbIpAddress { get; }

@@ -46,6 +46,24 @@ namespace LiveView.Recorder.Tests
             }
         }
 
+        [Test]
+        public void TheLoginOfAKnownCameraIsReplacedAndTheRestStays()
+        {
+            const string url = "rtsp://192.0.2.1:554/stream?a=1&b=2";
+            var withLogin = File.Replace("\"record\": true,", "\"record\": true, \"url\": \"rtsp://192.0.2.1/old\", /* of the gate */ \"Password\": \"old\",", StringComparison.Ordinal);
+
+            var changed = RecorderSettingsEditor.SetCamera(withLogin, 1, new RecorderCameraSettings { Record = true, Name = "Other", Url = url, UserName = "operator", Password = "se\\c\"ret" });
+
+            var camera = RecorderSettings.Parse(changed).Cameras[0];
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That((camera.Name, camera.Url, camera.UserName, camera.Password, camera.Folder), Is.EqualTo(("Kapu, őrség", url, "operator", "se\\c\"ret", "D:\\Kapu")));
+                Assert.That(changed, Does.Contain("// the gate").And.Contain("/* of the gate */").And.Not.Contain("/old").And.Not.Contain("\"old\""));
+                Assert.That(RecorderSettings.Parse(changed).Cameras[1].Fingerprint, Is.EqualTo(RecorderSettings.Parse(File).Cameras[1].Fingerprint));
+                Assert.That(Set(changed, 1, true), Is.EqualTo(changed), "the login stays when it is not told");
+            }
+        }
+
         [TestCase(File)]
         [TestCase("{}")]
         [TestCase("{ \"Port\": 4446 }")]
@@ -76,6 +94,7 @@ namespace LiveView.Recorder.Tests
         [TestCase("{ \"Cameras\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", 1, "http://192.0.2.1/")]
         [TestCase("{}", 1, null, Description = "The recorder does not know the camera, and nobody told its URL.")]
         [TestCase("{}", 1, "mms://192.0.2.1/")]
+        [TestCase("{ \"Cameras\": [ { \"Id\": 1 } ] }", 1, "mms://192.0.2.1/", Description = "A known camera cannot get a stream that cannot be recorded.")]
         public void AnInvalidChangeIsRefused(string json, int id, string url)
         {
             Assert.That(() => RecorderSettingsEditor.SetCamera(json, id, new RecorderCameraSettings { Record = true, Url = url }), Throws.TypeOf<InvalidDataException>());

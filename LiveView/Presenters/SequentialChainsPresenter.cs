@@ -103,6 +103,7 @@ namespace LiveView.Presenters
             }
 
             Load();
+            Globals.OnSequencesOrTemplatesChanged();
         }
 
         public void RemoveGridFromSequence()
@@ -123,6 +124,7 @@ namespace LiveView.Presenters
                 sequenceRepository.Delete(sequence.Id);
                 logger.LogInfo(SequenceManagementPermissions.Delete, "Sequence '{0}' has been deleted.", sequence.Name);
                 Load();
+                Globals.OnSequencesOrTemplatesChanged();
             }
             else
             {

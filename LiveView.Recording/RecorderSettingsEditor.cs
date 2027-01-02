@@ -14,13 +14,13 @@ namespace LiveView.Recording
     {
         private const string CameraIndent = "    ";
 
-        /// <summary>Sets the switches of the camera, or adds the camera when it is not in the file. Returns the new text.</summary>
-        /// <exception cref="InvalidDataException">The text is not valid, or a new camera has no stream that can be recorded.</exception>
+        /// <summary>Sets the switches of the camera (and its stream with the login when it is told), or adds the camera when it is not in the file. Returns the new text.</summary>
+        /// <exception cref="InvalidDataException">The text is not valid, or the camera has no stream that can be recorded.</exception>
         public static string SetCamera(string json, int id, RecorderCameraSettings settings)
         {
             // It has to be valid before too: an error of the file is not the fault of the change.
             var isKnown = RecorderSettings.Parse(json).Cameras.Any(camera => camera.Id == id);
-            if (!isKnown && !CameraStreamReader.CanRead(settings.Url))
+            if ((!isKnown || settings.Url != null) && !CameraStreamReader.CanRead(settings.Url))
             {
                 throw new InvalidDataException("The recorder can only record a camera with an HTTP(S) MJPEG or an RTSP stream.");
             }
@@ -28,7 +28,7 @@ namespace LiveView.Recording
             var text = Encoding.UTF8.GetBytes(json);
             var places = FindPlaces(text, id);
             var newLine = json.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            var edits = isKnown ? GetSwitchEdits(text, places, settings) : new List<Edit> { GetNewCameraEdit(places, id, settings, newLine) };
+            var edits = isKnown ? GetCameraEdits(text, places, settings) : new List<Edit> { GetNewCameraEdit(places, id, settings, newLine) };
             foreach (var edit in edits.OrderByDescending(edit => edit.Start))
             {
                 text = text.Take(edit.Start).Concat(Encoding.UTF8.GetBytes(edit.Text)).Concat(text.Skip(edit.Start + edit.Length)).ToArray();
@@ -36,7 +36,8 @@ namespace LiveView.Recording
 
             var result = Encoding.UTF8.GetString(text);
             var changed = RecorderSettings.Parse(result).Cameras.SingleOrDefault(camera => camera.Id == id);
-            if (changed == null || changed.Record != settings.Record || changed.Continuous != settings.Continuous || changed.Sound != settings.Sound)
+            if (changed == null || changed.Record != settings.Record || changed.Continuous != settings.Continuous || changed.Sound != settings.Sound
+                || (settings.Url != null && (changed.Url != settings.Url || (changed.UserName ?? String.Empty) != (settings.UserName ?? String.Empty) || (changed.Password ?? String.Empty) != (settings.Password ?? String.Empty))))
             {
                 throw new InvalidDataException("The settings file cannot be changed automatically, edit it by hand.");
             }
@@ -44,22 +45,30 @@ namespace LiveView.Recording
             return result;
         }
 
-        private static List<Edit> GetSwitchEdits(byte[] text, Places places, RecorderCameraSettings settings)
+        private static List<Edit> GetCameraEdits(byte[] text, Places places, RecorderCameraSettings settings)
         {
             var result = new List<Edit>();
             var missing = new StringBuilder();
             var defaults = new RecorderCamera();
-            foreach (var (name, value, defaultValue) in new[]
+            var values = new List<(string Name, object Value, object DefaultValue)>
             {
                 (nameof(settings.Record), settings.Record, defaults.Record), (nameof(settings.Continuous), settings.Continuous, defaults.Continuous), (nameof(settings.Sound), settings.Sound, defaults.Sound)
-            })
+            };
+            if (settings.Url != null)
             {
-                var newValue = value ? "true" : "false";
+                values.Add((nameof(settings.Url), settings.Url, defaults.Url));
+                values.Add((nameof(settings.UserName), settings.UserName, defaults.UserName));
+                values.Add((nameof(settings.Password), settings.Password, defaults.Password));
+            }
+
+            foreach (var (name, value, defaultValue) in values)
+            {
+                var newValue = JsonSerializer.Serialize(value, RecorderSettings.JsonOptions);
                 if (places.Properties.TryGetValue(name, out var place))
                 {
                     result.Add(new Edit(place.ValueStart, place.End - place.ValueStart, newValue));
                 }
-                else if (value != defaultValue)
+                else if (!Equals(value, defaultValue))
                 {
                     missing.Append(',').Append(GetSeparator(text, places.Properties["Id"].NameStart)).Append($"\"{name}\": {newValue}");
                 }

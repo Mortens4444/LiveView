@@ -59,6 +59,16 @@ namespace LiveView
 
         public static void OnGeneralOptionsChanged() => GeneralOptionsChanged?.Invoke(null, EventArgs.Empty);
 
+        /// <summary>A sequence or a template was created, changed or deleted: the lists of the Control Center are read again.</summary>
+        public static event EventHandler SequencesOrTemplatesChanged;
+
+        public static void OnSequencesOrTemplatesChanged() => SequencesOrTemplatesChanged?.Invoke(null, EventArgs.Empty);
+
+        /// <summary>A user event was created, changed or deleted: the list of the main window is read again.</summary>
+        public static event EventHandler UserEventsChanged;
+
+        public static void OnUserEventsChanged() => UserEventsChanged?.Invoke(null, EventArgs.Empty);
+
         public static string Uptime { get; set; }
 
         public static string SystemUptime { get; set; }

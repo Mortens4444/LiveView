@@ -29,6 +29,7 @@ namespace LiveView.Tests.Controls
         private CameraStreamServer server;
         private RecorderStatus status;
         private string error;
+        private Camera camera;
 
         [SetUp]
         public void SetUp()
@@ -64,7 +65,7 @@ namespace LiveView.Tests.Controls
         [Test]
         public void TheRecordingIsTurnedOff()
         {
-            status.Cameras.Add(new RecorderCameraStatus { Id = 5, Recorded = true, Settings = new RecorderCameraSwitches { Record = true, Sound = true } });
+            status.Cameras.Add(new RecorderCameraStatus { Id = 5, Recorded = true, Receiving = true, Settings = new RecorderCameraSwitches { Record = true, Sound = true } });
             using (var view = CreateView())
             {
                 Run(view.LoadAsync());
@@ -80,6 +81,39 @@ namespace LiveView.Tests.Controls
 
             var (id, settings) = changes.Single();
             Assert.That((id, settings.Record, settings.Sound, settings.Url, settings.Password), Is.EqualTo((5, false, true, (string)null, (string)null)), "the sound is kept, and the password is not sent when it is not needed");
+        }
+
+        /// <summary>The recorder does not try a refused login again until it gets another one.</summary>
+        [Test]
+        public void AChangedLoginIsSentToTheRecorder()
+        {
+            status.Cameras.Add(new RecorderCameraStatus { Id = 5, Recorded = true, Receiving = true, LastImageUtc = DateTime.UtcNow, Settings = new RecorderCameraSwitches { Record = true } });
+            using (var view = CreateView())
+            {
+                Run(view.LoadAsync());
+                camera.EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("new");
+
+                Assert.That(Run(view.SaveAsync()), Is.Null);
+                Assert.That(Run(view.SaveAsync()), Is.Null, "the second time there is nothing to send");
+            }
+
+            var (_, settings) = changes.Single();
+            Assert.That((settings.Record, settings.Url, settings.UserName, settings.Password), Is.EqualTo((true, "http://operator:new@192.0.2.1/video.cgi", "operator", "new")));
+        }
+
+        [TestCase(true, false, 1, Description = "The login that the recorder has may be wrong.")]
+        [TestCase(true, true, 0, Description = "It had images, so its login is good: the camera is off now.")]
+        [TestCase(false, false, 0, Description = "It is not recorded: the recorder does not connect to it.")]
+        public void TheLoginIsSentWhenTheRecorderHasNeverGotAnImage(bool isRecorded, bool hadImage, int expected)
+        {
+            status.Cameras.Add(new RecorderCameraStatus { Id = 5, Recorded = isRecorded, LastImageUtc = hadImage ? DateTime.UtcNow : (DateTime?)null, Settings = new RecorderCameraSwitches { Record = isRecorded } });
+            using (var view = CreateView())
+            {
+                Run(view.LoadAsync());
+                Assert.That(Run(view.SaveAsync()), Is.Null);
+            }
+
+            Assert.That(changes.Select(change => change.Settings.Password), Is.EqualTo(Enumerable.Repeat("pass", expected)));
         }
 
         [Test]
@@ -117,7 +151,7 @@ namespace LiveView.Tests.Controls
         private RecorderCameraView CreateView(bool mayChange = true, string url = "http://{username}:{password}@{ip_address}/video.cgi")
         {
             var recorderUrl = new RecorderEndpoint { Address = "127.0.0.1", Port = server.Port, AccessKey = "secret", CertificateHash = server.CertificateHash }.ToConnectionUrl();
-            var camera = new Camera { Id = 5, CameraName = "Gate", IpAddress = "192.0.2.1", StreamUrl = url, EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt("operator"), EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("pass") };
+            camera = new Camera { Id = 5, CameraName = "Gate", IpAddress = "192.0.2.1", StreamUrl = url, EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt("operator"), EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("pass") };
             return new RecorderCameraView(new RecorderLocator(() => recorderUrl), camera, mayChange);
         }
 

@@ -203,6 +203,7 @@ namespace LiveView.Presenters
                 });
             }
             logger.LogInfo(SequenceManagementPermissions.Create, SequenceHasBeenCreated, sequence.Name);
+            Globals.OnSequencesOrTemplatesChanged();
         }
 
         private Grid CreateGrid(Grid templateGrid, ReadOnlyCollection<GridCamera> templateGridCameras, List<KeyValuePair<string, GridCamera>> cells)

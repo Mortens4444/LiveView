@@ -32,12 +32,10 @@ namespace LiveView.Interfaces
 
         PasswordBox TbPassword { get; }
 
-        Label LblPassword { get; }
-
-        GroupBox GbPrimaryLogon { get; }
-
-        Button BtnLoginLogoutPrimary { get; }
-
         ListView LvUserEvents { get; }
+
+        /// <summary>The login takes room only while nobody is logged in; after that there is only a "Logout" menu item. The empty lists are hidden too.</summary>
+        /// <param name="username">The logged in user; null when nobody is logged in.</param>
+        void ShowUsedParts(string username);
     }
 }

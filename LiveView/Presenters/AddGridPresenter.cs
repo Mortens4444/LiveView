@@ -683,6 +683,7 @@ namespace LiveView.Presenters
                     Number = 1,
                     TimeToShow = 10
                 });
+                Globals.OnSequencesOrTemplatesChanged();
             }
 
             logger.LogInfo(GridManagementPermissions.Create, "Grid '{0}' has been saved.", view.TbGridName.Text);

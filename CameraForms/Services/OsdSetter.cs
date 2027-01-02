@@ -82,7 +82,8 @@ namespace CameraForms.Services
             clock.Start();
         }
 
-        private static void StopClock(Form form)
+        /// <summary>The overlay text stays as it is.</summary>
+        public static void StopClock(Form form)
         {
             if (Clocks.TryGetValue(form, out var clock))
             {

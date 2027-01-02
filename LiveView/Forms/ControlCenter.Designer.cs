@@ -55,7 +55,6 @@ namespace LiveView.Forms
             chCameraName = new System.Windows.Forms.ColumnHeader();
             lvCameras = new Mtf.Controls.MtfListView();
             gbCameras = new System.Windows.Forms.GroupBox();
-            splitter3 = new System.Windows.Forms.Splitter();
             cmDisplayDeviceContextMenu = new System.Windows.Forms.ContextMenuStrip(components);
             pTemplates = new System.Windows.Forms.Panel();
             gbTemplates = new System.Windows.Forms.GroupBox();
@@ -374,7 +373,7 @@ namespace LiveView.Forms
             lvCameras.ReadonlyCheckboxes = false;
             lvCameras.SameItemsColorEven = System.Drawing.Color.DarkOrange;
             lvCameras.SameItemsColorOdd = System.Drawing.Color.LightSalmon;
-            lvCameras.Size = new System.Drawing.Size(320, 130);
+            lvCameras.Size = new System.Drawing.Size(320, 182);
             lvCameras.TabIndex = 1;
             lvCameras.UseCompatibleStateImageBehavior = false;
             lvCameras.View = System.Windows.Forms.View.Details;
@@ -389,23 +388,10 @@ namespace LiveView.Forms
             gbCameras.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             gbCameras.Name = "gbCameras";
             gbCameras.Padding = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            gbCameras.Size = new System.Drawing.Size(328, 162);
+            gbCameras.Size = new System.Drawing.Size(328, 214);
             gbCameras.TabIndex = 0;
             gbCameras.TabStop = false;
             gbCameras.Text = "Select a camera to view";
-            // 
-            // splitter3
-            // 
-            splitter3.BackColor = System.Drawing.SystemColors.ControlDarkDark;
-            splitter3.Dock = System.Windows.Forms.DockStyle.Top;
-            splitter3.Location = new System.Drawing.Point(0, 540);
-            splitter3.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            splitter3.MaximumSize = new System.Drawing.Size(0, 3);
-            splitter3.MinimumSize = new System.Drawing.Size(0, 3);
-            splitter3.Name = "splitter3";
-            splitter3.Size = new System.Drawing.Size(328, 3);
-            splitter3.TabIndex = 68;
-            splitter3.TabStop = false;
             // 
             // cmDisplayDeviceContextMenu
             // 
@@ -416,11 +402,11 @@ namespace LiveView.Forms
             // pTemplates
             // 
             pTemplates.Controls.Add(gbTemplates);
-            pTemplates.Dock = System.Windows.Forms.DockStyle.Fill;
-            pTemplates.Location = new System.Drawing.Point(0, 651);
+            pTemplates.Dock = System.Windows.Forms.DockStyle.Bottom;
+            pTemplates.Location = new System.Drawing.Point(0, 700);
             pTemplates.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pTemplates.Name = "pTemplates";
-            pTemplates.Size = new System.Drawing.Size(328, 152);
+            pTemplates.Size = new System.Drawing.Size(328, 103);
             pTemplates.TabIndex = 71;
             // 
             // gbTemplates
@@ -431,7 +417,7 @@ namespace LiveView.Forms
             gbTemplates.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             gbTemplates.Name = "gbTemplates";
             gbTemplates.Padding = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            gbTemplates.Size = new System.Drawing.Size(328, 152);
+            gbTemplates.Size = new System.Drawing.Size(328, 103);
             gbTemplates.TabIndex = 0;
             gbTemplates.TabStop = false;
             gbTemplates.Text = "Templates";
@@ -457,7 +443,7 @@ namespace LiveView.Forms
             lvTemplates.ReadonlyCheckboxes = false;
             lvTemplates.SameItemsColorEven = System.Drawing.Color.DarkOrange;
             lvTemplates.SameItemsColorOdd = System.Drawing.Color.LightSalmon;
-            lvTemplates.Size = new System.Drawing.Size(320, 130);
+            lvTemplates.Size = new System.Drawing.Size(320, 81);
             lvTemplates.TabIndex = 0;
             lvTemplates.UseCompatibleStateImageBehavior = false;
             lvTemplates.View = System.Windows.Forms.View.Details;
@@ -471,8 +457,8 @@ namespace LiveView.Forms
             // splitter4
             // 
             splitter4.BackColor = System.Drawing.SystemColors.ControlDarkDark;
-            splitter4.Dock = System.Windows.Forms.DockStyle.Top;
-            splitter4.Location = new System.Drawing.Point(0, 648);
+            splitter4.Dock = System.Windows.Forms.DockStyle.Bottom;
+            splitter4.Location = new System.Drawing.Point(0, 697);
             splitter4.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             splitter4.MaximumSize = new System.Drawing.Size(0, 3);
             splitter4.MinimumSize = new System.Drawing.Size(0, 3);
@@ -480,12 +466,13 @@ namespace LiveView.Forms
             splitter4.Size = new System.Drawing.Size(328, 3);
             splitter4.TabIndex = 70;
             splitter4.TabStop = false;
+            splitter4.SplitterMoved += Splitter_SplitterMoved;
             // 
             // pFullScreenCameraController
             // 
             pFullScreenCameraController.Controls.Add(gbFullScreenCameraController);
-            pFullScreenCameraController.Dock = System.Windows.Forms.DockStyle.Top;
-            pFullScreenCameraController.Location = new System.Drawing.Point(0, 543);
+            pFullScreenCameraController.Dock = System.Windows.Forms.DockStyle.Bottom;
+            pFullScreenCameraController.Location = new System.Drawing.Point(0, 592);
             pFullScreenCameraController.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pFullScreenCameraController.Name = "pFullScreenCameraController";
             pFullScreenCameraController.Size = new System.Drawing.Size(328, 105);
@@ -874,11 +861,11 @@ namespace LiveView.Forms
             // pCameras
             // 
             pCameras.Controls.Add(gbCameras);
-            pCameras.Dock = System.Windows.Forms.DockStyle.Top;
+            pCameras.Dock = System.Windows.Forms.DockStyle.Fill;
             pCameras.Location = new System.Drawing.Point(0, 378);
             pCameras.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pCameras.Name = "pCameras";
-            pCameras.Size = new System.Drawing.Size(328, 162);
+            pCameras.Size = new System.Drawing.Size(328, 214);
             pCameras.TabIndex = 67;
             // 
             // spitter1
@@ -893,6 +880,7 @@ namespace LiveView.Forms
             spitter1.Size = new System.Drawing.Size(328, 3);
             spitter1.TabIndex = 1;
             spitter1.TabStop = false;
+            spitter1.SplitterMoved += Splitter_SplitterMoved;
             // 
             // pSequences
             // 
@@ -916,11 +904,10 @@ namespace LiveView.Forms
             // 
             // pMain
             // 
-            pMain.Controls.Add(pTemplates);
-            pMain.Controls.Add(splitter4);
-            pMain.Controls.Add(pFullScreenCameraController);
-            pMain.Controls.Add(splitter3);
             pMain.Controls.Add(pCameras);
+            pMain.Controls.Add(pFullScreenCameraController);
+            pMain.Controls.Add(splitter4);
+            pMain.Controls.Add(pTemplates);
             pMain.Controls.Add(pActiveSequence);
             pMain.Controls.Add(splitter2);
             pMain.Controls.Add(pDisplays);
@@ -956,6 +943,7 @@ namespace LiveView.Forms
             splitter2.Size = new System.Drawing.Size(328, 3);
             splitter2.TabIndex = 2;
             splitter2.TabStop = false;
+            splitter2.SplitterMoved += Splitter_SplitterMoved;
             // 
             // pDisplays
             // 
@@ -1031,7 +1019,6 @@ namespace LiveView.Forms
         private System.Windows.Forms.ColumnHeader chCameraName;
         private Mtf.Controls.MtfListView lvCameras;
         private System.Windows.Forms.GroupBox gbCameras;
-        private System.Windows.Forms.Splitter splitter3;
         private System.Windows.Forms.ContextMenuStrip cmDisplayDeviceContextMenu;
         private System.Windows.Forms.Panel pTemplates;
         private System.Windows.Forms.GroupBox gbTemplates;

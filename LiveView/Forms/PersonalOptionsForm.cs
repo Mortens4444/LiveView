@@ -20,6 +20,8 @@ namespace LiveView.Forms
 
         public CheckBox ChkUseCustomColors => chkUseCustomColors;
 
+        public CheckBox ChkDarkMode => chkDarkMode;
+
         public RadioButton RbDisplayedName => rbDisplayedName;
 
         public RadioButton RbIpAddress => rbIpAddress;

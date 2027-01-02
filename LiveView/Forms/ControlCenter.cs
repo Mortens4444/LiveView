@@ -8,6 +8,7 @@ using LiveView.Enums;
 using LiveView.Interfaces;
 using LiveView.Presenters;
 using LiveView.Services;
+using LiveView.Services.Coloring;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.LanguageService.Windows.Forms;
@@ -21,6 +22,8 @@ using System.Drawing;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using System.ComponentModel;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace LiveView.Forms
@@ -30,6 +33,11 @@ namespace LiveView.Forms
         /// <summary>Opened when the form is initialized (shown), then cleared so it is not opened again.</summary>
         private Camera camera;
         private readonly ILogger<ControlCenter> logger;
+
+        private const int SmallestSectionHeight = 40;
+
+        /// <summary>The state of the panel; its Visible property is false in a hidden window too.</summary>
+        private bool isActiveSequenceShown = true;
 
         private ControlCenterPresenter presenter;
 
@@ -52,6 +60,12 @@ namespace LiveView.Forms
         {
             InitializeComponent();
             canBeClosedAlways = true;
+            ShowActiveSequence(false);
+            if (DarkMode.IsOn)
+            {
+                // It is black.
+                pbCrossHair.BackColor = Color.Silver;
+            }
             logger = serviceProvider.GetRequiredService<ILogger<ControlCenter>>();
             if (Database.Services.DatabaseInitializer.IsInMemoryStorage)
             {
@@ -144,9 +158,64 @@ namespace LiveView.Forms
 
         public ListView LvTemplates => lvTemplates;
 
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string SectionHeights
+        {
+            get => String.Join(";", ResizableSections.Select(section => section.Height));
+            set
+            {
+                var heights = (value ?? String.Empty).Split(';');
+                var sections = ResizableSections;
+                for (var i = 0; i < Math.Min(heights.Length, sections.Length); i++)
+                {
+                    if (Int32.TryParse(heights[i], out var height) && height >= SmallestSectionHeight && height < ClientSize.Height / 2)
+                    {
+                        sections[i].Height = height;
+                    }
+                }
+            }
+        }
+
+        private Panel[] ResizableSections => new[] { pSequences, pDisplays, pTemplates };
+
+        public void ShowLists(bool hasSequences, bool hasTemplates)
+        {
+            pSequences.Visible = hasSequences;
+            spitter1.Visible = hasSequences;
+            pTemplates.Visible = hasTemplates;
+            splitter4.Visible = hasTemplates;
+            pMain.PerformLayout();
+        }
+
+        public void ShowActiveSequence(bool isShown)
+        {
+            if (isShown != isActiveSequenceShown)
+            {
+                isActiveSequenceShown = isShown;
+                pActiveSequence.Visible = isShown;
+                pMain.PerformLayout();
+            }
+        }
+
+        private void Splitter_SplitterMoved(object sender, SplitterEventArgs e)
+        {
+            presenter?.SaveSectionHeights();
+        }
+
         private void ControlCenter_Shown(object sender, EventArgs e)
         {
             Initialize();
+            presenter.SaveIsOpen(true);
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            base.OnFormClosed(e);
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                presenter?.SaveIsOpen(false);
+            }
         }
 
         public void Initialize()

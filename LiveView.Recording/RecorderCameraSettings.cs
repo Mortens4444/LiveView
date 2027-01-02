@@ -16,8 +16,10 @@
     /// </summary>
     public sealed class RecorderCameraSettings : RecorderCameraSwitches
     {
+        /// <summary>Only for a new camera: a known one keeps the name that it has in the recorder.</summary>
         public string Name { get; set; }
 
+        /// <summary>Null: the URL, the username and the password of a known camera stay as they are.</summary>
         public string Url { get; set; }
 
         public string UserName { get; set; }

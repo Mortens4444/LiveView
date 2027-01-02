@@ -51,6 +51,7 @@
             gbTexts = new System.Windows.Forms.GroupBox();
             lblTest = new System.Windows.Forms.Label();
             chkUseCustomColors = new System.Windows.Forms.CheckBox();
+            chkDarkMode = new System.Windows.Forms.CheckBox();
             lblShadowColor = new System.Windows.Forms.Label();
             pMain = new System.Windows.Forms.Panel();
             gbLanguage = new System.Windows.Forms.GroupBox();
@@ -255,6 +256,7 @@
             // gbTexts
             // 
             gbTexts.Controls.Add(lblTest);
+            gbTexts.Controls.Add(chkDarkMode);
             gbTexts.Controls.Add(chkUseCustomColors);
             gbTexts.Controls.Add(lblFontSizeSmall);
             gbTexts.Controls.Add(lblFontSizeBig);
@@ -297,6 +299,16 @@
             chkUseCustomColors.TabIndex = 6;
             chkUseCustomColors.Text = "Use custom colors";
             chkUseCustomColors.UseVisualStyleBackColor = true;
+            // 
+            // chkDarkMode
+            // 
+            chkDarkMode.AutoSize = true;
+            chkDarkMode.Location = new System.Drawing.Point(325, 190);
+            chkDarkMode.Name = "chkDarkMode";
+            chkDarkMode.Size = new System.Drawing.Size(261, 19);
+            chkDarkMode.TabIndex = 17;
+            chkDarkMode.Text = "Dark mode (from the next start of LiveView)";
+            chkDarkMode.UseVisualStyleBackColor = true;
             // 
             // lblShadowColor
             // 
@@ -384,6 +396,7 @@
         private System.Windows.Forms.Panel pMain;
         private System.Windows.Forms.GroupBox gbLanguage;
         private System.Windows.Forms.CheckBox chkUseCustomColors;
+        private System.Windows.Forms.CheckBox chkDarkMode;
         private System.Windows.Forms.Label lblTest;
     }
 }
