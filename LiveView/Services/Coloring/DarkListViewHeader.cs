@@ -14,7 +14,7 @@ namespace LiveView.Services.Coloring
         private const int LVM_GETHEADER = 0x101F;
         private const int TextMargin = 6;
 
-        private static readonly Color Background = Color.FromArgb(56, 56, 56);
+        public static readonly Color Background = Color.FromArgb(56, 56, 56);
         private static readonly Color Line = Color.FromArgb(90, 90, 90);
 
         private readonly ListView listView;
@@ -24,11 +24,14 @@ namespace LiveView.Services.Coloring
             this.listView = listView;
         }
 
-        /// <summary>The header belongs to the window handle of the list: a list that gets a new one gets a new header too.</summary>
+        /// <summary>
+        /// The header belongs to the window handle of the list: a list that gets a new one gets a new header too.
+        /// The header is made with the first column, after the HandleCreated event.
+        /// </summary>
         public static void Attach(ListView listView)
         {
             ArgumentNullException.ThrowIfNull(listView);
-            listView.HandleCreated += (sender, e) => AttachToHandle(listView);
+            listView.HandleCreated += (sender, e) => listView.BeginInvoke(new Action(() => AttachToHandle(listView)));
             if (listView.IsHandleCreated)
             {
                 AttachToHandle(listView);
@@ -60,6 +63,7 @@ namespace LiveView.Services.Coloring
             if (header != IntPtr.Zero)
             {
                 new DarkListViewHeader(listView).AssignHandle(header);
+                _ = InvalidateRect(header, IntPtr.Zero, true);
             }
         }
 
@@ -108,6 +112,11 @@ namespace LiveView.Services.Coloring
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetClientRect(IntPtr window, out NativeRectangle rectangle);
+
+        [DllImport("user32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool InvalidateRect(IntPtr window, IntPtr rectangle, [MarshalAs(UnmanagedType.Bool)] bool erase);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct NativeRectangle

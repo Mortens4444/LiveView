@@ -61,6 +61,13 @@ namespace LiveView.Forms
             InitializeComponent();
             canBeClosedAlways = true;
             ShowActiveSequence(false);
+            foreach (var list in new[] { lvSequences, lvCameras, lvTemplates })
+            {
+                // Each has one column, with the names.
+                list.ClientSizeChanged += (sender, e) => list.Columns[0].Width = list.ClientSize.Width;
+                list.Columns[0].Width = list.ClientSize.Width;
+            }
+
             if (DarkMode.IsOn)
             {
                 // It is black.

@@ -3,6 +3,7 @@ using Database.Interfaces;
 using Mtf.Controls;
 using System;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace LiveView.Services.Coloring
@@ -13,7 +14,8 @@ namespace LiveView.Services.Coloring
     /// </summary>
     public static class DarkMode
     {
-        private const float LightestDarkBrightness = 0.6F;
+        /// <summary>A color is pale (white, silver, alice blue...) when each of its parts is at least this.</summary>
+        private const int PaleColorPart = 180;
 
         private static readonly Color RowColor = Color.FromArgb(40, 40, 40);
         private static readonly Color AlternatingRowColor = Color.FromArgb(52, 60, 68);
@@ -46,16 +48,30 @@ namespace LiveView.Services.Coloring
                     DarkListViewHeader.Attach(listView);
                     break;
 
+                case ComboBox comboBox:
+                    // Windows Forms leaves those of a tab page with visual styles light.
+                    comboBox.HandleCreated += (sender, e) => comboBox.BeginInvoke(new Action(() => SetDarkTheme(comboBox)));
+                    if (comboBox.IsHandleCreated)
+                    {
+                        SetDarkTheme(comboBox);
+                    }
+
+                    break;
+
                 case LinkLabel linkLabel:
                     linkLabel.LinkColor = Color.LightSkyBlue;
                     linkLabel.VisitedLinkColor = Color.Plum;
                     break;
             }
 
-            if (!(control is PictureBox) && IsLightGray(control.BackColor))
+            if (!(control is PictureBox) && IsPale(control.BackColor))
             {
                 control.BackColor = control is ListView || control is TreeView || control is TextBoxBase ? SystemColors.Window : SystemColors.Control;
                 control.ForeColor = SystemColors.ControlText;
+                if (control is ButtonBase button)
+                {
+                    button.UseVisualStyleBackColor = true;
+                }
             }
 
             foreach (Control child in control.Controls)
@@ -64,9 +80,18 @@ namespace LiveView.Services.Coloring
             }
         }
 
-        private static bool IsLightGray(Color color)
+        private static void SetDarkTheme(ComboBox comboBox)
         {
-            return !color.IsSystemColor && color.A == Byte.MaxValue && color.R == color.G && color.G == color.B && color.GetBrightness() > LightestDarkBrightness;
+            _ = SetWindowTheme(comboBox.Handle, "DarkMode_CFD", null);
+        }
+
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int SetWindowTheme(IntPtr window, string application, string idList);
+
+        private static bool IsPale(Color color)
+        {
+            return !color.IsSystemColor && color.A == Byte.MaxValue && Math.Min(color.R, Math.Min(color.G, color.B)) >= PaleColorPart;
         }
     }
 }

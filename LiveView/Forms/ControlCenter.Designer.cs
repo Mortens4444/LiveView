@@ -51,7 +51,6 @@ namespace LiveView.Forms
             gbActiveSequence = new System.Windows.Forms.GroupBox();
             btnShowNextGrid = new System.Windows.Forms.Button();
             btnCloseFullScreenCamera = new System.Windows.Forms.Button();
-            chNumber = new System.Windows.Forms.ColumnHeader();
             chCameraName = new System.Windows.Forms.ColumnHeader();
             lvCameras = new Mtf.Controls.MtfListView();
             gbCameras = new System.Windows.Forms.GroupBox();
@@ -342,11 +341,6 @@ namespace LiveView.Forms
             btnCloseFullScreenCamera.UseVisualStyleBackColor = false;
             btnCloseFullScreenCamera.Click += BtnCloseFullScreenCamera_Click;
             // 
-            // chNumber
-            // 
-            chNumber.Text = "#";
-            chNumber.Width = 25;
-            // 
             // chCameraName
             // 
             chCameraName.Text = "Camera name";
@@ -360,7 +354,7 @@ namespace LiveView.Forms
             lvCameras.AlternatingPairColorEven = System.Drawing.Color.LightSeaGreen;
             lvCameras.AlternatingPairColorOdd = System.Drawing.Color.CadetBlue;
             lvCameras.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
-            lvCameras.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] { chCameraName, chNumber });
+            lvCameras.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] { chCameraName });
             lvCameras.CompactView = false;
             lvCameras.EnsureLastItemIsVisible = false;
             lvCameras.FirstItemIsGray = false;
@@ -1015,7 +1009,6 @@ namespace LiveView.Forms
         private System.Windows.Forms.GroupBox gbActiveSequence;
         private System.Windows.Forms.Button btnShowNextGrid;
         private System.Windows.Forms.Button btnCloseFullScreenCamera;
-        private System.Windows.Forms.ColumnHeader chNumber;
         private System.Windows.Forms.ColumnHeader chCameraName;
         private Mtf.Controls.MtfListView lvCameras;
         private System.Windows.Forms.GroupBox gbCameras;

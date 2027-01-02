@@ -63,6 +63,21 @@ namespace LiveView.Tests.Forms
         }
 
         [Test]
+        public void TheNamesFillTheListsOfTheControlCenter()
+        {
+            using (var form = new ControlCenter(serviceProvider))
+            {
+                form.Width += 100;
+                form.Controls.Find("pMain", true).Single().PerformLayout();
+
+                foreach (var list in new[] { form.LvSequences, form.LvCameras, form.LvTemplates })
+                {
+                    Assert.That((list.Columns.Count, list.Columns[0].Width), Is.EqualTo((1, list.ClientSize.Width)), list.Name);
+                }
+            }
+        }
+
+        [Test]
         public void TheHeightsOfTheControlCenterAreRestored()
         {
             using (var form = new ControlCenter(serviceProvider))
@@ -112,13 +127,40 @@ namespace LiveView.Tests.Forms
                 var list = new MtfListView { BackColor = Color.Silver, AlternatingColorEven = Color.LightBlue };
                 var marked = new Panel { BackColor = Color.Gold };
                 var picture = new PictureBox { BackColor = Color.WhiteSmoke };
-                form.Controls.AddRange(new Control[] { list, marked, picture });
+                var button = new Button { BackColor = Color.AliceBlue };
+                form.Controls.AddRange(new Control[] { list, marked, picture, button });
 
                 DarkMode.Colorize(form);
 
-                Assert.That(list.BackColor, Is.EqualTo(SystemColors.Window));
+                Assert.That((list.BackColor, button.BackColor.IsSystemColor), Is.EqualTo((SystemColors.Window, true)));
                 Assert.That(list.AlternatingColorEven.GetBrightness(), Is.LessThan(0.3));
                 Assert.That((marked.BackColor, picture.BackColor), Is.EqualTo((Color.Gold, Color.WhiteSmoke)), "a color with a meaning and a picture stay");
+            }
+        }
+
+        /// <summary>The windows are colored in their Load event, when their lists have no window handle yet.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TheHeaderOfAListIsDark(bool isListCreatedBefore)
+        {
+            using (var form = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-9000, -9000), ShowInTaskbar = false, FormBorderStyle = FormBorderStyle.None })
+            using (var bitmap = new Bitmap(200, 100))
+            {
+                var list = new MtfListView { Dock = DockStyle.Fill, View = View.Details };
+                list.Columns.Add("Name", 100);
+                form.Controls.Add(list);
+                if (isListCreatedBefore)
+                {
+                    _ = list.Handle;
+                }
+
+                form.Load += (sender, e) => DarkMode.Colorize(form);
+                form.Show();
+                Application.DoEvents();
+                list.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
+
+                Assert.That(bitmap.GetPixel(90, 10).ToArgb(), Is.EqualTo(DarkListViewHeader.Background.ToArgb()), "the header of the column");
+                Assert.That(bitmap.GetPixel(150, 10).ToArgb(), Is.EqualTo(DarkListViewHeader.Background.ToArgb()), "the header after the last column");
             }
         }
 
