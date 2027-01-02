@@ -1,5 +1,6 @@
 ﻿using Database.Interfaces;
 using Database.Models;
+using LiveView.Core.Services;
 using LiveView.Core.Services.MotionRecording;
 using LiveView.Forms;
 using LiveView.Recording;
@@ -18,6 +19,7 @@ namespace LiveView.Services.MotionRecording
     /// Asks the recorder service several times a second whether there is motion on its recorded cameras, and shows such a camera in a <see cref="MotionWindow"/>
     /// until <see cref="CloseDelay"/> after the end of the motion. A popup the user closes comes back only at the next motion.
     /// A camera that is open in full screen gets no popup: it would cover the same picture with a delayed one, for example while the user moves the camera.
+    /// While no camera is open in full screen, the joystick and the PTZ buttons of the Control Center move the camera of the topmost popup (see <see cref="MotionPopupPtz"/>).
     /// Only the cameras whose <see cref="Camera.MotionPopup"/> is set (Camera properties, Motion recording tab) and the logged in user may view are shown. Everything runs on the UI thread, except the queries of the recorder.
     /// </summary>
     public sealed class RecorderMotionMonitor : IDisposable
@@ -32,6 +34,7 @@ namespace LiveView.Services.MotionRecording
         private readonly PermissionManager<User> permissionManager;
         private readonly Func<Rectangle> getWindowBounds;
         private readonly Func<int, bool> isOpenInFullScreen;
+        private readonly MotionPopupPtz popupPtz;
         private readonly ILogger logger;
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = PollIntervalInMs };
         private readonly RecorderMotionTracker tracker = new RecorderMotionTracker();
@@ -45,12 +48,14 @@ namespace LiveView.Services.MotionRecording
 
         /// <param name="getWindowBounds">Where a full screen camera window opens now; asked at every new popup.</param>
         /// <param name="isOpenInFullScreen">Whether the camera (by its id) is open in full screen on this computer now.</param>
-        public RecorderMotionMonitor(ICameraRepository cameraRepository, PermissionManager<User> permissionManager, Func<Rectangle> getWindowBounds, Func<int, bool> isOpenInFullScreen, ILogger logger)
+        /// <param name="popupPtz">It is told which popups are seen, and which of them is the topmost one.</param>
+        public RecorderMotionMonitor(ICameraRepository cameraRepository, PermissionManager<User> permissionManager, Func<Rectangle> getWindowBounds, Func<int, bool> isOpenInFullScreen, MotionPopupPtz popupPtz, ILogger logger)
         {
             this.cameraRepository = cameraRepository ?? throw new ArgumentNullException(nameof(cameraRepository));
             this.permissionManager = permissionManager ?? throw new ArgumentNullException(nameof(permissionManager));
             this.getWindowBounds = getWindowBounds ?? throw new ArgumentNullException(nameof(getWindowBounds));
             this.isOpenInFullScreen = isOpenInFullScreen ?? throw new ArgumentNullException(nameof(isOpenInFullScreen));
+            this.popupPtz = popupPtz ?? throw new ArgumentNullException(nameof(popupPtz));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
             timer.Tick += Timer_Tick;
         }
@@ -164,12 +169,26 @@ namespace LiveView.Services.MotionRecording
 
             var form = new MotionWindow(camera.CameraName, source, getWindowBounds());
             popups[cameraId] = new OpenPopup(camera, form) { LastMotionUtc = now };
+            form.Shown += (sender, e) => ShowPopupsToPtz();
+            form.Activated += (sender, e) => ShowPopupsToPtz();
             form.FormClosed += (sender, e) =>
             {
                 popups.Remove(cameraId);
                 closedPopups[cameraId] = DateTime.UtcNow;
+                ShowPopupsToPtz();
             };
             form.Open();
+        }
+
+        /// <summary>
+        /// Which popups are seen, and in which order they cover each other. It changes when a popup appears (only with its first image, so the newest popup
+        /// is not always the topmost one), when the user clicks on one (for example on a popup of another display), and when one is closed.
+        /// The order is asked from Windows: the popups appear without taking the focus, so it is not known here which of them got above the others.
+        /// </summary>
+        private void ShowPopupsToPtz()
+        {
+            var visible = popups.Values.Where(popup => popup.Form.Visible).ToDictionary(popup => popup.Form.Handle);
+            popupPtz.SetPopups(WinAPI.SortBottomToTop(visible.Keys).Select(handle => visible[handle].Camera).ToList());
         }
 
         private bool MayView(Camera camera)

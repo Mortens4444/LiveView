@@ -30,7 +30,14 @@ namespace CameraForms.Services
         private readonly IFullScreenCameraCommandFactory fullScreenCameraCommandFactory;
         private readonly Kbd300APtz kbd300APtz;
         private readonly List<CameraFunction> cameraFunctions = new List<CameraFunction>();
+        private readonly BackgroundMessageBox messageBox = new BackgroundMessageBox();
         private volatile int runningPattern;
+
+        /// <summary>The camera got a move and no stop yet.</summary>
+        private volatile bool moving;
+
+        /// <summary>The window is being closed: a camera moved now would not get its stop any more.</summary>
+        private volatile bool exiting;
         private volatile int disposed;
         private string shownCommandError;
 
@@ -131,9 +138,15 @@ namespace CameraForms.Services
             catch (Exception ex)
             {
                 Console.Error.WriteLine($"Execution of a KBD300A message failed in full screen camera: {ex}.");
-                DebugErrorBox.Show(ex);
+                messageBox.Show(() => DebugErrorBox.Show(ex));
                 return true;
             }
+        }
+
+        /// <summary>In the background: the thread of the keyboard receives the stop of the camera too, it must not wait for the user.</summary>
+        private void ShowKeyboardError(string message)
+        {
+            messageBox.Show(() => ErrorBox.Show(Lng.Elem("General error"), message));
         }
 
         /// <summary>Every error once: a button or a joystick sends many commands, and all of them fail for the same reason.</summary>
@@ -149,7 +162,7 @@ namespace CameraForms.Services
         {
             if (!Enum.TryParse($"PTZ_Load_Preset_{presetNumber}", out CameraFunctionType functionType))
             {
-                ErrorBox.Show(Lng.Elem("General error"), $"{Lng.Elem("There is no custom command for this preset number")}: {presetNumber}.");
+                ShowKeyboardError($"{Lng.Elem("There is no custom command for this preset number")}: {presetNumber}.");
                 return;
             }
 
@@ -162,7 +175,7 @@ namespace CameraForms.Services
         {
             if (patternNumber != 1 && patternNumber != 2)
             {
-                ErrorBox.Show(Lng.Elem("General error"), $"{Lng.Elem("There is no pattern with this number")}: {patternNumber}. 1: {Lng.Elem(CameraFunctionType.PTZ_Start_Vertical_Patrol.GetDescription())}, 2: {Lng.Elem(CameraFunctionType.PTZ_Start_Horizontal_Patrol.GetDescription())}.");
+                ShowKeyboardError($"{Lng.Elem("There is no pattern with this number")}: {patternNumber}. 1: {Lng.Elem(CameraFunctionType.PTZ_Start_Vertical_Patrol.GetDescription())}, 2: {Lng.Elem(CameraFunctionType.PTZ_Start_Horizontal_Patrol.GetDescription())}.");
                 return;
             }
 
@@ -182,18 +195,33 @@ namespace CameraForms.Services
             var cameraFunction = cameraFunctions.FirstOrDefault(item => item.FunctionId == functionType);
             if (cameraFunction == null)
             {
-                ErrorBox.Show(Lng.Elem("General error"), $"{Lng.Elem("The camera has no custom command")} '{Lng.Elem(functionType.GetDescription())}'.");
+                ShowKeyboardError($"{Lng.Elem("The camera has no custom command")} '{Lng.Elem(functionType.GetDescription())}'.");
                 return false;
             }
 
+            moving = false; // It goes to a preset or on a patrol: a stop would end that.
             CameraCommandQueue.Default.Send(cameraFunction.FunctionCallback);
             return true;
         }
 
         private void ExecuteCommands(string messages)
         {
+            if (exiting)
+            {
+                return;
+            }
+
             // Any other move ends the patrol: the next press of the Pattern button starts it again.
             runningPattern = 0;
+            foreach (var message in messages.Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                // Before the execution: a message that closes the window comes after the move.
+                if (PtzPermission.TryGetFunction(message, out var function))
+                {
+                    moving = function != CameraFunctionType.PTZ_Stop && function != CameraFunctionType.PTZ_Load_Preset_0;
+                }
+            }
+
             foreach (var command in fullScreenCameraCommandFactory.CreateCommands(messages))
             {
                 command.Execute();
@@ -201,9 +229,19 @@ namespace CameraForms.Services
             }
         }
 
-        /// <summary>Waits a little for the last PTZ command: without its stop the camera would go on turning after the window is closed.</summary>
+        /// <summary>
+        /// Stops a camera that is still moving (the window is closed while the button or the joystick is held), and waits a little for the last PTZ command:
+        /// without its stop the camera would go on turning after the window is closed.
+        /// </summary>
         public void Exit()
         {
+            exiting = true;
+            if (moving)
+            {
+                moving = false;
+                CameraCommandQueue.Default.Send(PtzStop?.FunctionCallback);
+            }
+
             _ = CameraCommandQueue.Default.Current.Wait(CameraCommandTimeoutInMs);
             SendOnExit($"{NetworkCommand.UnregisterCamera}");
         }

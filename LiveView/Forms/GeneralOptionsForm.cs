@@ -13,34 +13,10 @@ namespace LiveView.Forms
     {
         private GeneralOptionsPresenter presenter;
 
-        public NumericUpDown NudFPS => nudFPS;
-
-        public NumericUpDown NudRestartTemplate => nudRestartTemplate;
-
-        public NumericUpDown NudMaximumTimeToWaitForNewPicture => nudMaximumTimeToWaitForNewPicture;
-
-        public NumericUpDown NudMaximumDeflectionBetweenLiveViewAndRecorder => nudMaximumDeflectionBetweenLiveViewAndRecorder;
-
-        public NumericUpDown NudStatisticMessageAfterEveryMinutes => nudStatisticMessageAfterEveryMinutes;
-
-        public NumericUpDown NudTimeBetweenCheckVideoServers => nudTimeBetweenCheckVideoServers;
-
         public NumericUpDown NudMaximumTimeToWaitForAVideoServerIs => nudMaximumTimeToWaitForAVideoServerIs;
 
         public NumericUpDown NudWantedPersonMatchCount => nudWantedPersonMatchCount;
 
-        public CheckBox ChkReduceSequenceUsageOfNetworkAndCPU => chkReduceSequenceUsageOfNetworkAndCPU;
-
-        public CheckBox ChkDeblock => chkDeblock;
-
-        public CheckBox ChkCloseSequenceApplicationOnFullScreenDisplayDevice => chkCloseSequenceApplicationOnFullScreenDisplayDevice;
-
-        public CheckBox ChkLiveView => chkLiveView;
-
-        public CheckBox ChkThreading => chkThreading;
-
-        public CheckBox ChkOpenMotionPopupWhenProgramStarts => chkOpenMotionPopupWhenProgramStarts;
-        
         public CheckBox ChkOpenControlCenterWhenProgramStarts => chkOpenControlCenterWhenProgramStarts;
 
         public CheckBox ChkStartWebServerWhenProgramStarts => chkStartWebServerWhenProgramStarts;
@@ -54,8 +30,6 @@ namespace LiveView.Forms
         public CheckBox ChkHomeKeySetsMousePosition => chkHomeKeySetsMousePosition;
         
         public CheckBox ChkUseCustomNoSignalImage => chkUseCustomNoSignalImage;
-
-        public CheckBox ChkVerboseDebugLogging => chkVerboseDebugLogging;
 
         public ComboBox CbKBD300ACOMPort => cbKBD300ACOMPort;
 
@@ -84,10 +58,6 @@ namespace LiveView.Forms
         public MtfPictureBox PbStatus => pbStatus;
 
         public MtfPictureBox PbNoSignalImage => pbNoSignalImage;
-
-        public RadioButton RbVerboseLogEveryEvents => rbVerboseLogEveryEvents;
-
-        public RadioButton RbVerboseLogOnlyErrors => rbVerboseLogOnlyErrors;
 
         public FolderBrowserDialog FolderBrowserDialog => folderBrowserDialog;
 

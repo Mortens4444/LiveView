@@ -5,7 +5,7 @@ using Database.Models;
 using LiveView.Core.Dto;
 using LiveView.Core.Enums.Display;
 using LiveView.Core.Enums.Network;
-using LiveView.Core.Enums.Window;
+using LiveView.Core.Extensions;
 using LiveView.Core.Services;
 using Microsoft.Extensions.Logging;
 using Mtf.LanguageService;
@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -28,7 +29,7 @@ namespace Sequence.Services
     public class GridSequenceManager : IDisposable
     {
         private readonly Dictionary<long, List<Form>> cameraForms = new Dictionary<long, List<Form>>();
-        private readonly Dictionary<long, List<Process>> processes = new Dictionary<long, List<Process>>();
+        private readonly Dictionary<long, List<ProcessWindow>> cameraProcesses = new Dictionary<long, List<ProcessWindow>>();
 
         private readonly ReadOnlyCollection<VideoServer> videoServers;
         private readonly ReadOnlyCollection<Camera> allCameras;
@@ -50,6 +51,7 @@ namespace Sequence.Services
 
         private List<(Grid grid, SequenceGrid gridInSequence)> sequenceGrids;
         private CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+        private readonly CancellationToken cancellationToken;
         private int currentGridIndex;
         private int disposed;
         private bool showNextGrid, showPreviousGrid;
@@ -92,6 +94,7 @@ namespace Sequence.Services
             this.gridRepository = gridRepository;
             this.generalOptionsRepository = generalOptionsRepository;
             this.logger = logger;
+            cancellationToken = cancellationTokenSource.Token;
 
             videoServers = videoServerRepository?.SelectAll() ?? throw new ArgumentNullException(nameof(videoServerRepository));
             allCameras = cameraRepository?.SelectAll() ?? throw new ArgumentNullException(nameof(cameraRepository));
@@ -126,8 +129,7 @@ namespace Sequence.Services
             }
             else if (grids.Count == 1)
             {
-                var gridCameras = GetCameras(grids[0]);
-                await ShowGridAsync(grids[0], gridCameras).ConfigureAwait(true);
+                await ShowGridAsync(grids[0]).ConfigureAwait(true);
             }
             else
             {
@@ -166,10 +168,18 @@ namespace Sequence.Services
             }
             else
             {
-                if (processes.TryGetValue(gridId, out var value))
+                if (cameraProcesses.TryGetValue(gridId, out var value))
                 {
-                    ProcessUtils.ChangeExternalProcessesVisibility(value, CmdShow.Hide);
+                    SetVisible(value, false);
                 }
+            }
+        }
+
+        private static void SetVisible(List<ProcessWindow> windows, bool visible)
+        {
+            foreach (var window in windows)
+            {
+                _ = window.SetVisibleAsync(visible);
             }
         }
 
@@ -186,20 +196,57 @@ namespace Sequence.Services
             return forms.Where(form => form != null).ToList();
         }
 
-        private async Task<List<Process>> ShowGridOnScreenAsync((Grid grid, SequenceGrid gridInSequence) gridInSequence)
+        private async Task<List<ProcessWindow>> ShowGridOnScreenAsync((Grid grid, SequenceGrid gridInSequence) gridInSequence)
         {
             var cameras = GetCameras(gridInSequence);
 
             var tasks = cameras.Select(camera => Task.Run(() =>
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return null;
+                }
+
                 var rectangle = GridCameraLayoutService.Get(display, gridInSequence.grid, camera.GridCamera, LocationType.Screen);
-                var cameraId = camera is VideoCaptureSourceCameraInfo videoCaptureSourceCameraInfo ? $"{videoCaptureSourceCameraInfo.ServerIp} {videoCaptureSourceCameraInfo.VideoSourceName}" : camera.GridCamera.CameraId?.ToString(CultureInfo.InvariantCulture) ?? "0";
-                // The first argument is the agent (0: this computer); without it CameraApp did not recognize the arguments.
-                return AppStarter.Start(Database.Constants.CameraAppExe, $"0 {permissionManager.CurrentUser?.Tag.Id ?? 0} {cameraId} {rectangle.Left} {rectangle.Top} {rectangle.Width} {rectangle.Height} {(int)camera.GridCamera.CameraMode}", logger);
+                var process = AppStarter.Start(Database.Constants.CameraAppExe, GetCameraArguments(permissionManager.CurrentUser?.Tag.Id ?? 0, camera, rectangle), logger);
+                StopWithThisProcess(process);
+                return process;
             })).ToList();
 
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
-            return results.Where(process => process != null).ToList();
+            return results.Where(process => process != null).Select(process => new ProcessWindow(process)).ToList();
+        }
+
+        /// <summary>The camera windows must not stay on the screen when this process ends, however it ends: nobody would close them.</summary>
+        private void StopWithThisProcess(Process process)
+        {
+            try
+            {
+                if (process != null)
+                {
+                    X86CameraHost.AddToJob(process);
+                }
+            }
+            catch (Exception ex)
+            {
+                // E.g. it has stopped already.
+                logger.LogException(ex, "A camera window of the grid may stay open after the end of the sequence.");
+            }
+        }
+
+        /// <summary>The arguments of CameraApp for a camera in a rectangle of the screen. The first one is the agent (0: this computer).</summary>
+        public static string GetCameraArguments(long userId, CameraInfo camera, Rectangle rectangle)
+        {
+            if (camera == null)
+            {
+                throw new ArgumentNullException(nameof(camera));
+            }
+
+            // The name of a video source may have spaces in it (USB cameras, video files).
+            var cameraId = camera is VideoCaptureSourceCameraInfo videoSource
+                ? $"\"{videoSource.ServerIp}\" \"{videoSource.VideoSourceName}\""
+                : camera.GridCamera.CameraId?.ToString(CultureInfo.InvariantCulture) ?? "0";
+            return String.Format(CultureInfo.InvariantCulture, "0 {0} {1} {2} {3} {4} {5} {6}", userId, cameraId, rectangle.Left, rectangle.Top, rectangle.Width, rectangle.Height, (int)camera.GridCamera.CameraMode);
         }
 
         private async Task WaitWithCancellationAsync((Grid grid, SequenceGrid gridInSequence) gridInfo, int checkInterval = 100)
@@ -216,7 +263,7 @@ namespace Sequence.Services
                 {
                     await client.SendAsync($"{NetworkCommand.SecondsLeftFromGrid}|{gridInfo.grid.Id}|{secondsLeftStr}", true).ConfigureAwait(false);
                 }
-                if (cancellationTokenSource.Token.IsCancellationRequested)
+                if (cancellationToken.IsCancellationRequested)
                 {
                     break;
                 }
@@ -232,9 +279,9 @@ namespace Sequence.Services
             }
         }
 
-        private async Task ShowGridAsync((Grid grid, SequenceGrid gridInSequence) grid, List<CameraInfo> gridCameras)
+        private async Task ShowGridAsync((Grid grid, SequenceGrid gridInSequence) grid)
         {
-            if (cancellationTokenSource.Token.IsCancellationRequested)
+            if (cancellationToken.IsCancellationRequested)
             {
                 return;
             }
@@ -246,18 +293,18 @@ namespace Sequence.Services
                 }
                 else
                 {
-                    cameraForms[grid.grid.Id] = await ShowGridInWindowAsync(grid, gridCameras).ConfigureAwait(false);
+                    cameraForms[grid.grid.Id] = await ShowGridInWindowAsync(grid, GetCameras(grid)).ConfigureAwait(false);
                 }
             }
             else
             {
-                if (processes.TryGetValue(grid.grid.Id, out var value))
+                if (cameraProcesses.TryGetValue(grid.grid.Id, out var value))
                 {
-                    ProcessUtils.ChangeExternalProcessesVisibility(value, CmdShow.Show);
+                    SetVisible(value, true);
                 }
                 else
                 {
-                    processes[grid.grid.Id] = await ShowGridOnScreenAsync(grid).ConfigureAwait(false);
+                    cameraProcesses[grid.grid.Id] = await ShowGridOnScreenAsync(grid).ConfigureAwait(false);
                 }
             }
         }
@@ -266,14 +313,25 @@ namespace Sequence.Services
         {
             return gridCameras
                 .Where(gc => gc.GridId == grid.grid.Id)
-                .Select(gridCamera =>
-                {
-                    var camera = allCameras.FirstOrDefault(c => c.Id == gridCamera.CameraId);
-                    var videoSourceInfo = videoSourceRepository.SelectVideoSourceInfo(camera == null ? gridCamera.VideoSourceId : camera.VideoSourceId);
-                    return CameraInfoBuilder.GetCameraInfo(videoServers, gridCamera, camera, videoSourceInfo);
-                })
+                .Select(GetCamera)
                 .Where(cameraInfo => cameraInfo != null) // An empty cell, e.g. its camera has been deleted.
                 .ToList();
+        }
+
+        /// <summary>Null when the camera cannot be shown (e.g. it has no video server): its cell stays empty, but the other cameras have to be seen.</summary>
+        private CameraInfo GetCamera(GridCamera gridCamera)
+        {
+            try
+            {
+                var camera = allCameras.FirstOrDefault(c => c.Id == gridCamera.CameraId);
+                var videoSourceInfo = videoSourceRepository.SelectVideoSourceInfo(camera == null ? gridCamera.VideoSourceId : camera.VideoSourceId);
+                return CameraInfoBuilder.GetCameraInfo(videoServers, gridCamera, camera, videoSourceInfo);
+            }
+            catch (Exception ex)
+            {
+                logger.LogException(ex, $"Camera {gridCamera.CameraId} cannot be shown in grid {gridCamera.GridId}.");
+                return null;
+            }
         }
 
         public void StopGridSequence()
@@ -298,23 +356,44 @@ namespace Sequence.Services
 
         private async Task ShowGridsAsync()
         {
-            try
+            while (!cancellationToken.IsCancellationRequested)
             {
-                while (!cancellationTokenSource.Token.IsCancellationRequested)
+                var gridInfo = sequenceGrids[currentGridIndex];
+                try
                 {
-                    var gridInfo = sequenceGrids[currentGridIndex];
-                    var gridCameras = GetCameras(gridInfo);
-
-                    await ShowGridAsync(gridInfo, gridCameras).ConfigureAwait(false);
+                    await ShowGridAsync(gridInfo).ConfigureAwait(false);
                     parentForm.ResumeLayout();
-                    await WaitWithCancellationAsync(gridInfo).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    LogGridError(ex, gridInfo.grid);
+                }
+
+                await WaitWithCancellationAsync(gridInfo).ConfigureAwait(false);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return; // The windows are being closed.
+                }
+
+                try
+                {
                     parentForm.SuspendLayout();
                     HideCameraWindows(gridInfo.grid.Id);
-                    currentGridIndex = GetFollowingGridIndex();
                 }
+                catch (Exception ex)
+                {
+                    LogGridError(ex, gridInfo.grid);
+                }
+                currentGridIndex = GetFollowingGridIndex();
             }
-            catch (TaskCanceledException)
+        }
+
+        /// <summary>An error of a grid must not end the sequence: the next grid has to be shown.</summary>
+        private void LogGridError(Exception exception, Grid grid)
+        {
+            if (!cancellationToken.IsCancellationRequested)
             {
+                logger.LogException(exception, $"Grid '{grid.Name}' ({grid.Id}) cannot be shown or hidden.");
             }
         }
 
@@ -336,7 +415,7 @@ namespace Sequence.Services
             {
                 FormUtils.DisposeMdiChildForms(parentForm, cameraForms.Values.SelectMany(forms => forms).ToList());
             }
-            ProcessUtils.Kill(processes.Values.SelectMany(windows => windows).ToList());
+            ProcessUtils.Kill(cameraProcesses.Values.SelectMany(windows => windows).Select(window => window.Process).ToList());
         }
     }
 }

@@ -575,6 +575,7 @@ namespace CameraForms.Forms
 
         private void VideoSourceCameraWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
+            this.HideWhileClosing();
             OnExit();
         }
     }

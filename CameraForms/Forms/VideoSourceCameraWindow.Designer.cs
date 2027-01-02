@@ -21,8 +21,10 @@ namespace CameraForms.Forms
                 frameTimer?.Dispose();
                 fullScreenCameraMessageHandler?.Dispose();
                 cancellationTokenSource?.CancelAndDispose();
-                OverlayBrush.Dispose();
-                red.Dispose();
+                if (!ReferenceEquals(OverlayBrush, System.Drawing.Brushes.White))
+                {
+                    OverlayBrush.Dispose(); // The default one is common for the whole process, like the red pen of the frame: the other camera windows use them too.
+                }
                 components.Dispose();
                 components = null; // A closed form is disposed again by its using block.
             }

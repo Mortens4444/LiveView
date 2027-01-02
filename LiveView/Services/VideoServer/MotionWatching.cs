@@ -2,16 +2,18 @@ using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
 using LiveView.Core.Extensions;
+using LiveView.Core.Services;
 using LiveView.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mtf.Permissions.Services;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace LiveView.Services.VideoServer
 {
-    /// <summary>Watches the motion of the motion triggered cameras and shows their popup.</summary>
+    /// <summary>Watches the motion of the motion triggered cameras and shows their popup, when the user who is logged in may view the camera.</summary>
     public static class MotionWatching
     {
         public static void Start(IServiceProvider serviceProvider, ILogger logger, Func<Camera, Camera, MotionPopup> createPopup, Action<Exception, string> onError)
@@ -32,10 +34,11 @@ namespace LiveView.Services.VideoServer
             try
             {
                 var server = serviceProvider.GetRequiredService<IVideoServerRepository>().Select(motionCamera.VideoServerId);
+                var permissionManager = serviceProvider.GetRequiredService<PermissionManager<User>>();
                 var motionPopup = createPopup(motionCamera, partnerCamera);
-                var connected = await VideoCameraMotionTrigger.ConnectAsync(motionPopup, motionCamera, server, () =>
+                var connected = await VideoCameraMotionTrigger.ConnectAsync(new AxMotionSignal(motionPopup.AxVideoMotion, motionCamera, server), motionCamera, () =>
                 {
-                    if (!motionPopup.Visible)
+                    if (!motionPopup.Visible && CameraPermissionChecker.MayView(permissionManager.CurrentUser, motionCamera))
                     {
                         motionPopup.Show();
                     }
@@ -43,7 +46,7 @@ namespace LiveView.Services.VideoServer
 
                 if (!connected)
                 {
-                    logger.LogWarning("{Description}: the video server is not connected.", description);
+                    logger.LogWarning("{Description}: the video server is not connected yet.", description);
                 }
             }
             catch (Exception ex)

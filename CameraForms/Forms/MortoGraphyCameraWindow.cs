@@ -259,11 +259,16 @@ namespace CameraForms.Forms
             var osdSettings = personalOptionsRepository.GetOsdSettings(userId);
             OsdSetter.SetInfo(this, mortoGraphyWindow, gridCamera, osdSettings, text);
 
-            if (url.IndexOf('|') > 0)
+            if (url?.IndexOf('|') > 0)
             {
                 var videoSourceNameInfo = url.Split('|');
 
                 var videoSourceInfo = videoSourceRepository.SelectVideoSourceAndAgentInfoByName(videoSourceNameInfo[0], videoSourceNameInfo[1]);
+                if (videoSourceInfo?.Item1 == null || videoSourceInfo.Item2 == null)
+                {
+                    throw new InvalidOperationException($"The video source '{videoSourceNameInfo[1]}' of the agent {videoSourceNameInfo[0]} does not exist any more.");
+                }
+
                 url = $"{videoSourceInfo.Item1.ServerIp}:{videoSourceInfo.Item2.Port}";
             }
         }
@@ -280,6 +285,7 @@ namespace CameraForms.Forms
 
         private void MortoGraphyWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
+            this.HideWhileClosing();
             OnExit();
         }
 

@@ -5,6 +5,7 @@ using Database.Interfaces;
 using Database.Models;
 using LiveView.Core.Dto;
 using LiveView.Core.Services.Pipe;
+using Mtf.Permissions.Enums;
 using NSubstitute;
 using NUnit.Framework;
 using System;
@@ -42,6 +43,11 @@ namespace CameraForms.Tests.Services
         [TestCase("32Da,~Da", "TiltToSouth,StopPanAndTilt")]
         [TestCase("32La,32Ua,sa", "PanToWest,PanToWestAndTiltToNorth,StopPanAndTilt")]
         [TestCase("Ta,~Ta,Wa,~Wa", "ZoomIn,StopZoom,ZoomOut,StopZoom")]
+        [TestCase("32La,32Ra,~La,~Ra", "PanToWest,PanToEast,StopPanAndTilt")]
+        [TestCase("32Ua,32Da,~Ua,~Da", "TiltToNorth,TiltToSouth,StopPanAndTilt")]
+        [TestCase("32La,32Ua,~La,~Ua", "PanToWest,PanToWestAndTiltToNorth,TiltToNorth,StopPanAndTilt")]
+        [TestCase("Ta,Wa,~Ta,~Wa", "ZoomIn,ZoomOut,StopZoom")]
+        [TestCase("Ta,32La,sa", "ZoomIn,PanToWest,StopPanAndTilt,StopZoom")]
         public void TheMessagesOfTheKeyboardMoveTheCamera(string messages, string expected)
         {
             foreach (var message in messages.Split(','))
@@ -50,6 +56,45 @@ namespace CameraForms.Tests.Services
             }
 
             Assert.That(String.Join(",", sent), Is.EqualTo(expected));
+        }
+
+        [TestCase("~La")]
+        [TestCase("~Ra")]
+        [TestCase("~Ua")]
+        [TestCase("~Da")]
+        [TestCase("~Ta")]
+        [TestCase("~Wa")]
+        [TestCase("sa")]
+        public void ACameraThatWasNotMovedIsNotStopped(string message)
+        {
+            Assert.That(kbd300APtz.Execute(message), Is.True);
+            Assert.That(sent, Is.Empty, "A stop would stop a camera that goes to a preset.");
+        }
+
+        [TestCase("32La", CameraManagementPermissions.Pan)]
+        [TestCase("32Ra", CameraManagementPermissions.Pan)]
+        [TestCase("32Ua", CameraManagementPermissions.Tilt)]
+        [TestCase("32Da", CameraManagementPermissions.Tilt)]
+        [TestCase("Ta", CameraManagementPermissions.ZoomIn)]
+        [TestCase("Wa", CameraManagementPermissions.ZoomOut)]
+        [TestCase(@"2\a", CameraManagementPermissions.Preset)]
+        [TestCase("1pa", CameraManagementPermissions.Pattern)]
+        public void AMoveNeedsThePermissionOfItsButton(string message, CameraManagementPermissions needed)
+        {
+            Assert.That(Kbd300APtz.MayUse(message, permission => permission == needed), Is.True);
+            Assert.That(Kbd300APtz.MayUse(message, permission => permission != needed), Is.False);
+        }
+
+        [TestCase("~La")]
+        [TestCase("~Ta")]
+        [TestCase("sa")]
+        [TestCase("2#a")]
+        [TestCase("Na")]
+        [TestCase("something else")]
+        [TestCase(null)]
+        public void AStopAndWhatMovesNothingNeedsNoPermission(string message)
+        {
+            Assert.That(Kbd300APtz.MayUse(message, permission => false), Is.True);
         }
 
         [Test]
@@ -132,6 +177,84 @@ namespace CameraForms.Tests.Services
                         Assert.That(await request.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false), Is.EqualTo($"GET /{path} HTTP/1.1"));
                     }
                 }
+            }
+        }
+
+        [TestCase("32La", "GET /left HTTP/1.1,GET /stop HTTP/1.1")]
+        [TestCase("32La,~La", "GET /left HTTP/1.1,GET /stop HTTP/1.1")]
+        [TestCase(@"2\a", "GET /preset2 HTTP/1.1")]
+        public async Task ACameraThatIsStillMovingIsStoppedWhenItsWindowIsClosed(string messages, string expected)
+        {
+            using (var cameraListener = new TcpListener(IPAddress.Loopback, 0))
+            {
+                cameraListener.Start();
+                var url = $"http://127.0.0.1:{((IPEndPoint)cameraListener.LocalEndpoint).Port}/";
+                var cameraFunctionRepository = Substitute.For<ICameraFunctionRepository>();
+                cameraFunctionRepository.SelectWhere(Arg.Any<object>()).Returns(new ReadOnlyCollection<CameraFunction>(new[]
+                {
+                    new CameraFunction { FunctionId = CameraFunctionType.PTZ_Left, FunctionCallback = url + "left" },
+                    new CameraFunction { FunctionId = CameraFunctionType.PTZ_Stop, FunctionCallback = url + "stop" },
+                    new CameraFunction { FunctionId = CameraFunctionType.PTZ_Load_Preset_2, FunctionCallback = url + "preset2" }
+                }));
+
+                var requests = new List<string>();
+                using (var handler = new FullScreenCameraMessageHandler(1, 42, new Camera { Id = 42 }, null, new DisplayDto(), CameraMode.MortoGraphy, cameraFunctionRepository, Substitute.For<ICameraRegister>()))
+                {
+                    foreach (var message in messages.Split(','))
+                    {
+                        var request = ReadRequestAsync(cameraListener);
+                        Assert.That(handler.ExecuteKbd300AMessage(message), Is.True);
+                        requests.Add(await request.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false));
+                    }
+
+                    var last = ReadRequestAsync(cameraListener);
+                    await Task.Run(handler.Exit).ConfigureAwait(false);
+                    if (await Task.WhenAny(last, Task.Delay(500)).ConfigureAwait(false) == last)
+                    {
+                        requests.Add(await last.ConfigureAwait(false));
+                    }
+                }
+
+                Assert.That(String.Join(",", requests), Is.EqualTo(expected));
+            }
+        }
+
+        [Test]
+        public async Task AnUnknownMessageOnTheScreenDoesNotHoldUpTheStopOfTheCamera()
+        {
+            var pipeName = $"KBD300A_Test_{Guid.NewGuid():N}";
+            var executed = new System.Collections.Concurrent.BlockingCollection<string>();
+            var shown = 0;
+            using (var messageBoxShown = new System.Threading.ManualResetEventSlim())
+            using (var messageBoxClosed = new System.Threading.ManualResetEventSlim())
+            {
+                var server = new KBD300ASimulatorServer(message =>
+                {
+                    System.Threading.Interlocked.Increment(ref shown);
+                    messageBoxShown.Set();
+                    messageBoxClosed.Wait(60000);
+                });
+                server.StartPipeServerAsync(pipeName, message =>
+                {
+                    if (message == "noise")
+                    {
+                        return false;
+                    }
+
+                    executed.Add(message);
+                    return true;
+                });
+                await SendAsync(pipeName, "32La").ConfigureAwait(false);
+                await SendAsync(pipeName, "noise").ConfigureAwait(false);
+                Assert.That(messageBoxShown.Wait(30000), Is.True);
+                await SendAsync(pipeName, "noise").ConfigureAwait(false);
+                await SendAsync(pipeName, "~La").ConfigureAwait(false);
+
+                Assert.That(Take(executed), Is.EqualTo("32La"));
+                Assert.That(Take(executed), Is.EqualTo("~La"));
+                Assert.That(shown, Is.EqualTo(1), "One message box is enough.");
+                messageBoxClosed.Set();
+                server.Stop();
             }
         }
 

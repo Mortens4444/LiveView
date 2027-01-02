@@ -25,10 +25,10 @@ namespace LiveView.Recording
         /// </summary>
         public const string WholeImagesFilter = "select='key+gt(selected_n,0)+gte(t,12)'";
 
-        private const string WindowsProgram = "ffmpeg.exe";
+        public const string WindowsProgram = "ffmpeg.exe";
 
         /// <summary>ffmpeg examines the stream first, then it waits for a whole image: some cameras send one only every 10 seconds.</summary>
-        private static readonly TimeSpan FirstImageTimeout = TimeSpan.FromSeconds(30);
+        public static readonly TimeSpan FirstImageTimeout = TimeSpan.FromSeconds(30);
 
         /// <summary>E.g. "[rtsp @ 0001] method DESCRIBE failed: 401 Unauthorized".</summary>
         private static readonly Regex RefusedRequest = new Regex(@"method [A-Z_]+ failed: (\d{3}[\w ]*)", RegexOptions.CultureInvariant);
@@ -42,14 +42,21 @@ namespace LiveView.Recording
         /// <exception cref="IOException">It is not installed.</exception>
         public static ProcessStartInfo CreateStartInfo(RecorderCamera camera)
         {
+            return CreateStartInfo(camera, AppContext.BaseDirectory);
+        }
+
+        /// <param name="windowsFolder">The folder of ffmpeg.exe on Windows: next to the recorder, unless another program reads the camera.</param>
+        /// <exception cref="IOException">It is not installed.</exception>
+        public static ProcessStartInfo CreateStartInfo(RecorderCamera camera, string windowsFolder)
+        {
             var program = "ffmpeg";
             if (OperatingSystem.IsWindows())
             {
                 // Only this one: a service must not run a program that is found somewhere else.
-                program = Path.Combine(AppContext.BaseDirectory, WindowsProgram);
+                program = Path.Combine(windowsFolder, WindowsProgram);
                 if (!File.Exists(program))
                 {
-                    throw new IOException($"{WindowsProgram} is missing next to the recorder");
+                    throw new IOException($"{WindowsProgram} is missing from {windowsFolder}");
                 }
             }
 

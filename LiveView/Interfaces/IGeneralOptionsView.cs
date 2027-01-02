@@ -5,34 +5,10 @@ namespace LiveView.Interfaces
 {
     public interface IGeneralOptionsView : IView
     {
-        NumericUpDown NudFPS { get; }
-
-        NumericUpDown NudRestartTemplate { get; }
-
-        NumericUpDown NudMaximumTimeToWaitForNewPicture { get; }
-
-        NumericUpDown NudMaximumDeflectionBetweenLiveViewAndRecorder { get; }
-
-        NumericUpDown NudStatisticMessageAfterEveryMinutes { get; }
-
-        NumericUpDown NudTimeBetweenCheckVideoServers { get; }
-
         NumericUpDown NudMaximumTimeToWaitForAVideoServerIs { get;  }
 
         NumericUpDown NudWantedPersonMatchCount { get; }
 
-        CheckBox ChkReduceSequenceUsageOfNetworkAndCPU { get; }
-
-        CheckBox ChkDeblock { get; }
-
-        CheckBox ChkCloseSequenceApplicationOnFullScreenDisplayDevice { get; }
-
-        CheckBox ChkLiveView { get; }
-
-        CheckBox ChkThreading { get; }
-
-        CheckBox ChkOpenMotionPopupWhenProgramStarts { get; }
-        
         CheckBox ChkOpenControlCenterWhenProgramStarts { get; }
 
         CheckBox ChkStartWebServerWhenProgramStarts { get; }
@@ -46,8 +22,6 @@ namespace LiveView.Interfaces
         CheckBox ChkHomeKeySetsMousePosition { get; }
 
         CheckBox ChkUseCustomNoSignalImage { get; }
-
-        CheckBox ChkVerboseDebugLogging { get; }
 
         CheckBox ChkIntegratedSecurity { get; }
 
@@ -86,10 +60,6 @@ namespace LiveView.Interfaces
         MtfPictureBox PbStatus { get; }
 
         MtfPictureBox PbNoSignalImage { get; }
-
-        RadioButton RbVerboseLogEveryEvents { get; }
-
-        RadioButton RbVerboseLogOnlyErrors { get; }
 
         FolderBrowserDialog FolderBrowserDialog { get; }
 

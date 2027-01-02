@@ -59,7 +59,17 @@ namespace LiveView.Presenters
 
         public void CalibrateJoystick()
         {
-            var calibrated = JoystickHandler.CalibrateJoystick();
+            var calibrated = false;
+            try
+            {
+                calibrated = JoystickHandler.CalibrateJoystick();
+            }
+            catch (Exception ex)
+            {
+                // It has just been unplugged.
+                logger.LogWarning(ex, "The joystick cannot be calibrated.");
+            }
+
             var state = JoystickHandler.State;
             view.LblJoystickCoordinates.Text = calibrated && state != null
                 ? $"{Lng.Elem("Joystick coordinates")}: X = {state.X}, Y = {state.Y}"
@@ -122,21 +132,9 @@ namespace LiveView.Presenters
                 }
             }
 
-            view.NudFPS.Value = generalOptionsRepository.Get(Setting.FPS, 25);
-            view.NudRestartTemplate.Value = generalOptionsRepository.Get(Setting.RestartTemplate, 0);
-            view.NudMaximumTimeToWaitForNewPicture.Value = generalOptionsRepository.Get(Setting.MaximumTimeToWaitForNewPicture, 300);
-            view.NudMaximumDeflectionBetweenLiveViewAndRecorder.Value = generalOptionsRepository.Get(Setting.MaximumDeflectionBetweenLiveViewAndRecorder, 1000);
-            view.NudStatisticMessageAfterEveryMinutes.Value = generalOptionsRepository.Get(Setting.StatisticMessageAfterEveryMinutes, 1440);
-            view.NudTimeBetweenCheckVideoServers.Value = generalOptionsRepository.Get(Setting.TimeBetweenCheckVideoServers, 3000);
             view.NudMaximumTimeToWaitForAVideoServerIs.Value = generalOptionsRepository.Get(Setting.MaximumTimeToWaitForAVideoServerIs, 500);
             view.NudWantedPersonMatchCount.Value = generalOptionsRepository.Get(Setting.WantedPersonMatchCount, FaceMatchForm.DefaultMatchCount);
 
-            view.ChkReduceSequenceUsageOfNetworkAndCPU.Checked = generalOptionsRepository.Get(Setting.ReduceSequenceUsageOfNetworkAndCPU, false);
-            view.ChkDeblock.Checked = generalOptionsRepository.Get(Setting.Deblock, false);
-            view.ChkCloseSequenceApplicationOnFullScreenDisplayDevice.Checked = generalOptionsRepository.Get(Setting.CloseSequenceApplicationOnFullScreenDisplayDevice, false);
-            view.ChkLiveView.Checked = generalOptionsRepository.Get(Setting.LiveView, false);
-            view.ChkThreading.Checked = generalOptionsRepository.Get(Setting.Threading, true);
-            view.ChkOpenMotionPopupWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.OpenMotionPopupWhenProgramStarts, false);
             view.ChkOpenControlCenterWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.OpenControlCenterWhenProgramStarts, true);
             view.ChkStartWebServerWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.StartWebServerWhenProgramStarts, false);
             view.ChkStartAgentWhenProgramStarts.Checked = generalOptionsRepository.Get(Setting.StartAgentWhenProgramStarts, false);
@@ -144,7 +142,6 @@ namespace LiveView.Presenters
             view.ChkCompressPictures.Checked = generalOptionsRepository.Get(Setting.CompressPicturesOfThisComputer, false);
             view.ChkHomeKeySetsMousePosition.Checked = generalOptionsRepository.Get(Setting.HomeKeySetsMousePosition, false);
             view.ChkUseCustomNoSignalImage.Checked = generalOptionsRepository.Get(Setting.UseCustomNoSignalImage, false);
-            view.ChkVerboseDebugLogging.Checked = generalOptionsRepository.Get(Setting.VerboseDebugLogging, false);
 
             var portNames = SerialPort.GetPortNames();
             view.CbKBD300ACOMPort.AddItems(portNames);
@@ -198,21 +195,9 @@ namespace LiveView.Presenters
 
         public void LoadDefaultSettings()
         {
-            view.NudFPS.Value = 25;
-            view.NudRestartTemplate.Value = 0;
-            view.NudMaximumTimeToWaitForNewPicture.Value = 300;
-            view.NudMaximumDeflectionBetweenLiveViewAndRecorder.Value = 5000;
-            view.NudStatisticMessageAfterEveryMinutes.Value = 1440;
-            view.NudTimeBetweenCheckVideoServers.Value = 3000;
             view.NudMaximumTimeToWaitForAVideoServerIs.Value = 5000;
             view.NudWantedPersonMatchCount.Value = FaceMatchForm.DefaultMatchCount;
 
-            view.ChkReduceSequenceUsageOfNetworkAndCPU.Checked = false;
-            view.ChkDeblock.Checked = false;
-            view.ChkCloseSequenceApplicationOnFullScreenDisplayDevice.Checked = false;
-            view.ChkLiveView.Checked = false;
-            view.ChkThreading.Checked = true;
-            view.ChkOpenMotionPopupWhenProgramStarts.Checked = true;
             view.ChkOpenControlCenterWhenProgramStarts.Checked = false;
             view.ChkStartWebServerWhenProgramStarts.Checked = false;
             view.ChkStartAgentWhenProgramStarts.Checked = false;
@@ -220,34 +205,18 @@ namespace LiveView.Presenters
             view.ChkCompressPictures.Checked = false;
             view.ChkHomeKeySetsMousePosition.Checked = false;
             view.ChkUseCustomNoSignalImage.Checked = false;
-            view.ChkVerboseDebugLogging.Checked = false;
 
             if (view.CbUsers.Items.Count > 0)
             {
                 view.CbUsers.SelectedIndex = 0;
             }
-
-            view.RbVerboseLogEveryEvents.Checked = false;
-            view.RbVerboseLogOnlyErrors.Checked = true;
         }
 
         public void LoadStandardSettings()
         {
-            view.NudFPS.Value = 25;
-            view.NudRestartTemplate.Value = 0;
-            view.NudMaximumTimeToWaitForNewPicture.Value = 300;
-            view.NudMaximumDeflectionBetweenLiveViewAndRecorder.Value = 1000;
-            view.NudStatisticMessageAfterEveryMinutes.Value = 1440;
-            view.NudTimeBetweenCheckVideoServers.Value = 3000;
             view.NudMaximumTimeToWaitForAVideoServerIs.Value = 500;
             view.NudWantedPersonMatchCount.Value = FaceMatchForm.DefaultMatchCount;
 
-            view.ChkReduceSequenceUsageOfNetworkAndCPU.Checked = false;
-            view.ChkDeblock.Checked = false;
-            view.ChkCloseSequenceApplicationOnFullScreenDisplayDevice.Checked = false;
-            view.ChkLiveView.Checked = false;
-            view.ChkThreading.Checked = true;
-            view.ChkOpenMotionPopupWhenProgramStarts.Checked = false;
             view.ChkOpenControlCenterWhenProgramStarts.Checked = false;
             view.ChkStartWebServerWhenProgramStarts.Checked = false;
             view.ChkStartAgentWhenProgramStarts.Checked = false;
@@ -255,15 +224,11 @@ namespace LiveView.Presenters
             view.ChkCompressPictures.Checked = false;
             view.ChkHomeKeySetsMousePosition.Checked = false;
             view.ChkUseCustomNoSignalImage.Checked = false;
-            view.ChkVerboseDebugLogging.Checked = false;
 
             if (view.CbUsers.Items.Count > 0)
             {
                 view.CbUsers.SelectedIndex = 0;
             }
-
-            view.RbVerboseLogEveryEvents.Checked = false;
-            view.RbVerboseLogOnlyErrors.Checked = true;
         }
 
         public void SelectNoSignalImage()
@@ -322,12 +287,6 @@ namespace LiveView.Presenters
             var username = view.CbUsers.SelectedItem is User user ? user.Username : String.Empty;
             generalOptionsRepository.Set(Setting.AutoLoginUser, username);
 
-            generalOptionsRepository.Set(Setting.ReduceSequenceUsageOfNetworkAndCPU, view.ChkReduceSequenceUsageOfNetworkAndCPU.Checked);
-            generalOptionsRepository.Set(Setting.Deblock, view.ChkDeblock.Checked);
-            generalOptionsRepository.Set(Setting.CloseSequenceApplicationOnFullScreenDisplayDevice, view.ChkCloseSequenceApplicationOnFullScreenDisplayDevice.Checked);
-            generalOptionsRepository.Set(Setting.LiveView, view.ChkLiveView.Checked);
-            generalOptionsRepository.Set(Setting.Threading, view.ChkThreading.Checked);
-            generalOptionsRepository.Set(Setting.OpenMotionPopupWhenProgramStarts, view.ChkOpenMotionPopupWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.OpenControlCenterWhenProgramStarts, view.ChkOpenControlCenterWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.StartWebServerWhenProgramStarts, view.ChkStartWebServerWhenProgramStarts.Checked);
             generalOptionsRepository.Set(Setting.StartAgentWhenProgramStarts, view.ChkStartAgentWhenProgramStarts.Checked);
@@ -337,14 +296,7 @@ namespace LiveView.Presenters
             generalOptionsRepository.Set(Setting.CompressPicturesOfThisComputer, view.ChkCompressPictures.Checked);
             generalOptionsRepository.Set(Setting.HomeKeySetsMousePosition, view.ChkHomeKeySetsMousePosition.Checked);
             generalOptionsRepository.Set(Setting.UseCustomNoSignalImage, view.ChkUseCustomNoSignalImage.Checked);
-            generalOptionsRepository.Set(Setting.VerboseDebugLogging, view.ChkVerboseDebugLogging.Checked);
 
-            generalOptionsRepository.Set(Setting.FPS, (int)view.NudFPS.Value);
-            generalOptionsRepository.Set(Setting.RestartTemplate, (int)view.NudRestartTemplate.Value);
-            generalOptionsRepository.Set(Setting.MaximumTimeToWaitForNewPicture, (int)view.NudMaximumTimeToWaitForNewPicture.Value);
-            generalOptionsRepository.Set(Setting.MaximumDeflectionBetweenLiveViewAndRecorder, (int)view.NudMaximumDeflectionBetweenLiveViewAndRecorder.Value);
-            generalOptionsRepository.Set(Setting.StatisticMessageAfterEveryMinutes, (int)view.NudStatisticMessageAfterEveryMinutes.Value);
-            generalOptionsRepository.Set(Setting.TimeBetweenCheckVideoServers, (int)view.NudTimeBetweenCheckVideoServers.Value);
             generalOptionsRepository.Set(Setting.MaximumTimeToWaitForAVideoServerIs, (int)view.NudMaximumTimeToWaitForAVideoServerIs.Value);
             generalOptionsRepository.Set(Setting.WantedPersonMatchCount, (int)view.NudWantedPersonMatchCount.Value);
 

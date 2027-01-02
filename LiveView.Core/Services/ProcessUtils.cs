@@ -1,5 +1,4 @@
-﻿using LiveView.Core.Enums.Window;
-using Mtf.MessageBoxes;
+﻿using Mtf.MessageBoxes;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -10,6 +9,12 @@ namespace LiveView.Core.Services
 {
     public static class ProcessUtils
     {
+        private const int CloseCheckIntervalInMs = 50;
+        private const int DefaultCloseTimeoutInMs = 300;
+
+        /// <summary>More than the time a camera window waits for its last PTZ command.</summary>
+        public const int CameraCloseTimeoutInMs = 5000;
+
         /// <summary>
         /// The id of this process as LiveView knows it: the own id, or, in the 32-bit copy of CameraApp, the id of the process that started it
         /// (LiveView and the agent stop that one, and the copy stops with it), see <see cref="X86CameraHost"/>.
@@ -22,20 +27,13 @@ namespace LiveView.Core.Services
                 : Environment.ProcessId;
         }
 
-        public static void ChangeExternalProcessesVisibility(List<Process> processes, CmdShow cmdShow)
+        /// <summary>
+        /// Closes a camera window without waiting for it. The camera gets time to stop: when it is moving, its window sends the stop command at the closing,
+        /// and a process that is killed too early leaves the camera turning. It is killed only when it does not stop in <see cref="CameraCloseTimeoutInMs"/>.
+        /// </summary>
+        public static Task CloseCameraAsync(Process process)
         {
-            var actualProcesses = processes.ToList();
-            var handles = WinAPI.FindMainWindows(actualProcesses);
-            foreach (var process in actualProcesses)
-            {
-                Task.Run(() =>
-                {
-                    if (!process.HasExited && handles.TryGetValue(process, out var handle))
-                    {
-                        WinAPI.ShowWindow(handle, cmdShow);
-                    }
-                });
-            }
+            return process == null ? Task.CompletedTask : Task.Run(() => Kill(process, CameraCloseTimeoutInMs));
         }
 
         public static void Kill(IEnumerable<Process> processes)
@@ -47,7 +45,8 @@ namespace LiveView.Core.Services
             }
         }
 
-        public static void Kill(Process process)
+        /// <param name="closeTimeoutInMs">The process is asked to close its window first, and it is killed when it is still running after this time.</param>
+        public static void Kill(Process process, int closeTimeoutInMs = DefaultCloseTimeoutInMs)
         {
             if (process == null)
             {
@@ -69,8 +68,14 @@ namespace LiveView.Core.Services
 
             try
             {
-                process.CloseMainWindow();
-                process.WaitForExit(300);
+                // A process that has just been started gets its window only now, and a window that is being closed already is hidden: both are waited for.
+                var waited = Stopwatch.StartNew();
+                var asked = false;
+                do
+                {
+                    asked = asked || WinAPI.CloseMainWindows(process);
+                }
+                while (!process.WaitForExit(CloseCheckIntervalInMs) && waited.ElapsedMilliseconds < closeTimeoutInMs);
             }
             catch (Exception ex)
             {

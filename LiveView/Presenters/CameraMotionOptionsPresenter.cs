@@ -39,9 +39,10 @@ namespace LiveView.Presenters
             var items = view.LvCameras.SelectedItems;
             foreach (ListViewItem item in items)
             {
-                if (item.Tag is Camera camera && view.CbPartnerCamera.SelectedItem is Camera partnerCamera)
+                if (item.Tag is Camera camera)
                 {
-                    camera.PartnerCameraId = partnerCamera.Id;
+                    // The partner is optional. Without a chosen one the camera keeps its partner: the combo box does not show which one that is.
+                    camera.PartnerCameraId = (view.CbPartnerCamera.SelectedItem as Camera)?.Id ?? camera.PartnerCameraId;
                     camera.MotionTrigger = (long)view.NudMotionTrigger.Value;
                     camera.MotionTriggerMinimumLength = (long)view.NudMotionTriggerMinimumLength.Value;
                     cameraRepository.Update(camera);
@@ -49,6 +50,7 @@ namespace LiveView.Presenters
                 }
             }
             Load();
+            Globals.OnCameraAccessChanged(); // The watching of the motion starts again with the new settings.
         }
 
         public override void Load()
@@ -91,6 +93,7 @@ namespace LiveView.Presenters
                 }
             }
             Load();
+            Globals.OnCameraAccessChanged(); // The watching of the motion starts again with the new settings.
         }
     }
 }

@@ -169,6 +169,7 @@ namespace CameraForms.Forms
 
         private void OpenCvSharp_FormClosing(object sender, FormClosingEventArgs e)
         {
+            this.HideWhileClosing();
             OnExit();
         }
 

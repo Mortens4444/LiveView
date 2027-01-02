@@ -171,13 +171,14 @@ namespace CameraForms.Forms
             if (Interlocked.Exchange(ref onExit, 1) == 0)
             {
                 kBD300ASimulatorServer?.Stop();
-                fFmpegWindow.Stop();
                 fullScreenCameraMessageHandler?.Exit();
+                fFmpegWindow.Stop();
             }
         }
 
         private void FFMpegCameraWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
+            this.HideWhileClosing();
             OnExit();
         }
 

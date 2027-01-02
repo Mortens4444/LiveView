@@ -2,6 +2,7 @@ using Database.Enums;
 using Database.Interfaces;
 using Database.Models;
 using Database.Services.PasswordHashers;
+using LiveView.Recording;
 using LiveView.WebApi.Authorization;
 using LiveView.WebApi.Dto;
 using LiveView.WebApi.Services;
@@ -18,6 +19,7 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
@@ -62,6 +64,10 @@ namespace LiveView.WebApi.Tests
         private ImageCaptureServer agent;
         private int agentPort;
         private string knownAgentPassword;
+
+        /// <summary>The program that stands for the ffmpeg of an RTSP camera: no camera and no ffmpeg are needed.</summary>
+        private Func<RecorderCamera, ProcessStartInfo> createRtspProcess;
+        private System.Collections.Concurrent.ConcurrentQueue<string> rtspUrls;
         private WebApplicationFactory<Program> factory;
         private HttpClient client;
 
@@ -76,6 +82,8 @@ namespace LiveView.WebApi.Tests
             permissions.Clear();
             fakeCamera = new FakeCamera();
             knownAgentPassword = AgentPassword;
+            rtspUrls = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            createRtspProcess = camera => throw new IOException("ffmpeg.exe is missing");
             var imageSource = Substitute.For<IImageSource>();
             imageSource.CaptureAsync(Arg.Any<CancellationToken>()).Returns(AgentPicture);
             agent = new ImageCaptureServer(imageSource, "webcam") { FPS = 20, Password = AgentPassword };
@@ -122,7 +130,7 @@ namespace LiveView.WebApi.Tests
             var ptzCamera = cameras.Single(camera => camera.Id == PtzCameraId);
             Assert.That(ptzCamera.CanView, Is.True);
             Assert.That(ptzCamera.Functions, Is.EquivalentTo(new[] { "PTZ_Stop", "PTZ_Left" }));
-            Assert.That(cameras.Single(camera => camera.Id == RtspCameraId).CanView, Is.False);
+            Assert.That(cameras.Single(camera => camera.Id == RtspCameraId).CanView, Is.True);
             Assert.That(cameras.Single(camera => camera.Id == AgentCameraId).CanView, Is.True);
             Assert.That(cameras.Single(camera => camera.Id == UnregisteredAgentCameraId).CanView, Is.False);
         }
@@ -167,6 +175,54 @@ namespace LiveView.WebApi.Tests
         }
 
         [Test]
+        public async Task TheRtspStreamOfTheCameraIsPassedOn()
+        {
+            createRtspProcess = camera => CreateProcess("$o=[Console]::OpenStandardOutput(); $o.Write([byte[]](255,216,1,2,3,255,217),0,7); $o.Flush(); Start-Sleep 60");
+
+            using var response = await client.GetAsync(new Uri($"/api/live/cameras/{RtspCameraId}/stream", UriKind.Relative), HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("multipart/x-mixed-replace"));
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+            var expected = Encoding.Latin1.GetBytes($"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: {FakeCamera.Jpeg.Length}\r\n\r\n").Concat(FakeCamera.Jpeg).ToArray();
+            var received = new byte[expected.Length];
+            await stream.ReadExactlyAsync(received, timeout.Token).ConfigureAwait(false);
+
+            Assert.That(received, Is.EqualTo(expected));
+            Assert.That(rtspUrls, Is.EqualTo(new[] { "rtsp://user:secret@127.0.0.1/live" }));
+        }
+
+        /// <summary>The phone page opens a lost stream again every few seconds, and many cameras lock themselves after a few refused logins.</summary>
+        [Test]
+        public async Task ARefusedRtspLoginIsNotTriedAgain()
+        {
+            createRtspProcess = camera => CreateProcess("[Console]::Error.WriteLine('[rtsp @ 01] method DESCRIBE failed: 401 Unauthorized')");
+            var uri = new Uri($"/api/live/cameras/{RtspCameraId}/stream", UriKind.Relative);
+
+            using (var first = await client.GetAsync(uri).ConfigureAwait(false))
+            {
+                Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                Assert.That(await first.Content.ReadAsByteArrayAsync().ConfigureAwait(false), Is.Empty);
+            }
+
+            for (var i = 0; i < 2; i++)
+            {
+                using var next = await client.GetAsync(uri).ConfigureAwait(false);
+                Assert.That(next.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway));
+            }
+
+            Assert.That(rtspUrls, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task AnRtspCameraWithoutFfmpegIsReported()
+        {
+            using var response = await client.GetAsync(new Uri($"/api/live/cameras/{RtspCameraId}/stream", UriKind.Relative)).ConfigureAwait(false);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway));
+        }
+
+        [Test]
         public async Task AnAgentWithAnotherPasswordIsReported()
         {
             knownAgentPassword = "TEST-ONLY-OTHER-PASS";
@@ -177,7 +233,6 @@ namespace LiveView.WebApi.Tests
         [TestCase(UnregisteredAgentCameraId, HttpStatusCode.UnsupportedMediaType)]
         [TestCase(ForbiddenCameraId, HttpStatusCode.NotFound)]
         [TestCase(99, HttpStatusCode.NotFound)]
-        [TestCase(RtspCameraId, HttpStatusCode.UnsupportedMediaType)]
         public async Task ACameraThatCannotBeWatchedHasNoStream(int cameraId, HttpStatusCode expected)
         {
             using var response = await client.GetAsync(new Uri($"/api/live/cameras/{cameraId}/stream", UriKind.Relative)).ConfigureAwait(false);
@@ -231,6 +286,17 @@ namespace LiveView.WebApi.Tests
             return response.StatusCode;
         }
 
+        private static ProcessStartInfo CreateProcess(string script)
+        {
+            var result = new ProcessStartInfo("powershell.exe");
+            foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-Command", script })
+            {
+                result.ArgumentList.Add(argument);
+            }
+
+            return result;
+        }
+
         private string CreateToken()
         {
             var signingKey = factory.Services.GetRequiredService<JwtOptions>().SigningKey;
@@ -252,7 +318,11 @@ namespace LiveView.WebApi.Tests
                     IpAddress = "127.0.0.1", EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt("user"), EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("secret")
                 },
                 new Camera { Id = ForbiddenCameraId, CameraName = "Office", PermissionCamera = 2, StreamUrl = $"http://127.0.0.1:{fakeCamera.Port}/video" },
-                new Camera { Id = RtspCameraId, CameraName = "Gate", PermissionCamera = 3, StreamUrl = "rtsp://127.0.0.1/live" },
+                new Camera
+                {
+                    Id = RtspCameraId, CameraName = "Gate", PermissionCamera = 3, StreamUrl = "rtsp://{username}:{password}@{ip_address}/live",
+                    IpAddress = "127.0.0.1", EncryptedUsername = CameraPasswordCryptor.UsernameEncrypt("user"), EncryptedPassword = CameraPasswordCryptor.PasswordEncrypt("secret")
+                },
                 new Camera { Id = AgentCameraId, CameraName = "Laptop", PermissionCamera = 4, FullscreenMode = CameraMode.VideoSource, StreamUrl = "127.0.0.1|webcam" },
                 new Camera { Id = UnregisteredAgentCameraId, CameraName = "Old laptop", PermissionCamera = 5, FullscreenMode = CameraMode.VideoSource, StreamUrl = "127.0.0.1|old webcam" }
             };
@@ -308,7 +378,11 @@ namespace LiveView.WebApi.Tests
             services.Replace(ServiceDescriptor.Singleton(cameraPermissions));
             services.Replace(ServiceDescriptor.Singleton(permissionRepository));
             services.Replace(ServiceDescriptor.Singleton(operations));
-            services.Replace(ServiceDescriptor.Singleton(new LiveCameraStream(_ => null, () => knownAgentPassword)));
+            services.Replace(ServiceDescriptor.Singleton(new LiveCameraStream(_ => null, () => knownAgentPassword, camera =>
+            {
+                rtspUrls.Enqueue(camera.Url);
+                return createRtspProcess(camera);
+            })));
         }
 
         /// <summary>Sends an MJPEG stream at /video, accepts everything else as a command, and remembers the requests with their credentials.</summary>

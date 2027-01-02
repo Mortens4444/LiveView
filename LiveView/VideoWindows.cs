@@ -52,6 +52,11 @@ namespace LiveView
             var user = serviceProvider.GetRequiredService<IUserRepository>().SelectAll().FirstOrDefault(u => u.Id == userId);
             if (window == Motion)
             {
+                if (user != null)
+                {
+                    serviceProvider.GetRequiredService<PermissionManager<User>>().Login(CreatePermissionUser(serviceProvider, user));
+                }
+
                 return WatchMotion(serviceProvider);
             }
 
@@ -69,10 +74,15 @@ namespace LiveView
 
         private static void LogIn(IServiceProvider serviceProvider, User user, Form form)
         {
+            serviceProvider.GetRequiredService<PermissionManager<User>>().LoginWithForm(CreatePermissionUser(serviceProvider, user), form);
+            Translator.Translate(form);
+        }
+
+        private static Mtf.Permissions.Models.User<User> CreatePermissionUser(IServiceProvider serviceProvider, User user)
+        {
             var permissionUser = new Mtf.Permissions.Models.User<User> { Username = user.Username, Tag = user };
             new PermissionSetter(serviceProvider.GetRequiredService<PermissionSetterDependencies>()).SetGroups(permissionUser);
-            serviceProvider.GetRequiredService<PermissionManager<User>>().LoginWithForm(permissionUser, form);
-            Translator.Translate(form);
+            return permissionUser;
         }
 
         private static int WatchMotion(IServiceProvider serviceProvider)

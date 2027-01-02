@@ -190,6 +190,8 @@ On Windows 11 the agent can also add the screens to Windows as webcams, which Te
 
 The **Log viewer** can show one type of entries: operations of the users, events, errors (entries with an exception), or messages (everything else, e.g. that a program has started).
 
+The joystick and the PTZ buttons of the **Control Center** move the camera that is open in full screen. While no camera is open in full screen, they move the camera of the topmost motion window (the window that shows a camera of the recorder while there is motion on it): a click on a motion window brings it above the others. They use the custom commands of the camera, and the user needs the same PTZ permissions as for the buttons of the Control Center. A camera that is moving when its motion window is closed or covered by another one is stopped. The Pelco KBD300A keyboard and its simulator need the same permissions, and **Pattern** for the patrols; they move only the cameras that are open in full screen. The keyboard may be unplugged and plugged in again while LiveView runs: it works again after a few seconds if it gets the same COM port, otherwise choose the new port in the general options. The joystick may be plugged in, unplugged and plugged in again too: it works after a few seconds, when it has stood still for a second (that position becomes its middle).
+
 ---
 
 ## Placeholders in camera URLs
@@ -310,7 +312,8 @@ The lists of police.hu (wanted persons and license plates) are in a database of 
 
 - For development it can be started without LiveView: `powershell -ExecutionPolicy Bypass -File "LiveView.WebApi\Start phone access.ps1"`. It uses the connection string in `LiveView.WebApi\App.config` and the development certificate of .NET.
 - The permissions are the same as in LiveView: only the cameras of the user's groups are listed, and PTZ needs the pan, tilt, zoom and preset permissions.
-- Cameras with an HTTP(S) MJPEG stream can be watched on a phone, through the recorder when it serves the camera, and the cameras of the agents (full screen mode `VideoSource`, e.g. the webcam of a laptop). RTSP and video server cameras cannot.
+- Cameras with an HTTP(S) MJPEG or an RTSP stream can be watched on a phone, through the recorder when it serves the camera, and the cameras of the agents (full screen mode `VideoSource`, e.g. the webcam of a laptop). Video server cameras cannot.
+- An RTSP camera that the recorder does not serve is read by an `ffmpeg.exe` of its own for every phone that watches it, which uses the processor of the computer of LiveView. When such a camera refuses the username or the password, it is not asked again until the settings of the camera change or the web server is restarted, because many cameras lock themselves after several refused logins.
 - The [LiveView Agent app](#the-phone-as-a-camera) opens the same page with its **Cameras** menu item: it asks about the certificate once, and remembers it.
 - PTZ and presets use the custom commands of the camera (camera properties).
 - Away from home use a VPN (e.g. WireGuard or Tailscale). Do not open the port on the router.

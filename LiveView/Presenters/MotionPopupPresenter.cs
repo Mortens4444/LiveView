@@ -37,10 +37,6 @@ namespace LiveView.Presenters
             {
                 Start(view.AxVideoPlayerWindow2, view.PartnerCamera);
             }
-            else
-            {
-                view.PRight.Visible = false;
-            }
         }
 
         public void Stop()

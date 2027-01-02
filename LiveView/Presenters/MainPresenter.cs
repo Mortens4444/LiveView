@@ -9,7 +9,9 @@ using LiveView.Core.Enums.Keyboard;
 using LiveView.Core.Enums.Network;
 using LiveView.Core.Interfaces;
 using LiveView.Core.Services;
+using LiveView.Core.Services.MotionRecording;
 using LiveView.Core.Services.Net;
+using LiveView.Core.Services.Pipe;
 using LiveView.Dto;
 using LiveView.Enums;
 using LiveView.Extensions;
@@ -30,7 +32,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mtf.Extensions;
 using Mtf.HardwareKey.Enums;
-using Mtf.Joystick;
 using Mtf.LanguageService;
 using Mtf.LanguageService.Enums;
 using Mtf.LanguageService.Windows.Forms;
@@ -101,7 +102,18 @@ namespace LiveView.Presenters
         private IMainView view;
         private MapLoader mapLoader;
         private KBD300A kBD300A;
+        private JoystickConnection joystickConnection;
+        private string kbd300ACOMPort = String.Empty;
         private RecorderMotionMonitor recorderMotionMonitor;
+
+        /// <summary>Static like the full screen cameras: the Control Center sends its PTZ commands through <see cref="SendToFullScreenCamera"/> too.</summary>
+        private static MotionPopupPtz motionPopupPtz;
+
+        /// <summary>The joystick has no buttons that could be disabled.</summary>
+        private static PtzMessageFilter fullScreenPtz;
+
+        /// <summary>Stops the 32-bit program that watches the motion triggered cameras; null when it does not run.</summary>
+        private CancellationTokenSource motionWatching;
         private LicensePlateMonitor licensePlateMonitor;
         private LicensePlatesForm licensePlatesForm;
         private WantedPersonsForm wantedPersonsForm;
@@ -150,6 +162,7 @@ namespace LiveView.Presenters
             permissionManager.ApplyPermissionsOnControls(view.GetSelf());
             mapLoader?.RefreshCameraPictures();
             licensePlateMonitor?.RefreshCameras();
+            RestartMotionWatching();
         }
 
         /// <summary>Watches the sequences, the cameras and the agents. An error of one of them must not stop the others or the monitoring.</summary>
@@ -307,6 +320,7 @@ namespace LiveView.Presenters
             //MousePointer.ShowOnCtrlKey();
             BindHomeKey();
             Globals.GeneralOptionsChanged += (sender, e) => BindHomeKey();
+            Globals.GeneralOptionsChanged += (sender, e) => LoadKbd300A();
             StartServer();
             WebServerStarter.StartWhenTurnedOn(generalOptionsRepository, Logger);
             LocalAgentStarter.StartWhenTurnedOn(generalOptionsRepository, Logger);
@@ -314,6 +328,7 @@ namespace LiveView.Presenters
             LoadEvents();
             Globals.UserEventsChanged += (sender, e) => LoadEvents();
             CheckLanguageFile();
+            fullScreenPtz = new PtzMessageFilter(MayUsePtz);
             StartJoystick();
             StartRecorderMotionMonitor();
             StartLicensePlateMonitor();
@@ -473,43 +488,70 @@ namespace LiveView.Presenters
             }
         }
 
-        /// <summary>The stick (or the steering wheel) and the D-pad move the full screen camera. The dead zone is about 15% of the way: a wheel does not turn back exactly to its middle.</summary>
+        /// <summary>The joystick moves the full screen camera, or without one the camera of the topmost motion popup.</summary>
         private void StartJoystick()
         {
-            var joystickPtz = new JoystickPtz(SendMessageToFullScreenCamera);
-            void Move(int deltaX, int deltaY)
-            {
-                var hats = JoystickHandler.State?.PointOfViewControllers;
-                joystickPtz.Update(deltaX, deltaY, hats?.Length > 0 ? hats[0] : JoystickPtz.HatAtRest);
-            }
-
-            var joystickInitialized = JoystickHandler.InitializeJoystick(
-                    continuePulling: () => true,
-                    getDeltaModifier: () => 10,
-                    getMinimumDelta: () => 500,
-                    restAction: Move,
-                    forwardOrBackwardAction: Move,
-                    forwardWithLeftTurnAction: Move,
-                    forwardWithRightTurnAction: Move,
-                    backwardWithLeftTurnAction: Move,
-                    backwardWithRightTurnAction: Move,
-                    turnLeftOrRightAction: Move,
-                    afterPullingAction: () => joystickPtz.Update(0, 0),
-                    buttonActions: new Action[]
-                    {
-                        () => Console.WriteLine("Button 1 pressed."),
-                        () => Console.WriteLine("Button 2 pressed."),
-                        () => Console.WriteLine("Button 3 pressed."),
-                    }
-                );
-            view.TsslJoystick.Text = joystickInitialized ? Lng.Elem("Joystick initialized.") : Lng.Elem("Joystick not found.");
+            joystickConnection = new JoystickConnection(SendMessageToFullScreenCamera, isConnected => view.InvokeAction(() => ShowJoystick(isConnected)), Logger);
+            ShowJoystick(joystickConnection.Connect());
         }
 
-        /// <summary>A popup shows the cameras of the recorder service while there is motion on them.</summary>
+        private void ShowJoystick(bool isConnected)
+        {
+            view.TsslJoystick.Text = isConnected ? Lng.Elem("Joystick initialized.") : Lng.Elem("Joystick not found.");
+        }
+
+        /// <summary>
+        /// A popup shows the cameras of the recorder service while there is motion on them. While no camera is shown in full screen,
+        /// the joystick and the PTZ buttons of the Control Center move the camera of the topmost popup, with the permissions of these buttons.
+        /// </summary>
         private void StartRecorderMotionMonitor()
         {
-            recorderMotionMonitor = new RecorderMotionMonitor(cameraRepository, permissionManager, GetFullscreenCameraBounds, cameraId => IsOpenInFullScreen(Globals.CameraProcessInfo.Values, cameraId), Logger);
+            motionPopupPtz = new MotionPopupPtz(GetCameraFunctions, CreateCameraCommandSender, MayUsePtz);
+            recorderMotionMonitor = new RecorderMotionMonitor(cameraRepository, permissionManager, GetFullscreenCameraBounds, cameraId => IsOpenInFullScreen(Globals.CameraProcessInfo.Values, cameraId), motionPopupPtz, Logger);
             recorderMotionMonitor.Start();
+        }
+
+        private bool MayUsePtz(CameraFunctionType function)
+        {
+            return PtzPermission.MayUse(function, HasPermission);
+        }
+
+        private bool HasPermission(CameraManagementPermissions permission)
+        {
+            return permissionManager.HasPermission(permission) == AccessResult.Allowed;
+        }
+
+        /// <summary>The custom commands of a camera. It is called on the thread of the joystick too, which must not end because the database cannot be read.</summary>
+        private IEnumerable<CameraFunction> GetCameraFunctions(Camera camera)
+        {
+            try
+            {
+                return cameraFunctionRepository.SelectWhere(new { CameraId = camera.Id });
+            }
+            catch (Exception ex)
+            {
+                LogRepeatedException("The custom commands of the camera of a motion popup cannot be read.", ex);
+                return Enumerable.Empty<CameraFunction>();
+            }
+        }
+
+        /// <summary>
+        /// Sends the commands of a camera one after the other in the background, like its full screen window would.
+        /// A refused command is shown once for every reason: a joystick sends many commands, and all of them fail for the same reason.
+        /// </summary>
+        private Action<string> CreateCameraCommandSender(Camera camera)
+        {
+            var queue = new CameraCommandQueue(url => UriCaller.SendCommand(url));
+            string shownError = null;
+            queue.Failed += error =>
+            {
+                if (Interlocked.Exchange(ref shownError, error) != error)
+                {
+                    Logger.LogWarning("Camera '{CameraName}' did not accept a PTZ command: {Reason}", camera.CameraName, error);
+                    _ = Task.Run(() => ErrorBox.Show(Lng.Elem("General error"), $"{camera.CameraName}: {Lng.Elem(error)}"));
+                }
+            };
+            return queue.Send;
         }
 
         private static string WantedPlatesFileName => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sziltech", "LiveView", "WantedLicensePlates.txt");
@@ -657,19 +699,37 @@ namespace LiveView.Presenters
 
         private void StartMotionTriggeredCameras()
         {
-            // The video control is 32-bit: a 64-bit LiveView has it watched by its 32-bit program.
             if (Environment.Is64BitProcess)
             {
-                if (cameraRepository.SelectMotionTriggeredCameras().Any(c => c.MotionTrigger != null))
-                {
-                    _ = VideoWindowProcess.RunAsync(VideoWindows.Motion, permissionManager.CurrentUser?.Tag.Id ?? 0);
-                }
-
+                RestartMotionWatching();
                 return;
             }
 
             MotionWatching.Start(serviceProvider, Logger, (camera, partner) => partner == null ? CreateForm<MotionPopup>(camera) : CreateForm<MotionPopup>(camera, partner),
                 (ex, description) => LogRepeatedException(description, ex));
+        }
+
+        /// <summary>
+        /// The video control is 32-bit: a 64-bit LiveView has the motion triggered cameras watched by its 32-bit program. That one knows only the user it was started for,
+        /// so it is started again when the user or the permissions change, and it does not run while nobody is logged in.
+        /// </summary>
+        private void RestartMotionWatching()
+        {
+            if (!Environment.Is64BitProcess)
+            {
+                return; // Watched here, with the user who is logged in at the motion.
+            }
+
+            motionWatching?.Cancel();
+            motionWatching?.Dispose();
+            motionWatching = null;
+
+            var user = permissionManager.CurrentUser?.Tag;
+            if (user != null && cameraRepository.SelectMotionTriggeredCameras().Any(c => c.MotionTrigger != null))
+            {
+                motionWatching = new CancellationTokenSource();
+                _ = VideoWindowProcess.RunAsync(VideoWindows.Motion, user.Id, motionWatching.Token);
+            }
         }
 
         public void LoadLanguage(long userId)
@@ -721,7 +781,10 @@ namespace LiveView.Presenters
             }
         }
 
-        /// <summary>Returns false when no camera is shown in full screen.</summary>
+        /// <summary>
+        /// Sends a command to the camera that is shown in full screen; without one a PTZ command moves the camera of the topmost motion popup.
+        /// Returns false when there is neither of them. A command the user has no permission for is not sent.
+        /// </summary>
         public static bool SendToFullScreenCamera(string message)
         {
             if (Globals.HardwareKey.LiveViewEdition == LiveViewEdition.Basic &&
@@ -733,10 +796,16 @@ namespace LiveView.Presenters
             var info = GetFullScreenInfo();
             if (info.Key == null)
             {
-                return false;
+                return motionPopupPtz?.Send(message) ?? false;
             }
 
-            _ = Globals.SendMessage(info.Key, message);
+            // A camera that was moved in its popup would not get its stop any more.
+            motionPopupPtz?.Release();
+            if (fullScreenPtz?.MaySend(message) == true)
+            {
+                _ = Globals.SendMessage(info.Key, message);
+            }
+
             return true;
         }
 
@@ -852,7 +921,7 @@ namespace LiveView.Presenters
                 cancellationTokenSource?.CancelAndDispose(); // First of all: the monitoring would start the closed sequences again.
                 ControlCenterPresenter.CloseSequenceApplications();
                 recorderMotionMonitor?.Dispose();
-                JoystickHandler.StopJoystick();
+                joystickConnection?.Dispose();
                 StopStartedApplications();
                 Globals.PhoneCalls?.Dispose();
                 var handle = view.GetHandle();
@@ -964,7 +1033,8 @@ namespace LiveView.Presenters
 
         public static void StopStartedApplications()
         {
-            Core.Services.ProcessUtils.Kill(ControlCenterPresenter.CameraProcess);
+            // It is waited for: LiveView stops right after this.
+            Core.Services.ProcessUtils.Kill(ControlCenterPresenter.CameraProcess, Core.Services.ProcessUtils.CameraCloseTimeoutInMs);
             ControlCenterPresenter.CameraProcess = null;
 
             foreach (var cameraProcessInfo in Globals.CameraProcessInfo)
@@ -1024,6 +1094,7 @@ namespace LiveView.Presenters
                     LoadLanguage(permissionUser.Tag.Id);
                     mapLoader?.RefreshCameraPictures();
                     licensePlateMonitor?.RefreshCameras();
+                    RestartMotionWatching();
                     ChangeControlsOnLogin();
                     OpenCameraAfterLogin();
                 }
@@ -1092,9 +1163,15 @@ namespace LiveView.Presenters
             licensePlatesForm?.Close();
             wantedPersonsForm?.Close();
             phoneCallForm?.Close();
+            foreach (var simulator in Application.OpenForms.OfType<KBD300ASimulator>().ToList())
+            {
+                simulator.CloseAfterLogout();
+            }
+
             ChangeControlsOnLogout();
             mapLoader?.RefreshCameraPictures();
             licensePlateMonitor?.RefreshCameras();
+            RestartMotionWatching();
         }
 
         public void Login()
@@ -1107,6 +1184,7 @@ namespace LiveView.Presenters
                 LoadLanguage(user.Tag.Id);
                 mapLoader?.RefreshCameraPictures();
                 licensePlateMonitor?.RefreshCameras();
+                RestartMotionWatching();
                 ChangeControlsOnLogin();
                 OpenCameraAfterLogin();
             }
@@ -1119,22 +1197,31 @@ namespace LiveView.Presenters
             PermissionSetter.ActualUserEvent = userEvent;
             permissionSetter.SetGroups(user);
             permissionManager.ApplyPermissionsOnControls(view.GetSelf());
+            RestartMotionWatching();
         }
 
+        /// <summary>Connects the keyboard at the start, and again when its port is changed in the general options.</summary>
         public void LoadKbd300A()
         {
-            var kbd300ACOMPort = generalOptionsRepository.Get(Setting.KBD300ACOMPort, String.Empty);
+            var comPort = generalOptionsRepository.Get(Setting.KBD300ACOMPort, String.Empty) ?? String.Empty;
+            if (comPort == kbd300ACOMPort)
+            {
+                return;
+            }
+
+            kBD300A?.Dispose();
+            kBD300A = null;
+            kbd300ACOMPort = comPort;
             if (!String.IsNullOrEmpty(kbd300ACOMPort))
             {
                 try
                 {
-                    kBD300A = new KBD300A(kbd300ACOMPort, Logger);
+                    kBD300A = new KBD300A(kbd300ACOMPort, message => Kbd300APtz.MayUse(message, HasPermission), Logger);
                     kBD300A.Connect();
                 }
                 catch (Exception ex)
                 {
-                    kBD300A?.Dispose();
-                    kBD300A = null;
+                    // It is not disposed: it goes on trying, the keyboard may be plugged in later.
                     Logger.LogException(ex, "The KBD300A keyboard could not be connected.");
                     ShowError($"{Lng.Elem(ex.Message)} ({kbd300ACOMPort})");
                 }

@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -11,13 +13,16 @@ namespace LiveView.Core.Services.Pipe
 {
     /// <summary>
     /// Sends the messages of a real Pelco KBD300A keyboard to the camera windows, on the pipes the simulator uses (see <see cref="KBD300ASimulatorServer"/>):
-    /// on the common pipe until a camera is selected (2#a), then on the pipe of that camera.
+    /// on the common pipe until a camera is selected (2#a), then on the pipe of that camera. A camera that is moving when another one is selected is stopped:
+    /// the message of the released joystick goes to the new one.
     /// </summary>
     public sealed class Kbd300AForwarder : IDisposable
     {
         private const int ConnectTimeoutInMs = 1000;
         private const int StopTimeoutInMs = 1000;
         private const string CameraSelection = "#a";
+        private const string StopEverything = "sa";
+        private static readonly Regex Move = new Regex("^(?<stop>~?)[0-9]*(?<command>[LRUDTW])a$", RegexOptions.CultureInvariant);
 
         private readonly string commonPipeName;
         private readonly Channel<string> messages = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
@@ -60,18 +65,28 @@ namespace LiveView.Core.Services.Pipe
         private async Task SendMessagesAsync(CancellationToken token)
         {
             var pipeName = commonPipeName;
+            var moves = new HashSet<string>(); // started, but not stopped yet
             try
             {
                 while (await messages.Reader.WaitToReadAsync(token).ConfigureAwait(false))
                 {
                     while (messages.Reader.TryRead(out var message))
                     {
-                        pipeName = GetPipeName(message, pipeName);
+                        var nextPipeName = GetPipeName(message, pipeName);
+                        if (nextPipeName != pipeName && moves.Count > 0)
+                        {
+                            _ = await TrySendAsync(pipeName, StopEverything, token).ConfigureAwait(false);
+                            moves.Clear();
+                        }
+
+                        pipeName = nextPipeName;
+                        FollowMoves(moves, message);
                         if (await TrySendAsync(pipeName, message, token).ConfigureAwait(false))
                         {
                             continue;
                         }
 
+                        moves.Clear();
                         // Nobody receives the messages: the ones that arrived meanwhile are dropped too, a camera window opened later must not get old moves.
                         while (messages.Reader.TryRead(out var dropped))
                         {
@@ -84,6 +99,24 @@ namespace LiveView.Core.Services.Pipe
             {
                 // Disposed
             }
+        }
+
+        private static void FollowMoves(HashSet<string> moves, string message)
+        {
+            if (message == StopEverything)
+            {
+                moves.Clear();
+                return;
+            }
+
+            var match = Move.Match(message);
+            if (!match.Success)
+            {
+                return;
+            }
+
+            var command = match.Groups["command"].Value;
+            _ = match.Groups["stop"].Length == 0 ? moves.Add(command) : moves.Remove(command);
         }
 
         private string GetPipeName(string message, string currentPipeName)

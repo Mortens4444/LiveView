@@ -5,6 +5,7 @@ using LiveView.Core.Enums.Window;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace LiveView.Core.Services
@@ -58,6 +59,19 @@ namespace LiveView.Core.Services
         [DllImport("User32.dll")]
         public static extern bool ShowWindow(IntPtr hWnd, CmdShow nCmdShow);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int width, int height, uint flags);
+
+        /// <summary>Puts a topmost window above the other topmost ones; the focus stays where it is.</summary>
+        public static bool BringToFrontWithoutActivation(IntPtr hWnd)
+        {
+            const uint noSize = 0x0001;
+            const uint noMove = 0x0002;
+            const uint noActivate = 0x0010;
+            var topMost = new IntPtr(-1);
+            return SetWindowPos(hWnd, topMost, 0, 0, 0, 0, noSize | noMove | noActivate);
+        }
+
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")]
@@ -66,45 +80,124 @@ namespace LiveView.Core.Services
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
-        /// <summary>
-        /// The first window of every process. A process without a window of its own (CameraApp showing its camera with a 32-bit copy, see X86CameraHost)
-        /// gets the window of its child process.
-        /// </summary>
-        public static Dictionary<Process, IntPtr> FindMainWindows(IEnumerable<Process> processes)
+        /// <summary>The given top level windows from the lowest one to the topmost one. A window that does not exist (any more) is left out.</summary>
+        public static List<IntPtr> SortBottomToTop(ICollection<IntPtr> windows)
         {
-            var processWindowHandles = new Dictionary<Process, IntPtr>();
+            var sorted = new List<IntPtr>();
+
+            // The windows are enumerated from the topmost one.
+            EnumWindows((hWnd, lParam) =>
+            {
+                if (windows.Contains(hWnd))
+                {
+                    sorted.Add(hWnd);
+                }
+                return true;
+            }, IntPtr.Zero);
+            sorted.Reverse();
+            return sorted;
+        }
+
+        /// <summary>
+        /// The visible main windows of a process, the topmost one first; empty when it has none (yet). Process.MainWindowHandle does not find the camera
+        /// windows: they are not on the taskbar, so Windows Forms gives them a hidden owner window, and a window with an owner is not a main window there.
+        /// The hidden windows are left out: every process with a window has several of them (e.g. that owner and the ones of the input method).
+        /// A process without a window of its own (CameraApp showing its camera with a 32-bit copy, see X86CameraHost) gets the windows of its child processes.
+        /// </summary>
+        public static List<IntPtr> FindMainWindows(Process process)
+        {
+            if (process == null)
+            {
+                throw new ArgumentNullException(nameof(process));
+            }
+
+            var processId = (uint)process.Id;
+            var own = new List<IntPtr>();
+            var ofChildren = new List<IntPtr>();
             Dictionary<uint, uint> parents = null;
 
             EnumWindows((hWnd, lParam) =>
             {
-                GetWindowThreadProcessId(hWnd, out uint windowProcessId);
-
-                foreach (var process in processes)
+                // The owner of a dialog or of a tooltip is visible: those are not main windows.
+                if (!IsWindowVisible(hWnd) || IsWindowVisible(GetWindow(hWnd, OwnerOfWindow)))
                 {
-                    if (windowProcessId == process.Id && !processWindowHandles.ContainsKey(process))
-                    {
-                        processWindowHandles[process] = hWnd;
-                        return true;
-                    }
+                    return true;
+                }
+
+                GetWindowThreadProcessId(hWnd, out uint windowProcessId);
+                if (windowProcessId == processId)
+                {
+                    own.Add(hWnd);
+                    return true;
                 }
 
                 parents = parents ?? GetParentProcessIds();
-                if (parents.TryGetValue(windowProcessId, out var parentProcessId))
+                if (parents.TryGetValue(windowProcessId, out var parentProcessId) && parentProcessId == processId)
                 {
-                    foreach (var process in processes)
-                    {
-                        if (parentProcessId == process.Id && !processWindowHandles.ContainsKey(process))
-                        {
-                            processWindowHandles[process] = hWnd;
-                            break;
-                        }
-                    }
+                    ofChildren.Add(hWnd);
                 }
                 return true;
             }, IntPtr.Zero);
 
-            return processWindowHandles;
+            return own.Count > 0 ? own : ofChildren;
         }
+
+        /// <summary>Asks the main windows of a process to close, without waiting for them. Returns false when it has no such window (yet).</summary>
+        public static bool CloseMainWindows(Process process)
+        {
+            const uint wmClose = 0x0010;
+            var windows = FindMainWindows(process);
+            foreach (var window in windows)
+            {
+                PostMessage(window, wmClose, IntPtr.Zero, IntPtr.Zero);
+            }
+            return windows.Count > 0;
+        }
+
+        private const uint OwnerOfWindow = 4;
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr GetWindow(IntPtr hWnd, uint command);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+
+        /// <summary>
+        /// The connected input devices other than mice and keyboards (e.g. joysticks), as one text that changes when one of them is plugged in or removed.
+        /// It is cheap, it can be asked again and again. Null when Windows does not tell them.
+        /// </summary>
+        public static string GetInputDevices()
+        {
+            const uint error = UInt32.MaxValue;
+            const uint hid = 2;
+            var size = (uint)Marshal.SizeOf<RawInputDevice>();
+            uint count = 0;
+            if (GetRawInputDeviceList(null, ref count, size) == error)
+            {
+                return null;
+            }
+
+            var devices = new RawInputDevice[count];
+            var written = count == 0 ? 0 : GetRawInputDeviceList(devices, ref count, size);
+            return written == error
+                ? null
+                : String.Join(" ", devices.Take((int)written).Where(device => device.Type == hid).Select(device => device.Handle.ToInt64()).OrderBy(handle => handle));
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RawInputDevice
+        {
+            public IntPtr Handle;
+            public uint Type;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint GetRawInputDeviceList([Out] RawInputDevice[] devices, ref uint count, uint size);
 
         /// <summary>The parent process id of every running process.</summary>
         private static Dictionary<uint, uint> GetParentProcessIds()

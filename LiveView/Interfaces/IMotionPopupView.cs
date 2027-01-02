@@ -1,7 +1,6 @@
 ﻿using AxVIDEOCONTROL4Lib;
 using Database.Models;
 using Mtf.Controls.Video.ActiveX;
-using System.Windows.Forms;
 
 namespace LiveView.Interfaces
 {
@@ -16,7 +15,5 @@ namespace LiveView.Interfaces
         Camera Camera { get; }
 
         Camera PartnerCamera { get; }
-
-        Panel PRight { get; }
     }
 }

@@ -175,6 +175,7 @@ namespace CameraForms.Forms
 
         private void VlcCameraWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
+            this.HideWhileClosing();
             OnExit();
         }
 

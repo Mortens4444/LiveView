@@ -15,7 +15,7 @@ public sealed class VideoSourceRepository : BaseRepository<VideoSource, int>, IV
             return null;
         }
         dynamic info = QuerySingleOrDefaultWithDynamic("VideoSource.SelectVideoSourceAndAgentInfo", new { Id = videoSourceId.Value } );
-        return new Tuple<string, string>(info.ServerIp, info.Name);
+        return info == null ? null : new Tuple<string, string>(info.ServerIp, info.Name); // Null: the video source does not exist any more.
     }
 
     public Tuple<Agent, VideoSource> SelectVideoSourceAndAgentInfoByName(string serverIp, string videoSourceName)

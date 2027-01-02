@@ -18,7 +18,15 @@ namespace LiveView.Core.Services.Pipe
         private const int StopTimeoutInMs = 1000;
 
         private readonly List<Task> serverTasks = new List<Task>();
+        private readonly BackgroundMessageBox messageBox = new BackgroundMessageBox();
+        private readonly Action<string> showUnknownMessage;
         private CancellationTokenSource cts = new CancellationTokenSource();
+
+        /// <param name="showUnknownMessage">Shows a message that is not executed, and returns when the user has closed it; null: in a message box.</param>
+        public KBD300ASimulatorServer(Action<string> showUnknownMessage = null)
+        {
+            this.showUnknownMessage = showUnknownMessage ?? (message => InfoBox.Show("Information", $"Unknown message arrived: {message}"));
+        }
 
         /// <summary>The own pipe of a camera.</summary>
         public static string GetCameraPipeName(string pipeName, long cameraId)
@@ -40,7 +48,7 @@ namespace LiveView.Core.Services.Pipe
             serverTasks.Add(Task.Run(() => RunAsync(pipeName, execute, token)));
         }
 
-        /// <summary>The wait is limited: the execution of a message may show a message box, which must not hold up the closing of the camera window.</summary>
+        /// <summary>The wait is limited: the execution of a message may take long, which must not hold up the closing of the camera window.</summary>
         public void Stop()
         {
             cts.Cancel();
@@ -50,7 +58,7 @@ namespace LiveView.Core.Services.Pipe
             cts = new CancellationTokenSource();
         }
 
-        private static async Task RunAsync(string pipeName, Func<string, bool> execute, CancellationToken token)
+        private async Task RunAsync(string pipeName, Func<string, bool> execute, CancellationToken token)
         {
             try
             {
@@ -76,7 +84,9 @@ namespace LiveView.Core.Services.Pipe
                                 {
                                     if (execute == null || !execute(message))
                                     {
-                                        InfoBox.Show("Information", $"Unknown message arrived: {message}");
+                                        // Not here: the next message may be the one that stops the camera, and nobody would receive it.
+                                        var unknownMessage = message;
+                                        messageBox.Show(() => showUnknownMessage(unknownMessage));
                                     }
                                 }
                             }

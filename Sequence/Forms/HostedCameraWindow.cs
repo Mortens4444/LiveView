@@ -2,8 +2,6 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Runtime.InteropServices;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Sequence.Forms
@@ -16,16 +14,14 @@ namespace Sequence.Forms
     public sealed class HostedCameraWindow : Form
     {
         private const int WmShowWindow = 0x0018;
-        private const int SwHide = 0;
-        private const int SwShowNoActivate = 4;
-        private static readonly TimeSpan WindowTimeout = TimeSpan.FromSeconds(15);
 
         private readonly Process process;
-        private IntPtr hostedWindow;
+        private readonly ProcessWindow hostedWindow;
 
         public HostedCameraWindow(Process process)
         {
             this.process = process ?? throw new ArgumentNullException(nameof(process));
+            hostedWindow = new ProcessWindow(process);
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
@@ -41,8 +37,7 @@ namespace Sequence.Forms
         {
             if (m.Msg == WmShowWindow)
             {
-                var show = m.WParam != IntPtr.Zero;
-                _ = Task.Run(() => SetHostedWindowVisible(show));
+                _ = hostedWindow.SetVisibleAsync(m.WParam != IntPtr.Zero);
             }
 
             base.WndProc(ref m);
@@ -57,42 +52,6 @@ namespace Sequence.Forms
             }
 
             base.Dispose(disposing);
-        }
-
-        /// <summary>
-        /// The copy creates its window a little later: it is waited for. Its handle is kept: a hidden window is not the main window of its process any more.
-        /// </summary>
-        private void SetHostedWindowVisible(bool show)
-        {
-            try
-            {
-                var waited = Stopwatch.StartNew();
-                while (hostedWindow == IntPtr.Zero && !process.HasExited && waited.Elapsed < WindowTimeout)
-                {
-                    process.Refresh();
-                    hostedWindow = process.MainWindowHandle;
-                    if (hostedWindow == IntPtr.Zero)
-                    {
-                        System.Threading.Thread.Sleep(100);
-                    }
-                }
-
-                if (hostedWindow != IntPtr.Zero)
-                {
-                    NativeMethods.ShowWindow(hostedWindow, show ? SwShowNoActivate : SwHide);
-                }
-            }
-            catch (InvalidOperationException)
-            {
-                // The copy has stopped.
-            }
-        }
-
-        private static class NativeMethods
-        {
-            [DllImport("user32.dll")]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         }
     }
 }

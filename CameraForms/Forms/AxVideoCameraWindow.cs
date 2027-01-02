@@ -230,6 +230,7 @@ namespace CameraForms.Forms
 
         private void AxVideoCameraWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
+            this.HideWhileClosing();
             OnExit();
         }
 
@@ -238,6 +239,7 @@ namespace CameraForms.Forms
             if (Interlocked.Exchange(ref onExit, 1) == 0)
             {
                 kBD300ASimulatorServer?.Stop();
+                axVideoPlayerWindowCommandFactory?.StopMovingCamera();
                 axVideoPlayerWindow.AxVideoPlayer.Stop();
                 axVideoPlayerWindow.AxVideoPlayer.Dispose();
                 client?.Send($"{NetworkCommand.UnregisterCamera}", true);

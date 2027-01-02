@@ -1,7 +1,4 @@
-﻿using AxVIDEOCONTROL4Lib;
-using Database.Models;
-using Database.Services.PasswordHashers;
-using LiveView.Interfaces;
+﻿using Database.Models;
 using System;
 using System.Diagnostics;
 using System.Threading;
@@ -11,87 +8,110 @@ namespace LiveView.Services.VideoServer
 {
     public static class VideoCameraMotionTrigger
     {
+        private const int CheckIntervalMs = 100;
+        private const int ReconnectIntervalMs = 10000;
+
         /// <summary>
-        /// Watches the motion of the camera until the video server disconnects, and calls <paramref name="motionAction"/> when it lasts long enough.
-        /// Has to be called on the thread of the popup window: its ActiveX control belongs to that thread, the watching stays on it too.
+        /// Watches the motion of the camera, and calls <paramref name="motionAction"/> when it lasts long enough. It connects again when the video server was restarted
+        /// or was not available. Has to be called on the thread of the popup window: its ActiveX control belongs to that thread, the watching stays on it too.
         /// </summary>
-        public static async Task<bool> ConnectAsync(IMotionPopupView motionPopup, Camera camera, Database.Models.VideoServer server, Action motionAction, Action<Exception> errorHandler, int connectionTimeoutMs, CancellationToken cancellationToken = default)
+        /// <returns>Whether the video server was connected within <paramref name="connectionTimeoutMs"/>; the watching goes on when it was not.</returns>
+        public static async Task<bool> ConnectAsync(IMotionSignal signal, Camera camera, Action motionAction, Action<Exception> errorHandler, int connectionTimeoutMs,
+            int reconnectIntervalMs = ReconnectIntervalMs, CancellationToken cancellationToken = default)
         {
             var stopwatch = new Stopwatch();
-            var connectTcs = new TaskCompletionSource<bool>();
-            var disconnected = false;
+            var firstAnswer = new TaskCompletionSource<bool>();
+            var connected = false;
+            var watching = false;
+            var reconnecting = false;
 
             async Task WatchMotionAsync()
             {
-                while (!disconnected && !cancellationToken.IsCancellationRequested)
+                if (watching)
+                {
+                    return;
+                }
+
+                watching = true;
+                while (connected && !cancellationToken.IsCancellationRequested)
                 {
                     try
                     {
-                        ProcessMotionSignal(motionPopup, stopwatch, camera, motionAction);
+                        ProcessMotionSignal(signal.Motion, stopwatch, camera, motionAction);
                     }
                     catch (Exception ex)
                     {
                         errorHandler(ex);
                     }
-                    await Task.Delay(100);
+                    await Task.Delay(CheckIntervalMs);
+                }
+
+                watching = false;
+                stopwatch.Reset(); // The motion before a lost connection does not count.
+            }
+
+            async Task ReconnectAsync()
+            {
+                if (reconnecting)
+                {
+                    return;
+                }
+
+                reconnecting = true;
+                await Task.Delay(reconnectIntervalMs);
+                reconnecting = false; // Before the connecting: it may fail at once, and that has to start the next attempt.
+                if (connected || cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                try
+                {
+                    signal.Connect();
+                }
+                catch (Exception ex)
+                {
+                    errorHandler(ex);
+                    _ = ReconnectAsync();
                 }
             }
 
-            void OnConnect(object sender, EventArgs e)
+            signal.Connected += (sender, e) =>
             {
-                connectTcs.TrySetResult(true);
+                connected = true;
+                _ = firstAnswer.TrySetResult(true);
                 _ = WatchMotionAsync();
-            }
-
-            void OnConnectFailed(object sender, _DVideoMotionEvents_onConnectFailedEvent e)
+            };
+            signal.Disconnected += (sender, e) =>
             {
-                connectTcs.TrySetResult(false);
-            }
+                connected = false;
+                _ = firstAnswer.TrySetResult(false);
+                _ = ReconnectAsync();
+            };
 
-            void OnDisconnect(object sender, EventArgs e)
-            {
-                disconnected = true;
-                motionPopup.AxVideoMotion.onConnect -= OnConnect;
-                motionPopup.AxVideoMotion.onConnectFailed -= OnConnectFailed;
-                motionPopup.AxVideoMotion.onDisconnect -= OnDisconnect;
-            }
+            signal.Connect();
 
-            motionPopup.AxVideoMotion.onConnect += OnConnect;
-            motionPopup.AxVideoMotion.onConnectFailed += OnConnectFailed;
-            motionPopup.AxVideoMotion.onDisconnect += OnDisconnect;
-
-            motionPopup.AxVideoMotion.Connect(server.IpAddress, camera.Guid, server.Username, VideoServerPasswordCryptor.PasswordDecrypt(server.EncryptedPassword));
-
-            var completedTask = await Task.WhenAny(connectTcs.Task, Task.Delay(connectionTimeoutMs, cancellationToken));
-            if (completedTask != connectTcs.Task)
-            {
-                return false;
-            }
-
-            return connectTcs.Task.Result;
+            var completedTask = await Task.WhenAny(firstAnswer.Task, Task.Delay(connectionTimeoutMs, cancellationToken));
+            return completedTask == firstAnswer.Task && firstAnswer.Task.Result;
         }
 
-        private static void ProcessMotionSignal(IMotionPopupView motionPopup, Stopwatch stopwatch, Camera camera, Action motionAction)
+        private static void ProcessMotionSignal(int motion, Stopwatch stopwatch, Camera camera, Action motionAction)
         {
-            if (motionPopup.AxVideoMotion.Motion > (short)camera.MotionTrigger)
+            if (motion > camera.MotionTrigger)
             {
                 if (!stopwatch.IsRunning)
                 {
                     stopwatch.Restart();
                 }
-                else if (stopwatch.ElapsedMilliseconds > camera.MotionTriggerMinimumLength * 1000)
+                else if (stopwatch.ElapsedMilliseconds > (camera.MotionTriggerMinimumLength ?? 0) * 1000)
                 {
-                    motionAction();
                     stopwatch.Reset();
+                    motionAction();
                 }
             }
             else
             {
-                if (stopwatch.IsRunning)
-                {
-                    stopwatch.Stop();
-                    stopwatch.Reset();
-                }
+                stopwatch.Reset();
             }
         }
     }

@@ -313,11 +313,11 @@ namespace Database.Tests.Repositories.InMemory
         {
             var repository = new InMemoryGeneralOptionsRepository();
 
-            Assert.That(repository.Get(Setting.VerboseDebugLogging, false), Is.False);
+            Assert.That(repository.Get(Setting.HomeKeySetsMousePosition, false), Is.False);
 
-            repository.Set(Setting.VerboseDebugLogging, true);
+            repository.Set(Setting.HomeKeySetsMousePosition, true);
 
-            Assert.That(repository.Get(Setting.VerboseDebugLogging, false), Is.True);
+            Assert.That(repository.Get(Setting.HomeKeySetsMousePosition, false), Is.True);
         }
 
         [Test]

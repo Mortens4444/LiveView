@@ -39,15 +39,11 @@ namespace LiveView.Forms
             lblCameraOpenedAfterLogin = new System.Windows.Forms.Label();
             lblAutoLoadedTemplate = new System.Windows.Forms.Label();
             chkOpenControlCenterWhenProgramStarts = new System.Windows.Forms.CheckBox();
-            chkOpenMotionPopupWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkStartWebServerWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkStartAgentWhenProgramStarts = new System.Windows.Forms.CheckBox();
             chkShareMicrophone = new System.Windows.Forms.CheckBox();
             chkCompressPictures = new System.Windows.Forms.CheckBox();
             chkHomeKeySetsMousePosition = new System.Windows.Forms.CheckBox();
-            lblMinutes2 = new System.Windows.Forms.Label();
-            nudRestartTemplate = new System.Windows.Forms.NumericUpDown();
-            lblRestartTemplateAfterEvery = new System.Windows.Forms.Label();
             cbUsers = new System.Windows.Forms.ComboBox();
             lblAutoLogin = new System.Windows.Forms.Label();
             tpDatabaseOptions = new System.Windows.Forms.TabPage();
@@ -77,35 +73,12 @@ namespace LiveView.Forms
             tbUsername = new System.Windows.Forms.TextBox();
             lblDataSource = new System.Windows.Forms.Label();
             tbDataSource = new System.Windows.Forms.TextBox();
-            tpLogging = new System.Windows.Forms.TabPage();
-            rbVerboseLogEveryEvents = new System.Windows.Forms.RadioButton();
-            lblMinutes = new System.Windows.Forms.Label();
-            rbVerboseLogOnlyErrors = new System.Windows.Forms.RadioButton();
-            nudStatisticMessageAfterEveryMinutes = new System.Windows.Forms.NumericUpDown();
-            chkVerboseDebugLogging = new System.Windows.Forms.CheckBox();
-            lblStatisticMessageAfterEvery = new System.Windows.Forms.Label();
             tpVideo = new System.Windows.Forms.TabPage();
-            lblFps = new System.Windows.Forms.Label();
-            nudFPS = new System.Windows.Forms.NumericUpDown();
-            lblSeconds = new System.Windows.Forms.Label();
-            nudMaximumTimeToWaitForNewPicture = new System.Windows.Forms.NumericUpDown();
-            lblMaximumTimeToWaitForNewPicture = new System.Windows.Forms.Label();
-            lblMilliseconds3 = new System.Windows.Forms.Label();
-            nudMaximumDeflectionBetweenLiveViewAndRecorder = new System.Windows.Forms.NumericUpDown();
-            lblMaximumDeflectionBetweenLiveViewAndRecorder = new System.Windows.Forms.Label();
             lblMilliseconds2 = new System.Windows.Forms.Label();
-            lblMilliseconds = new System.Windows.Forms.Label();
-            nudTimeBetweenCheckVideoServers = new System.Windows.Forms.NumericUpDown();
-            lblTimeBetweenCheckVideoServers = new System.Windows.Forms.Label();
             nudMaximumTimeToWaitForAVideoServerIs = new System.Windows.Forms.NumericUpDown();
             lblMaximumTimeToWaitForAVideoServerIs = new System.Windows.Forms.Label();
             lblWantedPersonMatchCount = new System.Windows.Forms.Label();
             nudWantedPersonMatchCount = new System.Windows.Forms.NumericUpDown();
-            chkDeblock = new System.Windows.Forms.CheckBox();
-            chkThreading = new System.Windows.Forms.CheckBox();
-            chkReduceSequenceUsageOfNetworkAndCPU = new System.Windows.Forms.CheckBox();
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice = new System.Windows.Forms.CheckBox();
-            chkLiveView = new System.Windows.Forms.CheckBox();
             gbNoSignalImage = new System.Windows.Forms.GroupBox();
             pbStatus = new Mtf.Controls.MtfPictureBox();
             chkUseCustomNoSignalImage = new System.Windows.Forms.CheckBox();
@@ -124,16 +97,9 @@ namespace LiveView.Forms
             tabControl.SuspendLayout();
             tpGeneral.SuspendLayout();
             pMain.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)nudRestartTemplate).BeginInit();
             tpDatabaseOptions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)nudConnectionTimeout).BeginInit();
-            tpLogging.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)nudStatisticMessageAfterEveryMinutes).BeginInit();
             tpVideo.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)nudFPS).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)nudMaximumTimeToWaitForNewPicture).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)nudMaximumDeflectionBetweenLiveViewAndRecorder).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)nudTimeBetweenCheckVideoServers).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudMaximumTimeToWaitForAVideoServerIs).BeginInit();
             gbNoSignalImage.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pbStatus).BeginInit();
@@ -146,7 +112,6 @@ namespace LiveView.Forms
             tabControl.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             tabControl.Controls.Add(tpGeneral);
             tabControl.Controls.Add(tpDatabaseOptions);
-            tabControl.Controls.Add(tpLogging);
             tabControl.Controls.Add(tpVideo);
             tabControl.Controls.Add(tpSerialOptions);
             tabControl.Location = new System.Drawing.Point(0, 0);
@@ -175,15 +140,11 @@ namespace LiveView.Forms
             pMain.Controls.Add(cbCameraOpenedAfterLogin);
             pMain.Controls.Add(lblCameraOpenedAfterLogin);
             pMain.Controls.Add(chkOpenControlCenterWhenProgramStarts);
-            pMain.Controls.Add(chkOpenMotionPopupWhenProgramStarts);
             pMain.Controls.Add(chkStartWebServerWhenProgramStarts);
             pMain.Controls.Add(chkStartAgentWhenProgramStarts);
             pMain.Controls.Add(chkShareMicrophone);
             pMain.Controls.Add(chkCompressPictures);
             pMain.Controls.Add(chkHomeKeySetsMousePosition);
-            pMain.Controls.Add(lblMinutes2);
-            pMain.Controls.Add(nudRestartTemplate);
-            pMain.Controls.Add(lblRestartTemplateAfterEvery);
             pMain.Controls.Add(cbUsers);
             pMain.Controls.Add(lblAutoLogin);
             pMain.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -197,7 +158,7 @@ namespace LiveView.Forms
             // 
             cbAutoLoadedTemplate.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             cbAutoLoadedTemplate.FormattingEnabled = true;
-            cbAutoLoadedTemplate.Location = new System.Drawing.Point(444, 184);
+            cbAutoLoadedTemplate.Location = new System.Drawing.Point(444, 126);
             cbAutoLoadedTemplate.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             cbAutoLoadedTemplate.Name = "cbAutoLoadedTemplate";
             cbAutoLoadedTemplate.Size = new System.Drawing.Size(193, 23);
@@ -206,7 +167,7 @@ namespace LiveView.Forms
             // lblAutoLoadedTemplate
             // 
             lblAutoLoadedTemplate.AutoSize = true;
-            lblAutoLoadedTemplate.Location = new System.Drawing.Point(6, 187);
+            lblAutoLoadedTemplate.Location = new System.Drawing.Point(6, 129);
             lblAutoLoadedTemplate.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblAutoLoadedTemplate.Name = "lblAutoLoadedTemplate";
             lblAutoLoadedTemplate.Size = new System.Drawing.Size(122, 15);
@@ -217,7 +178,7 @@ namespace LiveView.Forms
             // 
             cbCameraOpenedAfterLogin.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             cbCameraOpenedAfterLogin.FormattingEnabled = true;
-            cbCameraOpenedAfterLogin.Location = new System.Drawing.Point(444, 213);
+            cbCameraOpenedAfterLogin.Location = new System.Drawing.Point(444, 155);
             cbCameraOpenedAfterLogin.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             cbCameraOpenedAfterLogin.Name = "cbCameraOpenedAfterLogin";
             cbCameraOpenedAfterLogin.Size = new System.Drawing.Size(193, 23);
@@ -226,7 +187,7 @@ namespace LiveView.Forms
             // lblCameraOpenedAfterLogin
             // 
             lblCameraOpenedAfterLogin.AutoSize = true;
-            lblCameraOpenedAfterLogin.Location = new System.Drawing.Point(6, 216);
+            lblCameraOpenedAfterLogin.Location = new System.Drawing.Point(6, 158);
             lblCameraOpenedAfterLogin.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblCameraOpenedAfterLogin.Name = "lblCameraOpenedAfterLogin";
             lblCameraOpenedAfterLogin.Size = new System.Drawing.Size(150, 15);
@@ -244,21 +205,10 @@ namespace LiveView.Forms
             chkOpenControlCenterWhenProgramStarts.Text = "Open Control Center when program starts";
             chkOpenControlCenterWhenProgramStarts.UseVisualStyleBackColor = true;
             // 
-            // chkOpenMotionPopupWhenProgramStarts
-            // 
-            chkOpenMotionPopupWhenProgramStarts.AutoSize = true;
-            chkOpenMotionPopupWhenProgramStarts.Location = new System.Drawing.Point(6, 42);
-            chkOpenMotionPopupWhenProgramStarts.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            chkOpenMotionPopupWhenProgramStarts.Name = "chkOpenMotionPopupWhenProgramStarts";
-            chkOpenMotionPopupWhenProgramStarts.Size = new System.Drawing.Size(247, 19);
-            chkOpenMotionPopupWhenProgramStarts.TabIndex = 1;
-            chkOpenMotionPopupWhenProgramStarts.Text = "Open Motion Popup when program starts";
-            chkOpenMotionPopupWhenProgramStarts.UseVisualStyleBackColor = true;
-            // 
             // chkStartWebServerWhenProgramStarts
             // 
             chkStartWebServerWhenProgramStarts.AutoSize = true;
-            chkStartWebServerWhenProgramStarts.Location = new System.Drawing.Point(6, 67);
+            chkStartWebServerWhenProgramStarts.Location = new System.Drawing.Point(6, 42);
             chkStartWebServerWhenProgramStarts.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             chkStartWebServerWhenProgramStarts.Name = "chkStartWebServerWhenProgramStarts";
             chkStartWebServerWhenProgramStarts.Size = new System.Drawing.Size(224, 19);
@@ -269,7 +219,7 @@ namespace LiveView.Forms
             // chkStartAgentWhenProgramStarts
             // 
             chkStartAgentWhenProgramStarts.AutoSize = true;
-            chkStartAgentWhenProgramStarts.Location = new System.Drawing.Point(6, 92);
+            chkStartAgentWhenProgramStarts.Location = new System.Drawing.Point(6, 67);
             chkStartAgentWhenProgramStarts.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             chkStartAgentWhenProgramStarts.Name = "chkStartAgentWhenProgramStarts";
             chkStartAgentWhenProgramStarts.Size = new System.Drawing.Size(290, 19);
@@ -280,7 +230,7 @@ namespace LiveView.Forms
             // chkShareMicrophone
             // 
             chkShareMicrophone.AutoSize = true;
-            chkShareMicrophone.Location = new System.Drawing.Point(320, 92);
+            chkShareMicrophone.Location = new System.Drawing.Point(320, 67);
             chkShareMicrophone.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             chkShareMicrophone.Name = "chkShareMicrophone";
             chkShareMicrophone.Size = new System.Drawing.Size(285, 19);
@@ -291,7 +241,7 @@ namespace LiveView.Forms
             // chkCompressPictures
             // 
             chkCompressPictures.AutoSize = true;
-            chkCompressPictures.Location = new System.Drawing.Point(320, 67);
+            chkCompressPictures.Location = new System.Drawing.Point(320, 42);
             chkCompressPictures.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             chkCompressPictures.Name = "chkCompressPictures";
             chkCompressPictures.Size = new System.Drawing.Size(285, 19);
@@ -310,40 +260,11 @@ namespace LiveView.Forms
             chkHomeKeySetsMousePosition.Text = "The Home key sets the mouse position";
             chkHomeKeySetsMousePosition.UseVisualStyleBackColor = true;
             // 
-            // lblMinutes2
-            // 
-            lblMinutes2.AutoSize = true;
-            lblMinutes2.Location = new System.Drawing.Point(575, 125);
-            lblMinutes2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblMinutes2.Name = "lblMinutes2";
-            lblMinutes2.Size = new System.Drawing.Size(58, 15);
-            lblMinutes2.TabIndex = 23;
-            lblMinutes2.Text = "minute(s)";
-            // 
-            // nudRestartTemplate
-            // 
-            nudRestartTemplate.Location = new System.Drawing.Point(492, 122);
-            nudRestartTemplate.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            nudRestartTemplate.Maximum = new decimal(new int[] { 35791, 0, 0, 0 });
-            nudRestartTemplate.Name = "nudRestartTemplate";
-            nudRestartTemplate.Size = new System.Drawing.Size(82, 23);
-            nudRestartTemplate.TabIndex = 22;
-            // 
-            // lblRestartTemplateAfterEvery
-            // 
-            lblRestartTemplateAfterEvery.AutoSize = true;
-            lblRestartTemplateAfterEvery.Location = new System.Drawing.Point(6, 125);
-            lblRestartTemplateAfterEvery.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblRestartTemplateAfterEvery.Name = "lblRestartTemplateAfterEvery";
-            lblRestartTemplateAfterEvery.Size = new System.Drawing.Size(325, 15);
-            lblRestartTemplateAfterEvery.TabIndex = 21;
-            lblRestartTemplateAfterEvery.Text = "Restart Template after every (0 means do not restart sampes)";
-            // 
             // cbUsers
             // 
             cbUsers.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             cbUsers.FormattingEnabled = true;
-            cbUsers.Location = new System.Drawing.Point(444, 155);
+            cbUsers.Location = new System.Drawing.Point(444, 97);
             cbUsers.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             cbUsers.Name = "cbUsers";
             cbUsers.Size = new System.Drawing.Size(193, 23);
@@ -352,7 +273,7 @@ namespace LiveView.Forms
             // lblAutoLogin
             // 
             lblAutoLogin.AutoSize = true;
-            lblAutoLogin.Location = new System.Drawing.Point(6, 158);
+            lblAutoLogin.Location = new System.Drawing.Point(6, 100);
             lblAutoLogin.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblAutoLogin.Name = "lblAutoLogin";
             lblAutoLogin.Size = new System.Drawing.Size(63, 15);
@@ -665,98 +586,16 @@ namespace LiveView.Forms
             tbDataSource.TabIndex = 9;
             tbDataSource.Text = "127.0.0.1";
             // 
-            // tpLogging
-            // 
-            tpLogging.Controls.Add(rbVerboseLogEveryEvents);
-            tpLogging.Controls.Add(lblMinutes);
-            tpLogging.Controls.Add(rbVerboseLogOnlyErrors);
-            tpLogging.Controls.Add(nudStatisticMessageAfterEveryMinutes);
-            tpLogging.Controls.Add(chkVerboseDebugLogging);
-            tpLogging.Controls.Add(lblStatisticMessageAfterEvery);
-            tpLogging.Location = new System.Drawing.Point(4, 24);
-            tpLogging.Name = "tpLogging";
-            tpLogging.Size = new System.Drawing.Size(647, 437);
-            tpLogging.TabIndex = 2;
-            tpLogging.Text = "Logging";
-            tpLogging.UseVisualStyleBackColor = true;
-            // 
-            // rbVerboseLogEveryEvents
-            // 
-            rbVerboseLogEveryEvents.AutoSize = true;
-            rbVerboseLogEveryEvents.Enabled = false;
-            rbVerboseLogEveryEvents.Location = new System.Drawing.Point(30, 70);
-            rbVerboseLogEveryEvents.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            rbVerboseLogEveryEvents.Name = "rbVerboseLogEveryEvents";
-            rbVerboseLogEveryEvents.Size = new System.Drawing.Size(154, 19);
-            rbVerboseLogEveryEvents.TabIndex = 2;
-            rbVerboseLogEveryEvents.Text = "Verbose log every events";
-            rbVerboseLogEveryEvents.UseVisualStyleBackColor = true;
-            // 
-            // lblMinutes
-            // 
-            lblMinutes.AutoSize = true;
-            lblMinutes.Location = new System.Drawing.Point(305, 125);
-            lblMinutes.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblMinutes.Name = "lblMinutes";
-            lblMinutes.Size = new System.Drawing.Size(58, 15);
-            lblMinutes.TabIndex = 14;
-            lblMinutes.Text = "minute(s)";
-            // 
-            // rbVerboseLogOnlyErrors
-            // 
-            rbVerboseLogOnlyErrors.AutoSize = true;
-            rbVerboseLogOnlyErrors.Checked = true;
-            rbVerboseLogOnlyErrors.Enabled = false;
-            rbVerboseLogOnlyErrors.Location = new System.Drawing.Point(30, 44);
-            rbVerboseLogOnlyErrors.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            rbVerboseLogOnlyErrors.Name = "rbVerboseLogOnlyErrors";
-            rbVerboseLogOnlyErrors.Size = new System.Drawing.Size(145, 19);
-            rbVerboseLogOnlyErrors.TabIndex = 1;
-            rbVerboseLogOnlyErrors.TabStop = true;
-            rbVerboseLogOnlyErrors.Text = "Verbose log only errors";
-            rbVerboseLogOnlyErrors.UseVisualStyleBackColor = true;
-            // 
-            // nudStatisticMessageAfterEveryMinutes
-            // 
-            nudStatisticMessageAfterEveryMinutes.Location = new System.Drawing.Point(215, 123);
-            nudStatisticMessageAfterEveryMinutes.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            nudStatisticMessageAfterEveryMinutes.Maximum = new decimal(new int[] { 35791, 0, 0, 0 });
-            nudStatisticMessageAfterEveryMinutes.Name = "nudStatisticMessageAfterEveryMinutes";
-            nudStatisticMessageAfterEveryMinutes.Size = new System.Drawing.Size(82, 23);
-            nudStatisticMessageAfterEveryMinutes.TabIndex = 13;
-            nudStatisticMessageAfterEveryMinutes.Value = new decimal(new int[] { 1440, 0, 0, 0 });
-            // 
-            // chkVerboseDebugLogging
-            // 
-            chkVerboseDebugLogging.AutoSize = true;
-            chkVerboseDebugLogging.Location = new System.Drawing.Point(9, 18);
-            chkVerboseDebugLogging.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            chkVerboseDebugLogging.Name = "chkVerboseDebugLogging";
-            chkVerboseDebugLogging.Size = new System.Drawing.Size(148, 19);
-            chkVerboseDebugLogging.TabIndex = 0;
-            chkVerboseDebugLogging.Text = "Verbose debug logging";
-            chkVerboseDebugLogging.UseVisualStyleBackColor = true;
-            // 
-            // lblStatisticMessageAfterEvery
-            // 
-            lblStatisticMessageAfterEvery.AutoSize = true;
-            lblStatisticMessageAfterEvery.Location = new System.Drawing.Point(9, 125);
-            lblStatisticMessageAfterEvery.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblStatisticMessageAfterEvery.Name = "lblStatisticMessageAfterEvery";
-            lblStatisticMessageAfterEvery.Size = new System.Drawing.Size(158, 15);
-            lblStatisticMessageAfterEvery.TabIndex = 12;
-            lblStatisticMessageAfterEvery.Text = "Statistic message after every ";
-            // 
             // lblWantedPersonMatchCount
             // 
             lblWantedPersonMatchCount.AutoSize = true;
-            lblWantedPersonMatchCount.Location = new System.Drawing.Point(6, 245);
+            lblWantedPersonMatchCount.Location = new System.Drawing.Point(6, 187);
             lblWantedPersonMatchCount.Name = "lblWantedPersonMatchCount";
             lblWantedPersonMatchCount.Text = "Wanted persons shown by a face search";
             // 
             // nudWantedPersonMatchCount
             // 
-            nudWantedPersonMatchCount.Location = new System.Drawing.Point(444, 243);
+            nudWantedPersonMatchCount.Location = new System.Drawing.Point(444, 185);
             nudWantedPersonMatchCount.Maximum = new decimal(new int[] { 50, 0, 0, 0 });
             nudWantedPersonMatchCount.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             nudWantedPersonMatchCount.Name = "nudWantedPersonMatchCount";
@@ -765,25 +604,9 @@ namespace LiveView.Forms
             // 
             // tpVideo
             // 
-            tpVideo.Controls.Add(lblFps);
-            tpVideo.Controls.Add(nudFPS);
-            tpVideo.Controls.Add(lblSeconds);
-            tpVideo.Controls.Add(nudMaximumTimeToWaitForNewPicture);
-            tpVideo.Controls.Add(lblMaximumTimeToWaitForNewPicture);
-            tpVideo.Controls.Add(lblMilliseconds3);
-            tpVideo.Controls.Add(nudMaximumDeflectionBetweenLiveViewAndRecorder);
-            tpVideo.Controls.Add(lblMaximumDeflectionBetweenLiveViewAndRecorder);
             tpVideo.Controls.Add(lblMilliseconds2);
-            tpVideo.Controls.Add(lblMilliseconds);
-            tpVideo.Controls.Add(nudTimeBetweenCheckVideoServers);
-            tpVideo.Controls.Add(lblTimeBetweenCheckVideoServers);
             tpVideo.Controls.Add(nudMaximumTimeToWaitForAVideoServerIs);
             tpVideo.Controls.Add(lblMaximumTimeToWaitForAVideoServerIs);
-            tpVideo.Controls.Add(chkDeblock);
-            tpVideo.Controls.Add(chkThreading);
-            tpVideo.Controls.Add(chkReduceSequenceUsageOfNetworkAndCPU);
-            tpVideo.Controls.Add(chkCloseSequenceApplicationOnFullScreenDisplayDevice);
-            tpVideo.Controls.Add(chkLiveView);
             tpVideo.Controls.Add(gbNoSignalImage);
             tpVideo.Location = new System.Drawing.Point(4, 24);
             tpVideo.Name = "tpVideo";
@@ -792,133 +615,19 @@ namespace LiveView.Forms
             tpVideo.Text = "Video";
             tpVideo.UseVisualStyleBackColor = true;
             // 
-            // lblFps
-            // 
-            lblFps.AutoSize = true;
-            lblFps.Location = new System.Drawing.Point(3, 111);
-            lblFps.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblFps.Name = "lblFps";
-            lblFps.Size = new System.Drawing.Size(26, 15);
-            lblFps.TabIndex = 47;
-            lblFps.Text = "FPS";
-            // 
-            // nudFPS
-            // 
-            nudFPS.Location = new System.Drawing.Point(295, 109);
-            nudFPS.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            nudFPS.Maximum = new decimal(new int[] { 25, 0, 0, 0 });
-            nudFPS.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
-            nudFPS.Name = "nudFPS";
-            nudFPS.Size = new System.Drawing.Size(82, 23);
-            nudFPS.TabIndex = 48;
-            nudFPS.Value = new decimal(new int[] { 25, 0, 0, 0 });
-            // 
-            // lblSeconds
-            // 
-            lblSeconds.AutoSize = true;
-            lblSeconds.Location = new System.Drawing.Point(385, 86);
-            lblSeconds.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblSeconds.Name = "lblSeconds";
-            lblSeconds.Size = new System.Drawing.Size(58, 15);
-            lblSeconds.TabIndex = 46;
-            lblSeconds.Text = "second(s)";
-            // 
-            // nudMaximumTimeToWaitForNewPicture
-            // 
-            nudMaximumTimeToWaitForNewPicture.Location = new System.Drawing.Point(295, 84);
-            nudMaximumTimeToWaitForNewPicture.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            nudMaximumTimeToWaitForNewPicture.Maximum = new decimal(new int[] { 600, 0, 0, 0 });
-            nudMaximumTimeToWaitForNewPicture.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
-            nudMaximumTimeToWaitForNewPicture.Name = "nudMaximumTimeToWaitForNewPicture";
-            nudMaximumTimeToWaitForNewPicture.Size = new System.Drawing.Size(82, 23);
-            nudMaximumTimeToWaitForNewPicture.TabIndex = 45;
-            nudMaximumTimeToWaitForNewPicture.Value = new decimal(new int[] { 300, 0, 0, 0 });
-            // 
-            // lblMaximumTimeToWaitForNewPicture
-            // 
-            lblMaximumTimeToWaitForNewPicture.AutoSize = true;
-            lblMaximumTimeToWaitForNewPicture.Location = new System.Drawing.Point(2, 86);
-            lblMaximumTimeToWaitForNewPicture.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblMaximumTimeToWaitForNewPicture.Name = "lblMaximumTimeToWaitForNewPicture";
-            lblMaximumTimeToWaitForNewPicture.Size = new System.Drawing.Size(210, 15);
-            lblMaximumTimeToWaitForNewPicture.TabIndex = 44;
-            lblMaximumTimeToWaitForNewPicture.Text = "Maximum time to wait for new picture";
-            // 
-            // lblMilliseconds3
-            // 
-            lblMilliseconds3.AutoSize = true;
-            lblMilliseconds3.Location = new System.Drawing.Point(385, 61);
-            lblMilliseconds3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblMilliseconds3.Name = "lblMilliseconds3";
-            lblMilliseconds3.Size = new System.Drawing.Size(81, 15);
-            lblMilliseconds3.TabIndex = 43;
-            lblMilliseconds3.Text = "millisecond(s)";
-            // 
-            // nudMaximumDeflectionBetweenLiveViewAndRecorder
-            // 
-            nudMaximumDeflectionBetweenLiveViewAndRecorder.Location = new System.Drawing.Point(295, 59);
-            nudMaximumDeflectionBetweenLiveViewAndRecorder.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            nudMaximumDeflectionBetweenLiveViewAndRecorder.Maximum = new decimal(new int[] { 100000, 0, 0, 0 });
-            nudMaximumDeflectionBetweenLiveViewAndRecorder.Minimum = new decimal(new int[] { 10, 0, 0, 0 });
-            nudMaximumDeflectionBetweenLiveViewAndRecorder.Name = "nudMaximumDeflectionBetweenLiveViewAndRecorder";
-            nudMaximumDeflectionBetweenLiveViewAndRecorder.Size = new System.Drawing.Size(82, 23);
-            nudMaximumDeflectionBetweenLiveViewAndRecorder.TabIndex = 42;
-            nudMaximumDeflectionBetweenLiveViewAndRecorder.Value = new decimal(new int[] { 5000, 0, 0, 0 });
-            // 
-            // lblMaximumDeflectionBetweenLiveViewAndRecorder
-            // 
-            lblMaximumDeflectionBetweenLiveViewAndRecorder.AutoSize = true;
-            lblMaximumDeflectionBetweenLiveViewAndRecorder.Location = new System.Drawing.Point(2, 61);
-            lblMaximumDeflectionBetweenLiveViewAndRecorder.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblMaximumDeflectionBetweenLiveViewAndRecorder.Name = "lblMaximumDeflectionBetweenLiveViewAndRecorder";
-            lblMaximumDeflectionBetweenLiveViewAndRecorder.Size = new System.Drawing.Size(283, 15);
-            lblMaximumDeflectionBetweenLiveViewAndRecorder.TabIndex = 41;
-            lblMaximumDeflectionBetweenLiveViewAndRecorder.Text = "Maximum deflection between live view and recorder";
-            // 
             // lblMilliseconds2
             // 
             lblMilliseconds2.AutoSize = true;
-            lblMilliseconds2.Location = new System.Drawing.Point(385, 36);
+            lblMilliseconds2.Location = new System.Drawing.Point(385, 11);
             lblMilliseconds2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblMilliseconds2.Name = "lblMilliseconds2";
             lblMilliseconds2.Size = new System.Drawing.Size(81, 15);
             lblMilliseconds2.TabIndex = 40;
             lblMilliseconds2.Text = "millisecond(s)";
             // 
-            // lblMilliseconds
-            // 
-            lblMilliseconds.AutoSize = true;
-            lblMilliseconds.Location = new System.Drawing.Point(385, 11);
-            lblMilliseconds.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblMilliseconds.Name = "lblMilliseconds";
-            lblMilliseconds.Size = new System.Drawing.Size(81, 15);
-            lblMilliseconds.TabIndex = 37;
-            lblMilliseconds.Text = "millisecond(s)";
-            // 
-            // nudTimeBetweenCheckVideoServers
-            // 
-            nudTimeBetweenCheckVideoServers.Location = new System.Drawing.Point(295, 9);
-            nudTimeBetweenCheckVideoServers.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            nudTimeBetweenCheckVideoServers.Maximum = new decimal(new int[] { 600000, 0, 0, 0 });
-            nudTimeBetweenCheckVideoServers.Minimum = new decimal(new int[] { 1000, 0, 0, 0 });
-            nudTimeBetweenCheckVideoServers.Name = "nudTimeBetweenCheckVideoServers";
-            nudTimeBetweenCheckVideoServers.Size = new System.Drawing.Size(82, 23);
-            nudTimeBetweenCheckVideoServers.TabIndex = 36;
-            nudTimeBetweenCheckVideoServers.Value = new decimal(new int[] { 3000, 0, 0, 0 });
-            // 
-            // lblTimeBetweenCheckVideoServers
-            // 
-            lblTimeBetweenCheckVideoServers.AutoSize = true;
-            lblTimeBetweenCheckVideoServers.Location = new System.Drawing.Point(3, 11);
-            lblTimeBetweenCheckVideoServers.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblTimeBetweenCheckVideoServers.Name = "lblTimeBetweenCheckVideoServers";
-            lblTimeBetweenCheckVideoServers.Size = new System.Drawing.Size(187, 15);
-            lblTimeBetweenCheckVideoServers.TabIndex = 35;
-            lblTimeBetweenCheckVideoServers.Text = "Time between check video servers";
-            // 
             // nudMaximumTimeToWaitForAVideoServerIs
             // 
-            nudMaximumTimeToWaitForAVideoServerIs.Location = new System.Drawing.Point(295, 34);
+            nudMaximumTimeToWaitForAVideoServerIs.Location = new System.Drawing.Point(295, 9);
             nudMaximumTimeToWaitForAVideoServerIs.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             nudMaximumTimeToWaitForAVideoServerIs.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
             nudMaximumTimeToWaitForAVideoServerIs.Minimum = new decimal(new int[] { 100, 0, 0, 0 });
@@ -930,69 +639,12 @@ namespace LiveView.Forms
             // lblMaximumTimeToWaitForAVideoServerIs
             // 
             lblMaximumTimeToWaitForAVideoServerIs.AutoSize = true;
-            lblMaximumTimeToWaitForAVideoServerIs.Location = new System.Drawing.Point(3, 36);
+            lblMaximumTimeToWaitForAVideoServerIs.Location = new System.Drawing.Point(3, 11);
             lblMaximumTimeToWaitForAVideoServerIs.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             lblMaximumTimeToWaitForAVideoServerIs.Name = "lblMaximumTimeToWaitForAVideoServerIs";
             lblMaximumTimeToWaitForAVideoServerIs.Size = new System.Drawing.Size(231, 15);
             lblMaximumTimeToWaitForAVideoServerIs.TabIndex = 38;
             lblMaximumTimeToWaitForAVideoServerIs.Text = "Maximum time to wait for a video server is";
-            // 
-            // chkDeblock
-            // 
-            chkDeblock.AutoSize = true;
-            chkDeblock.Location = new System.Drawing.Point(4, 192);
-            chkDeblock.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            chkDeblock.Name = "chkDeblock";
-            chkDeblock.Size = new System.Drawing.Size(69, 19);
-            chkDeblock.TabIndex = 34;
-            chkDeblock.Text = "Deblock";
-            chkDeblock.UseVisualStyleBackColor = true;
-            // 
-            // chkThreading
-            // 
-            chkThreading.AutoSize = true;
-            chkThreading.Checked = true;
-            chkThreading.CheckState = System.Windows.Forms.CheckState.Checked;
-            chkThreading.Location = new System.Drawing.Point(4, 167);
-            chkThreading.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            chkThreading.Name = "chkThreading";
-            chkThreading.Size = new System.Drawing.Size(80, 19);
-            chkThreading.TabIndex = 33;
-            chkThreading.Text = "Threading";
-            chkThreading.UseVisualStyleBackColor = true;
-            // 
-            // chkReduceSequenceUsageOfNetworkAndCPU
-            // 
-            chkReduceSequenceUsageOfNetworkAndCPU.AutoSize = true;
-            chkReduceSequenceUsageOfNetworkAndCPU.Location = new System.Drawing.Point(224, 167);
-            chkReduceSequenceUsageOfNetworkAndCPU.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            chkReduceSequenceUsageOfNetworkAndCPU.Name = "chkReduceSequenceUsageOfNetworkAndCPU";
-            chkReduceSequenceUsageOfNetworkAndCPU.Size = new System.Drawing.Size(194, 19);
-            chkReduceSequenceUsageOfNetworkAndCPU.TabIndex = 32;
-            chkReduceSequenceUsageOfNetworkAndCPU.Text = "Reduce network and CPU usage";
-            chkReduceSequenceUsageOfNetworkAndCPU.UseVisualStyleBackColor = true;
-            // 
-            // chkCloseSequenceApplicationOnFullScreenDisplayDevice
-            // 
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice.AutoSize = true;
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice.Location = new System.Drawing.Point(224, 142);
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice.Name = "chkCloseSequenceApplicationOnFullScreenDisplayDevice";
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice.Size = new System.Drawing.Size(318, 19);
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice.TabIndex = 28;
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice.Text = "Close sequence application on fullscreen display device";
-            chkCloseSequenceApplicationOnFullScreenDisplayDevice.UseVisualStyleBackColor = true;
-            // 
-            // chkLiveView
-            // 
-            chkLiveView.AutoSize = true;
-            chkLiveView.Location = new System.Drawing.Point(4, 142);
-            chkLiveView.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            chkLiveView.Name = "chkLiveView";
-            chkLiveView.Size = new System.Drawing.Size(143, 19);
-            chkLiveView.TabIndex = 25;
-            chkLiveView.Text = "LiveView on fullscreen";
-            chkLiveView.UseVisualStyleBackColor = true;
             // 
             // gbNoSignalImage
             // 
@@ -1001,11 +653,11 @@ namespace LiveView.Forms
             gbNoSignalImage.Controls.Add(chkUseCustomNoSignalImage);
             gbNoSignalImage.Controls.Add(pbNoSignalImage);
             gbNoSignalImage.Controls.Add(btnNoSignalImageBrowse);
-            gbNoSignalImage.Location = new System.Drawing.Point(3, 217);
+            gbNoSignalImage.Location = new System.Drawing.Point(3, 42);
             gbNoSignalImage.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             gbNoSignalImage.Name = "gbNoSignalImage";
             gbNoSignalImage.Padding = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            gbNoSignalImage.Size = new System.Drawing.Size(635, 208);
+            gbNoSignalImage.Size = new System.Drawing.Size(635, 383);
             gbNoSignalImage.TabIndex = 4;
             gbNoSignalImage.TabStop = false;
             gbNoSignalImage.Text = " ";
@@ -1053,7 +705,7 @@ namespace LiveView.Forms
             pbNoSignalImage.ResizeDebounceIntervalInMs = 0;
             pbNoSignalImage.ShowPaintErrors = false;
             pbNoSignalImage.ShowResizeErrors = false;
-            pbNoSignalImage.Size = new System.Drawing.Size(627, 162);
+            pbNoSignalImage.Size = new System.Drawing.Size(627, 337);
             pbNoSignalImage.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             pbNoSignalImage.TabIndex = 19;
             pbNoSignalImage.TabStop = false;
@@ -1192,19 +844,11 @@ namespace LiveView.Forms
             tpGeneral.ResumeLayout(false);
             pMain.ResumeLayout(false);
             pMain.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)nudRestartTemplate).EndInit();
             tpDatabaseOptions.ResumeLayout(false);
             tpDatabaseOptions.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)nudConnectionTimeout).EndInit();
-            tpLogging.ResumeLayout(false);
-            tpLogging.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)nudStatisticMessageAfterEveryMinutes).EndInit();
             tpVideo.ResumeLayout(false);
             tpVideo.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)nudFPS).EndInit();
-            ((System.ComponentModel.ISupportInitialize)nudMaximumTimeToWaitForNewPicture).EndInit();
-            ((System.ComponentModel.ISupportInitialize)nudMaximumDeflectionBetweenLiveViewAndRecorder).EndInit();
-            ((System.ComponentModel.ISupportInitialize)nudTimeBetweenCheckVideoServers).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudMaximumTimeToWaitForAVideoServerIs).EndInit();
             gbNoSignalImage.ResumeLayout(false);
             gbNoSignalImage.PerformLayout();
@@ -1222,15 +866,11 @@ namespace LiveView.Forms
         private System.Windows.Forms.Panel pMain;
         private System.Windows.Forms.Button btnStandard;
         private System.Windows.Forms.Button btnDefault;
-        private System.Windows.Forms.CheckBox chkOpenMotionPopupWhenProgramStarts;
         private System.Windows.Forms.CheckBox chkStartWebServerWhenProgramStarts;
         private System.Windows.Forms.CheckBox chkStartAgentWhenProgramStarts;
         private System.Windows.Forms.CheckBox chkShareMicrophone;
         private System.Windows.Forms.CheckBox chkCompressPictures;
         private System.Windows.Forms.CheckBox chkHomeKeySetsMousePosition;
-        private System.Windows.Forms.Label lblMinutes2;
-        private System.Windows.Forms.NumericUpDown nudRestartTemplate;
-        private System.Windows.Forms.Label lblRestartTemplateAfterEvery;
         private System.Windows.Forms.ComboBox cbUsers;
         private System.Windows.Forms.Label lblAutoLogin;
         private System.Windows.Forms.Button btnClose;
@@ -1245,7 +885,6 @@ After:
     }
 */
         private System.Windows.Forms.TabPage tpDatabaseOptions;
-        private System.Windows.Forms.TabPage tpLogging;
         private System.Windows.Forms.TabPage tpVideo;
         private System.Windows.Forms.TabPage tpSerialOptions;
         private System.Windows.Forms.TextBox tbDatabaseUsage;
@@ -1257,9 +896,6 @@ After:
         private System.Windows.Forms.Label lblUsername;
         private System.Windows.Forms.TextBox tbDatabaseName;
         private System.Windows.Forms.Label lblDatabaseName;
-        private System.Windows.Forms.RadioButton rbVerboseLogEveryEvents;
-        private System.Windows.Forms.RadioButton rbVerboseLogOnlyErrors;
-        private System.Windows.Forms.CheckBox chkVerboseDebugLogging;
         private System.Windows.Forms.GroupBox gbNoSignalImage;
         private Mtf.Controls.MtfPictureBox pbStatus;
         private System.Windows.Forms.CheckBox chkUseCustomNoSignalImage;
@@ -1267,30 +903,11 @@ After:
         private System.Windows.Forms.Button btnNoSignalImageBrowse;
         private System.Windows.Forms.Label lblKBD300ACOMPort;
         private System.Windows.Forms.ComboBox cbKBD300ACOMPort;
-        private System.Windows.Forms.CheckBox chkLiveView;
-        private System.Windows.Forms.Label lblMinutes;
-        private System.Windows.Forms.NumericUpDown nudStatisticMessageAfterEveryMinutes;
-        private System.Windows.Forms.Label lblStatisticMessageAfterEvery;
         private System.Windows.Forms.Label lblMilliseconds2;
-        private System.Windows.Forms.Label lblMilliseconds;
-        private System.Windows.Forms.NumericUpDown nudTimeBetweenCheckVideoServers;
-        private System.Windows.Forms.Label lblTimeBetweenCheckVideoServers;
         private System.Windows.Forms.NumericUpDown nudMaximumTimeToWaitForAVideoServerIs;
         private System.Windows.Forms.Label lblMaximumTimeToWaitForAVideoServerIs;
         private System.Windows.Forms.Label lblWantedPersonMatchCount;
         private System.Windows.Forms.NumericUpDown nudWantedPersonMatchCount;
-        private System.Windows.Forms.CheckBox chkDeblock;
-        private System.Windows.Forms.CheckBox chkThreading;
-        private System.Windows.Forms.CheckBox chkReduceSequenceUsageOfNetworkAndCPU;
-        private System.Windows.Forms.CheckBox chkCloseSequenceApplicationOnFullScreenDisplayDevice;
-        private System.Windows.Forms.Label lblMilliseconds3;
-        private System.Windows.Forms.NumericUpDown nudMaximumDeflectionBetweenLiveViewAndRecorder;
-        private System.Windows.Forms.Label lblMaximumDeflectionBetweenLiveViewAndRecorder;
-        private System.Windows.Forms.Label lblFps;
-        private System.Windows.Forms.NumericUpDown nudFPS;
-        private System.Windows.Forms.Label lblSeconds;
-        private System.Windows.Forms.NumericUpDown nudMaximumTimeToWaitForNewPicture;
-        private System.Windows.Forms.Label lblMaximumTimeToWaitForNewPicture;
         private System.Windows.Forms.TextBox tbDatabaseFolder;
         private System.Windows.Forms.CheckBox chkIntegratedSecurity;
         private System.Windows.Forms.Label lblPassword;

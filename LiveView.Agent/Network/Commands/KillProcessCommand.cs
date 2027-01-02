@@ -24,7 +24,14 @@ namespace LiveView.Agent.Network.Commands
             Console.WriteLine($"Killing process {application} ({processId}).");
             if (processes.TryGetValue(processId, out var processInfo))
             {
-                ProcessUtils.Kill(processInfo.Process);
+                if (application == Database.Constants.CameraAppExe)
+                {
+                    _ = ProcessUtils.CloseCameraAsync(processInfo.Process);
+                }
+                else
+                {
+                    ProcessUtils.Kill(processInfo.Process);
+                }
                 Console.WriteLine($"Process killed ({processInfo.Process.Id}).");
             }
             processes.Remove(processId);

@@ -122,7 +122,6 @@
             Controls.Add(pMain);
             Name = "MotionPopup";
             Text = "MotionPopup";
-            TopMost = true;
             pMain.ResumeLayout(false);
             pRight.ResumeLayout(false);
             pLeft.ResumeLayout(false);

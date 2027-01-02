@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -17,7 +18,8 @@ namespace LiveView.Services.VideoServer
         public const string ExeName = "LiveView.VideoControl.exe";
 
         /// <summary>Returns when the window is closed.</summary>
-        public static async Task RunAsync(string window, long userId)
+        /// <param name="cancellationToken">Stops the program.</param>
+        public static async Task RunAsync(string window, long userId, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -29,7 +31,17 @@ namespace LiveView.Services.VideoServer
                     X86CameraHost.AddToJob(process);
                     var videoSources = Globals.VideoCaptureSources.Select(source => new Dictionary<string, string>(source.Value)).ToList();
                     MessageProtocol.Write(process.StandardInput.BaseStream, videoSources);
-                    await process.WaitForExitAsync().ConfigureAwait(true);
+                    try
+                    {
+                        await process.WaitForExitAsync(cancellationToken).ConfigureAwait(true);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        if (!process.HasExited)
+                        {
+                            process.Kill();
+                        }
+                    }
                 }
             }
             catch (Exception ex) when (ex is Win32Exception || ex is IOException || ex is InvalidOperationException)

@@ -228,10 +228,8 @@ namespace LiveView.Agent
                 }
             }
 
-            foreach (var cameraProcess in cameraProcesses)
-            {
-                Core.Services.ProcessUtils.Kill(cameraProcess.Value.Process);
-            }
+            // They are waited for: the agent stops right after this.
+            Task.WaitAll(cameraProcesses.Values.Select(cameraProcess => Core.Services.ProcessUtils.CloseCameraAsync(cameraProcess.Process)).ToArray());
 
             foreach (var sequenceProcess in sequenceProcesses)
             {

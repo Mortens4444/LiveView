@@ -321,6 +321,7 @@ namespace CameraForms.Forms
             {
                 cts?.Cancel();
                 kBD300ASimulatorServer?.Stop();
+                sunellLegacyVideoWindowCommandFactory?.StopMovingCamera();
                 if (fullScreen)
                 {
                     sunellVideoWindowLegacy1.PTZ_Close();
@@ -333,6 +334,7 @@ namespace CameraForms.Forms
 
         private void SunellLegacyCameraWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
+            this.HideWhileClosing();
             OnExit();
         }
 

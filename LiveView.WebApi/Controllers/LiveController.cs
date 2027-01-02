@@ -89,7 +89,7 @@ namespace LiveView.WebApi.Controllers
             var videoSource = AgentVideoSource.Find(camera, videoSourceRepository);
             if (!LiveCameraStream.CanView(camera, videoSource))
             {
-                return Problem("The camera has no MJPEG stream.", statusCode: StatusCodes.Status415UnsupportedMediaType);
+                return Problem("The picture of the camera cannot be shown on a phone.", statusCode: StatusCodes.Status415UnsupportedMediaType);
             }
 
             try
@@ -152,35 +152,7 @@ namespace LiveView.WebApi.Controllers
         /// <summary>The same permissions as on the control center. Only PTZ functions: the others (reboot, factory reset...) are never sent from here.</summary>
         private static bool MayUse(Mtf.Permissions.Models.User<User> user, CameraFunctionType function)
         {
-            bool Has(CameraManagementPermissions permission) => user.HasPermission(permission) == AccessResult.Allowed;
-
-            switch (function)
-            {
-                case CameraFunctionType.PTZ_Up:
-                case CameraFunctionType.PTZ_Down:
-                    return Has(CameraManagementPermissions.Tilt);
-                case CameraFunctionType.PTZ_Left:
-                case CameraFunctionType.PTZ_Right:
-                    return Has(CameraManagementPermissions.Pan);
-                case CameraFunctionType.PTZ_Up_And_Left:
-                case CameraFunctionType.PTZ_Up_And_Right:
-                case CameraFunctionType.PTZ_Down_And_Left:
-                case CameraFunctionType.PTZ_Down_And_Right:
-                    return Has(CameraManagementPermissions.PanTilt);
-                case CameraFunctionType.PTZ_Zoom_In:
-                    return Has(CameraManagementPermissions.ZoomIn);
-                case CameraFunctionType.PTZ_Zoom_Out:
-                    return Has(CameraManagementPermissions.ZoomOut);
-                case CameraFunctionType.PTZ_Stop:
-                    // Whoever may start any of the moves may stop it.
-                    return Has(CameraManagementPermissions.Tilt) || Has(CameraManagementPermissions.Pan)
-                        || Has(CameraManagementPermissions.ZoomIn) || Has(CameraManagementPermissions.ZoomOut);
-                case CameraFunctionType.PTZ_Go_To_Home:
-                    return Has(CameraManagementPermissions.Preset);
-                default:
-                    return function >= CameraFunctionType.PTZ_Load_Preset_0 && function <= CameraFunctionType.PTZ_Load_Preset_20
-                        && Has(CameraManagementPermissions.Preset);
-            }
+            return PtzPermission.MayUse(function, permission => user.HasPermission(permission) == AccessResult.Allowed);
         }
     }
 }

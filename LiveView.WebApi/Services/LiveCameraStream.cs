@@ -4,6 +4,8 @@ using Database.Services;
 using LiveView.Core.Services.MotionRecording;
 using LiveView.Core.Services.Net;
 using LiveView.Recording;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Threading.Channels;
@@ -11,9 +13,10 @@ using System.Threading.Channels;
 namespace LiveView.WebApi.Services
 {
     /// <summary>
-    /// Passes the pictures of a camera on to a phone: the MJPEG stream of a camera, or the pictures of a video source (e.g. a webcam) of an agent.
-    /// As in the camera windows, an MJPEG stream comes from the recorder service when that serves the camera (the camera sends its stream only once),
-    /// otherwise from the camera itself. The phone never gets the address or the password of the camera.
+    /// Passes the pictures of a camera on to a phone: the MJPEG or the RTSP stream of a camera, or the pictures of a video source (e.g. a webcam) of an agent.
+    /// As in the camera windows, the stream of a camera comes from the recorder service when that serves the camera (the camera sends its stream only once),
+    /// otherwise from the camera itself: an RTSP stream is changed to JPEG pictures by an ffmpeg of its own for every phone that watches it.
+    /// The phone never gets the address or the password of the camera.
     /// </summary>
     public sealed class LiveCameraStream
     {
@@ -24,33 +27,46 @@ namespace LiveView.WebApi.Services
 
         private readonly Func<Camera, RecorderStreamSource?> getRecorderSource;
         private readonly Func<string> getAgentPassword;
+        private readonly Func<RecorderCamera, ProcessStartInfo> createRtspProcess;
+
+        /// <summary>The RTSP URL (by the id of the camera) whose login the camera refused.</summary>
+        private readonly ConcurrentDictionary<int, string> refusedRtspUrls = new();
 
         /// <param name="getRecorderSource">The stream of the camera through the recorder, null when the recorder does not serve it.</param>
         /// <param name="getAgentPassword">The camera stream password: the agents send their picture only to those who know it.</param>
-        public LiveCameraStream(Func<Camera, RecorderStreamSource?> getRecorderSource, Func<string> getAgentPassword)
+        /// <param name="createRtspProcess">Another program than ffmpeg for the tests.</param>
+        public LiveCameraStream(Func<Camera, RecorderStreamSource?> getRecorderSource, Func<string> getAgentPassword, Func<RecorderCamera, ProcessStartInfo>? createRtspProcess = null)
         {
             this.getRecorderSource = getRecorderSource;
             this.getAgentPassword = getAgentPassword;
+            this.createRtspProcess = createRtspProcess ?? CreateRtspProcess;
         }
 
         /// <summary>
-        /// Only the pictures of the agents and the HTTP(S) MJPEG streams can be shown on a phone: there is no transcoding (RTSP, the SDK of a camera or a video server).
+        /// The pictures of the agents, the HTTP(S) MJPEG streams, the RTSP streams and a Kinect can be shown on a phone; the cameras that only the SDK of a camera
+        /// or a video server can read cannot.
         /// </summary>
         /// <param name="videoSource">See <see cref="AgentVideoSource.Find"/>.</param>
         public static bool CanView(Camera camera, AgentVideoSource? videoSource)
         {
-            return videoSource != null || (camera.FullscreenMode != CameraMode.VideoSource && CanView(CameraUrl.Resolve(camera.StreamUrl, camera)));
+            return videoSource != null || (camera.FullscreenMode != CameraMode.VideoSource && CameraStreamReader.CanRead(CameraUrl.Resolve(camera.StreamUrl, camera)));
         }
 
-        private static bool CanView(string url)
+        /// <summary>
+        /// ffmpeg.exe is next to LiveView, which keeps the web server in a folder of its own. It runs as the user of LiveView, as the ffmpeg of the maps does:
+        /// that user can see its arguments, which hold the password of the camera.
+        /// </summary>
+        private static ProcessStartInfo CreateRtspProcess(RecorderCamera camera)
         {
-            return CameraStreamReader.IsMjpegStream(url) || KinectCamera.IsKinect(url);
+            var folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+            var parent = Path.GetDirectoryName(folder);
+            return RtspStream.CreateStartInfo(camera, parent == null || File.Exists(Path.Combine(folder, RtspStream.WindowsProgram)) ? folder : parent);
         }
 
         /// <summary>Opens the stream of the camera. Throws HttpRequestException, IOException or InvalidDataException when it cannot be opened.</summary>
         public Task<Connection> OpenAsync(Camera camera, AgentVideoSource? videoSource, CancellationToken cancellationToken)
         {
-            return videoSource == null ? OpenMjpegAsync(camera, cancellationToken) : OpenVideoSourceAsync(videoSource, cancellationToken);
+            return videoSource == null ? OpenCameraAsync(camera, cancellationToken) : OpenVideoSourceAsync(videoSource, cancellationToken);
         }
 
         private async Task<Connection> OpenVideoSourceAsync(AgentVideoSource videoSource, CancellationToken cancellationToken)
@@ -79,7 +95,37 @@ namespace LiveView.WebApi.Services
             }, client);
         }
 
-        private async Task<Connection> OpenMjpegAsync(Camera camera, CancellationToken cancellationToken)
+        /// <summary>
+        /// The camera is read by ffmpeg until the phone closes it. A camera that refused the login is not asked again before its URL, username or password changes
+        /// or the web server restarts: a phone opens a lost stream again and again, and many cameras lock themselves after a few refused logins.
+        /// </summary>
+        private Connection OpenRtsp(int cameraId, string url)
+        {
+            const string refused = "The camera refuses the username or the password.";
+            if (refusedRtspUrls.TryGetValue(cameraId, out var refusedUrl) && refusedUrl == url)
+            {
+                throw new IOException(refused);
+            }
+
+            var startInfo = createRtspProcess(new RecorderCamera { Id = cameraId, Url = url });
+            return new Connection(async (show, token) =>
+            {
+                try
+                {
+                    await RtspStream.ReadAsync(startInfo, show, token).ConfigureAwait(false);
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    refusedRtspUrls[cameraId] = url;
+                    throw new IOException(refused, ex);
+                }
+            })
+            {
+                FirstPictureTimeout = RtspStream.FirstImageTimeout
+            };
+        }
+
+        private async Task<Connection> OpenCameraAsync(Camera camera, CancellationToken cancellationToken)
         {
             // It may wait for the camera list of the recorder.
             var source = await Task.Run(() => getRecorderSource(camera), cancellationToken).ConfigureAwait(false);
@@ -88,7 +134,14 @@ namespace LiveView.WebApi.Services
                 throw new IOException("A Kinect can be watched only through the recorder, and the recorder does not serve it.");
             }
 
-            var uri = new Uri(source?.Url ?? CameraUrl.Resolve(camera.StreamUrl, camera));
+            var url = CameraUrl.Resolve(camera.StreamUrl, camera);
+            if (source == null && RtspStream.IsRtsp(url))
+            {
+                return OpenRtsp(camera.Id, url);
+            }
+
+            // The recorder sends the pictures of an RTSP camera as an MJPEG stream too.
+            var uri = new Uri(source?.Url ?? url);
             var client = source == null ? CameraStreamReader.CreateHttpClient(uri) : RecorderHttpClient.Create(source.Recorder);
             HttpResponseMessage? response = null;
             try
@@ -135,6 +188,9 @@ namespace LiveView.WebApi.Services
                 this.read = read;
                 this.resources = resources;
             }
+
+            /// <summary>A stream that sends no picture for this long after it was opened is closed.</summary>
+            internal TimeSpan FirstPictureTimeout { get; init; } = CameraStreamReader.StallTimeout;
 
             /// <summary>
             /// Sends the images until the camera stops sending them or the phone disconnects. A phone on a slow network skips images
@@ -184,7 +240,7 @@ namespace LiveView.WebApi.Services
                 try
                 {
                     // Pushed forward by every image: a stream that stops sending is closed, and the phone opens it again.
-                    stop.CancelAfter(CameraStreamReader.StallTimeout);
+                    stop.CancelAfter(FirstPictureTimeout);
                     await read(picture =>
                     {
                         stop.CancelAfter(CameraStreamReader.StallTimeout);

@@ -102,7 +102,7 @@ namespace LiveView.Presenters
                         break;
                     }
                 }
-                ProcessUtils.Kill(CameraProcess);
+                _ = ProcessUtils.CloseCameraAsync(CameraProcess);
                 CameraProcess = null;
             }
             else
@@ -124,7 +124,7 @@ namespace LiveView.Presenters
             var cameraProcess = CameraProcess;
             if (cameraProcess != null && cameraProcess.Id == cameraProcessInfo.ProcessId)
             {
-                ProcessUtils.Kill(cameraProcess);
+                _ = ProcessUtils.CloseCameraAsync(cameraProcess);
                 CameraProcess = null;
             }
         }
@@ -454,7 +454,7 @@ namespace LiveView.Presenters
 
         private bool StartCameraAppInternal(string[] parameters, string description)
         {
-            ProcessUtils.Kill(CameraProcess);
+            _ = ProcessUtils.CloseCameraAsync(CameraProcess);
             foreach (var cameraProcess in Globals.CameraProcessInfo.Keys)
             {
                 _ = Globals.SendMessage(cameraProcess, $"{NetworkCommand.KillAll}|{Database.Constants.CameraAppExe}");

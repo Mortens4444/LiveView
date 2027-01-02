@@ -50,6 +50,7 @@ namespace LiveView.Core.Services
                     throw new FileNotFoundException($"The file '{path}' does not exist.");
                 }
 
+                processStartInfo.FileName = path;
                 return Process.Start(processStartInfo);
             }
             catch (Exception ex)

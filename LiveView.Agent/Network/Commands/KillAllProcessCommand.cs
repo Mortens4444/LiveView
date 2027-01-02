@@ -21,7 +21,17 @@ namespace LiveView.Agent.Network.Commands
         public void Execute()
         {
             Console.WriteLine($"Killing all processes of {application}.");
-            ProcessUtils.Kill(processes.Values.Select(p => p.Process));
+            if (application == Database.Constants.CameraAppExe)
+            {
+                foreach (var process in processes.Values)
+                {
+                    _ = ProcessUtils.CloseCameraAsync(process.Process);
+                }
+            }
+            else
+            {
+                ProcessUtils.Kill(processes.Values.Select(p => p.Process));
+            }
             processes.Clear();
         }
     }

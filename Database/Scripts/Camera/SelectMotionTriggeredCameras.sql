@@ -9,6 +9,7 @@
     MotionTrigger,
     MotionTriggerMinimumLength,
     PartnerCameraId,
+    PermissionCamera,
     RecorderIndex,
     StreamUrl,
     Priority,

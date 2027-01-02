@@ -301,6 +301,7 @@ namespace CameraForms.Forms
             {
                 cts?.Cancel();
                 kBD300ASimulatorServer?.Stop();
+                sunellVideoWindowCommandFactory?.StopMovingCamera();
                 sunellVideoWindow1.Disconnect();
                 client?.Send($"{NetworkCommand.UnregisterCamera}", true);
                 client?.Dispose();
@@ -309,6 +310,7 @@ namespace CameraForms.Forms
 
         private void SunellCameraWindow_FormClosing(object sender, FormClosingEventArgs e)
         {
+            this.HideWhileClosing();
             OnExit();
         }
 
