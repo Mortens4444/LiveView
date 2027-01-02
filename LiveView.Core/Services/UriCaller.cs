@@ -1,4 +1,5 @@
 ﻿using LiveView.Core.Enums;
+using LiveView.Recording;
 using System;
 using System.IO;
 using System.Net;
@@ -143,10 +144,16 @@ namespace LiveView.Core.Services
         /// <summary>
         /// Sends a camera command (e.g. go to a PTZ preset: http://camera/decoder_control.cgi?command=31&amp;user=...&amp;pwd=...) with a GET request,
         /// unlike <see cref="Probe"/>, which only looks for a picture. Credentials in the URL (http://user:password@host/...) are sent as basic authentication.
+        /// A command of an ONVIF camera (onvif://...) is sent with <see cref="OnvifPtz"/>.
         /// Returns null when the camera accepted it, otherwise the reason (without the URL, it may hold a password).
         /// </summary>
         public static string SendCommand(string url, int timeoutMs = 5000)
         {
+            if (OnvifPtz.IsCommand(url))
+            {
+                return OnvifPtz.SendAsync(url, TimeSpan.FromMilliseconds(timeoutMs)).GetAwaiter().GetResult();
+            }
+
             if (String.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             {
                 return "The command is not an HTTP(S) URL.";

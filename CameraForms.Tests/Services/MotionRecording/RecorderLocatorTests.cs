@@ -101,7 +101,9 @@ namespace CameraForms.Tests.Services.MotionRecording
                 Assert.That(source.CertificateHash, Is.EqualTo(server.CertificateHash));
                 Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, IpAddress = "192.0.2.1", StreamUrl = "http://{username}:{password}@{ip_address}/video.cgi" }), Is.Not.Null, "with placeholders");
                 Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 8, StreamUrl = "http://192.0.2.1/video.cgi" }), Is.Null, "not in recorder.json");
-                Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = "rtsp://192.0.2.1/stream" }), Is.Null, "not an MJPEG stream");
+                Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = "rtsp://192.0.2.1/stream" }), Is.Not.Null, "an RTSP stream");
+                Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = "mms://192.0.2.1/stream" }), Is.Null, "the recorder cannot read it");
+                Assert.That(locator.GetStreamSource(new Database.Models.Camera { Id = 7, StreamUrl = KinectCamera.Url }), Is.Not.Null, "the Kinect of the recorder");
             }
         }
 

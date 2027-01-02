@@ -100,5 +100,7 @@ namespace LiveView.Interfaces
         TextBox TbRecorderUrl { get; }
 
         TextBox TbCameraStreamPassword { get; }
+
+        Label LblJoystickCoordinates { get; }
     }
 }

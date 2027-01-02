@@ -10,13 +10,15 @@ How to add a camera to LiveView, watch it and record it. The names of the menus 
 6. [Record it](#6-record-it)
 7. [Example: a screen or a program of this computer](#7-example-a-screen-or-a-program-of-this-computer)
 8. [When there is no picture](#8-when-there-is-no-picture)
+9. [A Kinect as a camera](#9-a-kinect-as-a-camera)
 
 ## 1. Which kind of camera is it?
 
 | Camera | Fullscreen mode | What it needs |
 |---|---|---|
-| IP camera with an HTTP(S) MJPEG stream; the screens and programs shared by the agent | `MortoGraphy` | Stream URL. This is the only kind the recorder service can record. |
-| IP camera with another stream (e.g. RTSP) | `Vlc`, `FFMpeg`, `OpenCvSharp` or `OpenCvSharp4` | Stream URL. If one does not show the camera, try another. |
+| IP camera with an HTTP(S) MJPEG stream; the screens and programs shared by the agent | `MortoGraphy` | Stream URL. The recorder service can record it. |
+| Kinect for Windows (version 1) on the computer of the recorder | `MortoGraphy` | The stream URL `kinect://color`, see [section 9](#9-a-kinect-as-a-camera). |
+| IP camera with another stream (e.g. RTSP) | `Vlc`, `FFMpeg`, `OpenCvSharp` or `OpenCvSharp4` | Stream URL. If one does not show the camera, try another. The recorder service can record an RTSP stream, whatever the mode is. |
 | Webcam or video file of a LiveView agent (Windows, Android) | `VideoSource` | The agent is connected to LiveView. |
 | Camera of a Sziltech video server | `AxVideoPlayer` | The video server. |
 | Sunell camera | `SunellCamera` or `SunellLegacyCamera` | IP address, username, password and stream ID, no URL. |
@@ -69,6 +71,9 @@ Select the camera in the tree, press **Modify**, and fill in the **General** tab
 | Netwave | MJPEG cameras such as Foscam FI89xx, Maginon IPC, Apexis, Tenvis |
 | Foscam HD | Foscam FI98xx, C1, R2... |
 | Hi3510 | INSTAR 720p and others with a HiSilicon processor |
+| ONVIF | Cameras that can be moved with ONVIF on port 8000: Arenti and CloudEdge (Meari), Hikvision... ONVIF has to be turned on in the camera or its app first. |
+
+An ONVIF command is a URL too: `onvif://{username}:{password}@{ip_address}:8000/ptz/left`, where the end is `left`, `right`, `up`, `down`, `up-left`, `up-right`, `down-left`, `down-right`, `zoom-in`, `zoom-out`, `stop`, `home`, `save/1` or `preset/1`. For a camera with ONVIF on another port add them by hand with that port. After a refused login no command is sent for 10 minutes, so that the camera does not lock itself.
 
 The camera cannot tell which commands it really has a motor or a light for: delete those that do nothing. Only the first 8 presets are filled in. Reboot and factory reset are left out on purpose. The lists are in `LiveView/Resources/CameraCommands`.
 
@@ -90,7 +95,7 @@ Without the permission the camera window opens, but it shows a "no permission" t
 
 ## 6. Record it
 
-The recorder service (`LiveViewRecorder`) saves the motion of the cameras, also when LiveView does not run. It can record only HTTP(S) MJPEG streams.
+The recorder service (`LiveViewRecorder`) saves the motion of the cameras, also when LiveView does not run. It can record only HTTP(S) MJPEG streams, RTSP streams and [a Kinect](#9-a-kinect-as-a-camera).
 
 1. Select the camera in **Main > Server and camera management**, press **Modify**, and open the **Motion recording** tab. It shows whether the recorder runs, records this camera and receives its images.
 2. Turn on **Record the motion of this camera**, and press **Save**. A camera that the recorder does not know yet is added to its settings with the stream URL, the username and the password of its **General** tab.
@@ -98,7 +103,8 @@ The recorder service (`LiveViewRecorder`) saves the motion of the cameras, also 
 
 - **Record everything, not only the motion**: see continuous recording below.
 - **Record its sound too**: see sound below.
-- The boxes are disabled when the recorder does not run or is older than LiveView, the stream of the camera is not an MJPEG one, or the user may not change cameras.
+- The boxes are disabled when the recorder does not run or is older than LiveView, the stream of the camera is neither an MJPEG nor an RTSP one, or the user may not change cameras.
+- An RTSP stream is changed to JPEG images by the recorder (`ffmpeg.exe`): at most 10 images per second and 1920 pixels wide, without sound. Look at the picture in LiveView first: when the camera refuses the username or the password, the recorder does not try again until its settings change or it restarts.
 - The recorder needs a folder for the recordings (`MotionRecording.Folder`, see below). When there is none, **Save** tells it.
 - When the address or the password of the camera changes later, it has to be changed in the settings file of the recorder too.
 
@@ -162,9 +168,26 @@ The screen of another computer can be recorded without the recorder too: **Tools
 | A camera that worked does not answer any more after wrong passwords | Many cameras lock themselves after refused logins. Wait or restart the camera, then use the right password. |
 | "No permission" | Step 4. |
 | Nothing from an RTSP camera | The mode is not `MortoGraphy`; try `Vlc` or `FFMpeg`. |
+| An RTSP camera starts with a colour bar for some seconds | In the mode `FFMpeg` the picture starts with the first whole image of the camera, some send one only every few seconds. A shorter key frame (I-frame) interval in the settings of the camera makes it faster. |
+| The move buttons of the Control Center say that a camera has to be opened first | They move the camera that is shown in full screen. |
 | Nothing from a screen or a program | The agent runs (the tooltip of "Not running" under **Agents** in the server and camera management is the reason when it has stopped), the password of the camera is the one set there, the computer is not locked, and the window of the program is not minimized. |
 | Nothing from the camera of an agent | The agent is listed under **Agents** in the server and camera management, and has the password of **Options > General options > Camera streams**. |
+| Nothing from a Kinect | The log of the recorder in `C:\ProgramData\Sziltech\LiveView\Logs` tells the reason: another program uses it, it has no power, or its driver does not run (section 9). |
 | It is shown, but not recorded | The **Motion recording** tab of the camera, and the log of the recorder in `C:\ProgramData\Sziltech\LiveView\Logs`. |
+
+## 9. A Kinect as a camera
+
+The recorder service can record the colour camera of a Kinect for Windows (version 1, with a power supply of its own) that is connected to its computer: 1280x960 pixels, about 12 images per second. The Kinect of the Xbox One (version 2) does not work.
+
+1. Install the [Kinect for Windows Runtime 1.8](https://www.microsoft.com/download/details.aspx?id=40277) of Microsoft on the computer of the recorder. It is for Windows only.
+2. Windows 11 does not load the driver of the camera (`kinectcamera.sys`, from 2012) while **Memory integrity** is on (Windows Security > Device security > Core isolation); the Device Manager shows code 39 then. Turning it off makes the whole computer less protected, so decide whether the camera is worth it. Restart the computer afterwards.
+3. Add an "Other camera" (step 2) with the stream URL `kinect://color` and the fullscreen mode `MortoGraphy`. It has no IP address, username and password.
+4. Give the permission (step 4), and turn on the recording (step 6).
+
+- Only the recorder opens the Kinect, the camera windows watch it through the recorder. Without the recorder there is no picture.
+- Only one program can use a Kinect at a time. While it is recorded, the recorder uses it all the time; when the recording is turned off, only while somebody watches it. When another program uses it, the recorder tries again every 5 seconds.
+- A second `LiveView.Recorder.exe` in the Task Manager is no fault: it reads the Kinect for the recorder and is ended when nobody needs the Kinect, because the sensor is free for other programs only then.
+- Its sound and its depth picture are not recorded.
 
 ## Names in Hungarian
 

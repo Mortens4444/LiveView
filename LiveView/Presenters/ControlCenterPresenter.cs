@@ -12,7 +12,6 @@ using LiveView.Services;
 using LiveView.Services.Template;
 using Microsoft.Extensions.Logging;
 using Mtf.Extensions;
-using Mtf.Joystick;
 using Mtf.LanguageService;
 using Mtf.MessageBoxes;
 using Mtf.Permissions.Services;
@@ -32,6 +31,7 @@ namespace LiveView.Presenters
     {
         private const string StreamUrlFormatErrorMessage = "Stream URL should be in this format: '[IP address]|[Video source name]', example: '192.168.0.1|0'";
         private const string SelectDisplayFirst = "Select a display first.";
+        private const string OpenCameraFirst = "Open a camera in full screen first: these buttons move that one.";
         private const string ChooseFullscreenDisplayFirst = "Choose a full screen display in the display settings, or select a display.";
         private const string NoDisplayToOpenCamera = "Enable opening cameras on the selected or on the full screen display in the general options.";
 
@@ -87,11 +87,6 @@ namespace LiveView.Presenters
         {
             base.SetView(view);
             this.view = view as IControlCenterView;
-        }
-
-        public static void CalibrateJoystick()
-        {
-            JoystickHandler.CalibrateJoystick();
         }
 
         public static void CloseFullScreenCameraApplication()
@@ -186,49 +181,57 @@ namespace LiveView.Presenters
             }
         }
 
+        private void MoveFullScreenCamera(NetworkCommand command)
+        {
+            if (!MainPresenter.SendToFullScreenCamera(command.ToString()))
+            {
+                ShowError(OpenCameraFirst);
+            }
+        }
+
         public void MoveToEast()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.PanToEast.ToString());
+            MoveFullScreenCamera(NetworkCommand.PanToEast);
         }
 
         public void MoveToNorth()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.TiltToNorth.ToString());
+            MoveFullScreenCamera(NetworkCommand.TiltToNorth);
         }
 
         public void MoveToNorthEast()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.PanToEastAndTiltToNorth.ToString());
+            MoveFullScreenCamera(NetworkCommand.PanToEastAndTiltToNorth);
         }
 
         public void MoveToNorthWest()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.PanToWestAndTiltToNorth.ToString());
+            MoveFullScreenCamera(NetworkCommand.PanToWestAndTiltToNorth);
         }
 
         public void MoveToPresetZero()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.MoveToPresetZero.ToString());
+            MoveFullScreenCamera(NetworkCommand.MoveToPresetZero);
         }
 
         public void MoveToSouth()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.TiltToSouth.ToString());
+            MoveFullScreenCamera(NetworkCommand.TiltToSouth);
         }
 
         public void MoveToSouthEast()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.PanToEastAndTiltToSouth.ToString());
+            MoveFullScreenCamera(NetworkCommand.PanToEastAndTiltToSouth);
         }
 
         public void MoveToSouthWest()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.PanToWestAndTiltToSouth.ToString());
+            MoveFullScreenCamera(NetworkCommand.PanToWestAndTiltToSouth);
         }
 
         public void MoveToWest()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.PanToWest.ToString());
+            MoveFullScreenCamera(NetworkCommand.PanToWest);
         }
 
         public void PlayOrPauseSequence()
@@ -295,12 +298,12 @@ namespace LiveView.Presenters
 
         public void ZoomIn()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.ZoomIn.ToString());
+            MoveFullScreenCamera(NetworkCommand.ZoomIn);
         }
 
         public void ZoomOut()
         {
-            MainPresenter.SendMessageToFullScreenCamera(NetworkCommand.ZoomOut.ToString());
+            MoveFullScreenCamera(NetworkCommand.ZoomOut);
         }
 
         public override void Load()

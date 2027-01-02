@@ -39,7 +39,7 @@
       // The id of the camera in LiveView: its camera windows watch it through the recorder.
       "Id": 1,
       "Name": "Front door",
-      // HTTP(S) MJPEG stream.
+      // HTTP(S) MJPEG stream, RTSP stream (e.g. "rtsp://192.168.0.10:554/stream"; on Linux ffmpeg has to be installed), or "kinect://color": the Kinect for Windows (version 1) connected to this computer (Windows only, without UserName and Password).
       "Url": "http://192.168.0.10/videostream.cgi",
       "UserName": "admin",
       "Password": "",

@@ -39,7 +39,12 @@ namespace LiveView.WebApi.Services
         /// <param name="videoSource">See <see cref="AgentVideoSource.Find"/>.</param>
         public static bool CanView(Camera camera, AgentVideoSource? videoSource)
         {
-            return videoSource != null || (camera.FullscreenMode != CameraMode.VideoSource && CameraStreamReader.IsMjpegStream(CameraUrl.Resolve(camera.StreamUrl, camera)));
+            return videoSource != null || (camera.FullscreenMode != CameraMode.VideoSource && CanView(CameraUrl.Resolve(camera.StreamUrl, camera)));
+        }
+
+        private static bool CanView(string url)
+        {
+            return CameraStreamReader.IsMjpegStream(url) || KinectCamera.IsKinect(url);
         }
 
         /// <summary>Opens the stream of the camera. Throws HttpRequestException, IOException or InvalidDataException when it cannot be opened.</summary>
@@ -78,6 +83,11 @@ namespace LiveView.WebApi.Services
         {
             // It may wait for the camera list of the recorder.
             var source = await Task.Run(() => getRecorderSource(camera), cancellationToken).ConfigureAwait(false);
+            if (source == null && KinectCamera.IsKinect(camera.StreamUrl))
+            {
+                throw new IOException("A Kinect can be watched only through the recorder, and the recorder does not serve it.");
+            }
+
             var uri = new Uri(source?.Url ?? CameraUrl.Resolve(camera.StreamUrl, camera));
             var client = source == null ? CameraStreamReader.CreateHttpClient(uri) : RecorderHttpClient.Create(source.Recorder);
             HttpResponseMessage? response = null;

@@ -11,6 +11,7 @@ using LiveView.Recording;
 using Microsoft.Extensions.Logging;
 using Mtf.Database;
 using Mtf.Extensions;
+using Mtf.Joystick;
 using Mtf.LanguageService;
 using Mtf.Permissions.Enums;
 using Mtf.Permissions.Services;
@@ -54,6 +55,15 @@ namespace LiveView.Presenters
         {
             base.SetView(view);
             this.view = view as IGeneralOptionsView;
+        }
+
+        public void CalibrateJoystick()
+        {
+            var calibrated = JoystickHandler.CalibrateJoystick();
+            var state = JoystickHandler.State;
+            view.LblJoystickCoordinates.Text = calibrated && state != null
+                ? $"{Lng.Elem("Joystick coordinates")}: X = {state.X}, Y = {state.Y}"
+                : Lng.Elem("Joystick not found.");
         }
 
         public override void Load()

@@ -26,6 +26,12 @@ namespace LiveView.Recorder
 
         private static int Main(string[] args)
         {
+            // Started by the recorder itself, see KinectProcess.
+            if (args.Length == 1 && args[0] == KinectProcess.Argument)
+            {
+                return KinectProcess.Run();
+            }
+
             var console = false;
             string settingsFile = null;
             for (var i = 0; i < args.Length; i++)

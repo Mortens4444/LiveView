@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace LiveView.Recording
 {
     /// <summary>
-    /// Sends a command URL to a camera with a GET request (e.g. go to a PTZ preset), see <see cref="PresetTracker"/>.
+    /// Sends a command URL to a camera with a GET request (e.g. go to a PTZ preset), see <see cref="PresetTracker"/>; an onvif:// one with <see cref="OnvifPtz"/>.
     /// Credentials in the URL (http://user:password@host/...) are sent as basic authentication.
     /// </summary>
     public static class CameraCommandSender
@@ -21,6 +21,11 @@ namespace LiveView.Recording
         /// <summary>Returns null when the camera accepted the command, otherwise the reason (without the URL, it may hold a password).</summary>
         public static async Task<string> SendAsync(string url)
         {
+            if (OnvifPtz.IsCommand(url))
+            {
+                return await OnvifPtz.SendAsync(url, Timeout).ConfigureAwait(false);
+            }
+
             if (String.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             {
                 return "The command is not an HTTP(S) URL.";

@@ -110,6 +110,7 @@ namespace LiveView.Forms
             InitializeComponent();
             AddRecorderTab();
             AddCameraStreamTab();
+            AddJoystickTab();
 
             permissionManager.ApplyPermissionsOnControls(this);
 
@@ -180,6 +181,36 @@ namespace LiveView.Forms
             tpCameraStreams.Controls.Add(TbCameraStreamPassword);
             tpCameraStreams.Controls.Add(lblCameraStreamPasswordInfo);
             tabControl.Controls.Add(tpCameraStreams);
+        }
+
+        public Label LblJoystickCoordinates { get; private set; }
+
+        private void AddJoystickTab()
+        {
+            var tpJoystick = new TabPage { Name = "tpJoystick", Text = "Joystick", UseVisualStyleBackColor = true, Padding = new Padding(3) };
+            var lblCalibrateInfo = new Label
+            {
+                Name = "lblCalibrateInfo",
+                Text = "Let go of the joystick, then calibrate it: the position where it stands becomes its middle.\r\nLiveView does this every time it starts.",
+                AutoSize = false,
+                Location = new System.Drawing.Point(6, 15),
+                Size = new System.Drawing.Size(tabControl.ClientSize.Width - 24, 40),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            var btnCalibrate = new Button { Name = "btnCalibrate", Text = "Calibrate", UseVisualStyleBackColor = true, Location = new System.Drawing.Point(9, 62), Size = new System.Drawing.Size(122, 27) };
+            btnCalibrate.Click += BtnCalibrate_Click;
+            LblJoystickCoordinates = new Label { Name = "lblJoystickCoordinates", AutoSize = true, Location = new System.Drawing.Point(140, 68) };
+            tpJoystick.Controls.Add(lblCalibrateInfo);
+            tpJoystick.Controls.Add(btnCalibrate);
+            tpJoystick.Controls.Add(LblJoystickCoordinates);
+            tabControl.Controls.Add(tpJoystick);
+        }
+
+        [RequirePermission(JoystickManagementPermissions.Calibrate)]
+        private void BtnCalibrate_Click(object sender, EventArgs e)
+        {
+            permissionManager.EnsurePermissions();
+            presenter.CalibrateJoystick();
         }
 
         [RequirePermission(DatabaseServerManagementPermissions.Update)]

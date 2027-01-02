@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
@@ -284,7 +285,10 @@ namespace LiveView.Services
                     RedirectStandardOutput = true,
                     RedirectStandardError = true
                 };
-                foreach (var argument in new[] { "-nostdin", "-loglevel", "error", "-i", url, "-an", "-vf", $"fps={PicturesPerSecond}", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "5", "pipe:1" })
+
+                // RTSP over TCP when the camera can do that: over UDP every lost packet breaks the picture until the next whole one.
+                var input = RtspStream.IsRtsp(url) ? new[] { "-rtsp_flags", "prefer_tcp", "-i", url } : new[] { "-i", url };
+                foreach (var argument in new[] { "-nostdin", "-loglevel", "error" }.Concat(input).Concat(new[] { "-an", "-vf", $"{RtspStream.WholeImagesFilter},fps={PicturesPerSecond}", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "5", "pipe:1" }))
                 {
                     startInfo.ArgumentList.Add(argument);
                 }

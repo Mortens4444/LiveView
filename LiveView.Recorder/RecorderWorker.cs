@@ -65,7 +65,7 @@ namespace LiveView.Recorder
                 var settings = await LoadFirstSettingsAsync(stoppingToken).ConfigureAwait(false);
                 using (var identity = RecorderIdentity.LoadOrCreate(paths.IdentityFile, logger))
                 using (var server = new CameraStreamServer(identity.Certificate, identity.AccessKey, logger, IPAddress.Any, settings.Port))
-                using (var recording = new MotionRecordingService(options => new SkiaMotionMeter(options), logger, server))
+                using (var recording = new MotionRecordingService(options => new SkiaMotionMeter(options), logger, server, () => new KinectProcess()))
                 {
                     server.StatusProvider = recording.GetStatusJson;
                     server.ReloadRequested += (sender, e) => RequestReload();

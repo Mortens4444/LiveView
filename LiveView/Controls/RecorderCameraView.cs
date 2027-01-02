@@ -49,7 +49,7 @@ namespace LiveView.Controls
             EnableBoxes();
         }
 
-        private bool HasMjpegStream => CameraStreamReader.IsMjpegStream(CameraUrl.Resolve(camera.StreamUrl, camera));
+        private bool CanBeRecorded => CameraStreamReader.CanRead(CameraUrl.Resolve(camera.StreamUrl, camera));
 
         /// <summary>Asks the recorder, and shows its answer.</summary>
         public async Task LoadAsync()
@@ -74,7 +74,7 @@ namespace LiveView.Controls
             record.Checked = current?.Record ?? cameraStatus?.Recorded ?? false;
             continuous.Checked = current?.Continuous ?? cameraStatus?.Continuous ?? false;
             sound.Checked = current?.Sound ?? cameraStatus?.ReceivingSound ?? false;
-            canChange = mayChange && answer.CanChangeCameras && (cameraStatus != null || HasMjpegStream);
+            canChange = mayChange && answer.CanChangeCameras && (cameraStatus != null || CanBeRecorded);
             EnableBoxes();
         }
 
@@ -153,7 +153,7 @@ namespace LiveView.Controls
             {
                 status.ForeColor = Color.DarkOrange;
                 status.Text = $"{Lng.Elem("The recorder service runs on")} {answer.MachineName}, {Lng.Elem("but this camera is not in its settings, so it is not recorded and the camera windows connect to it themselves.")}"
-                    + (HasMjpegStream ? String.Empty : $" {Lng.Elem("Only a camera with an HTTP(S) MJPEG stream can be recorded.")}")
+                    + (CanBeRecorded ? String.Empty : $" {Lng.Elem("Only a camera with an HTTP(S) MJPEG or an RTSP stream can be recorded.")}")
                     + GetOldRecorderText(answer);
                 return;
             }

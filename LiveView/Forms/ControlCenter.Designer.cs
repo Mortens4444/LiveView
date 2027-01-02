@@ -66,18 +66,8 @@ namespace LiveView.Forms
             splitter4 = new System.Windows.Forms.Splitter();
             pFullScreenCameraController = new System.Windows.Forms.Panel();
             gbFullScreenCameraController = new System.Windows.Forms.GroupBox();
-            lblSeparator = new System.Windows.Forms.Label();
-            lblJoystickCoordinates = new System.Windows.Forms.Label();
-            pJoystick = new System.Windows.Forms.Panel();
             btnZoomOut = new System.Windows.Forms.Button();
             btnZoomIn = new System.Windows.Forms.Button();
-            btnCalibrate = new System.Windows.Forms.Button();
-            lblX = new System.Windows.Forms.Label();
-            lblY = new System.Windows.Forms.Label();
-            lblZ = new System.Windows.Forms.Label();
-            lblStyle = new System.Windows.Forms.Label();
-            rbNoFrames = new System.Windows.Forms.RadioButton();
-            rbDefaultStyle = new System.Windows.Forms.RadioButton();
             btnMoveCameraSouthWest = new System.Windows.Forms.Button();
             btnMoveCameraSouthEast = new System.Windows.Forms.Button();
             btnMoveCameraSouth = new System.Windows.Forms.Button();
@@ -121,7 +111,6 @@ namespace LiveView.Forms
             gbTemplates.SuspendLayout();
             pFullScreenCameraController.SuspendLayout();
             gbFullScreenCameraController.SuspendLayout();
-            pJoystick.SuspendLayout();
             gbSequences.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pbSziltechLogo).BeginInit();
             pCameras.SuspendLayout();
@@ -428,10 +417,10 @@ namespace LiveView.Forms
             // 
             pTemplates.Controls.Add(gbTemplates);
             pTemplates.Dock = System.Windows.Forms.DockStyle.Fill;
-            pTemplates.Location = new System.Drawing.Point(0, 700);
+            pTemplates.Location = new System.Drawing.Point(0, 651);
             pTemplates.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pTemplates.Name = "pTemplates";
-            pTemplates.Size = new System.Drawing.Size(328, 103);
+            pTemplates.Size = new System.Drawing.Size(328, 152);
             pTemplates.TabIndex = 71;
             // 
             // gbTemplates
@@ -442,7 +431,7 @@ namespace LiveView.Forms
             gbTemplates.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             gbTemplates.Name = "gbTemplates";
             gbTemplates.Padding = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            gbTemplates.Size = new System.Drawing.Size(328, 103);
+            gbTemplates.Size = new System.Drawing.Size(328, 152);
             gbTemplates.TabIndex = 0;
             gbTemplates.TabStop = false;
             gbTemplates.Text = "Templates";
@@ -468,7 +457,7 @@ namespace LiveView.Forms
             lvTemplates.ReadonlyCheckboxes = false;
             lvTemplates.SameItemsColorEven = System.Drawing.Color.DarkOrange;
             lvTemplates.SameItemsColorOdd = System.Drawing.Color.LightSalmon;
-            lvTemplates.Size = new System.Drawing.Size(320, 81);
+            lvTemplates.Size = new System.Drawing.Size(320, 130);
             lvTemplates.TabIndex = 0;
             lvTemplates.UseCompatibleStateImageBehavior = false;
             lvTemplates.View = System.Windows.Forms.View.Details;
@@ -483,7 +472,7 @@ namespace LiveView.Forms
             // 
             splitter4.BackColor = System.Drawing.SystemColors.ControlDarkDark;
             splitter4.Dock = System.Windows.Forms.DockStyle.Top;
-            splitter4.Location = new System.Drawing.Point(0, 697);
+            splitter4.Location = new System.Drawing.Point(0, 648);
             splitter4.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             splitter4.MaximumSize = new System.Drawing.Size(0, 3);
             splitter4.MinimumSize = new System.Drawing.Size(0, 3);
@@ -499,17 +488,13 @@ namespace LiveView.Forms
             pFullScreenCameraController.Location = new System.Drawing.Point(0, 543);
             pFullScreenCameraController.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pFullScreenCameraController.Name = "pFullScreenCameraController";
-            pFullScreenCameraController.Size = new System.Drawing.Size(328, 154);
+            pFullScreenCameraController.Size = new System.Drawing.Size(328, 105);
             pFullScreenCameraController.TabIndex = 69;
             // 
             // gbFullScreenCameraController
             // 
-            gbFullScreenCameraController.Controls.Add(lblSeparator);
-            gbFullScreenCameraController.Controls.Add(lblJoystickCoordinates);
-            gbFullScreenCameraController.Controls.Add(pJoystick);
-            gbFullScreenCameraController.Controls.Add(lblStyle);
-            gbFullScreenCameraController.Controls.Add(rbNoFrames);
-            gbFullScreenCameraController.Controls.Add(rbDefaultStyle);
+            gbFullScreenCameraController.Controls.Add(btnZoomOut);
+            gbFullScreenCameraController.Controls.Add(btnZoomIn);
             gbFullScreenCameraController.Controls.Add(btnMoveCameraSouthWest);
             gbFullScreenCameraController.Controls.Add(btnMoveCameraSouthEast);
             gbFullScreenCameraController.Controls.Add(btnMoveCameraSouth);
@@ -533,50 +518,16 @@ namespace LiveView.Forms
             gbFullScreenCameraController.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             gbFullScreenCameraController.Name = "gbFullScreenCameraController";
             gbFullScreenCameraController.Padding = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            gbFullScreenCameraController.Size = new System.Drawing.Size(328, 154);
+            gbFullScreenCameraController.Size = new System.Drawing.Size(328, 105);
             gbFullScreenCameraController.TabIndex = 0;
             gbFullScreenCameraController.TabStop = false;
             gbFullScreenCameraController.Text = "Full screen camera controller";
-            // 
-            // lblSeparator
-            // 
-            lblSeparator.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
-            lblSeparator.Location = new System.Drawing.Point(6, 58);
-            lblSeparator.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblSeparator.Name = "lblSeparator";
-            lblSeparator.Size = new System.Drawing.Size(316, 2);
-            lblSeparator.TabIndex = 82;
-            // 
-            // lblJoystickCoordinates
-            // 
-            lblJoystickCoordinates.AutoSize = true;
-            lblJoystickCoordinates.Location = new System.Drawing.Point(4, 60);
-            lblJoystickCoordinates.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblJoystickCoordinates.Name = "lblJoystickCoordinates";
-            lblJoystickCoordinates.Size = new System.Drawing.Size(113, 15);
-            lblJoystickCoordinates.TabIndex = 81;
-            lblJoystickCoordinates.Text = "Joystick coordinates";
-            // 
-            // pJoystick
-            // 
-            pJoystick.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            pJoystick.Controls.Add(btnZoomOut);
-            pJoystick.Controls.Add(btnZoomIn);
-            pJoystick.Controls.Add(btnCalibrate);
-            pJoystick.Controls.Add(lblX);
-            pJoystick.Controls.Add(lblY);
-            pJoystick.Controls.Add(lblZ);
-            pJoystick.Location = new System.Drawing.Point(6, 80);
-            pJoystick.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            pJoystick.Name = "pJoystick";
-            pJoystick.Size = new System.Drawing.Size(165, 65);
-            pJoystick.TabIndex = 0;
             // 
             // btnZoomOut
             // 
             btnZoomOut.Enabled = false;
             btnZoomOut.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold);
-            btnZoomOut.Location = new System.Drawing.Point(122, 3);
+            btnZoomOut.Location = new System.Drawing.Point(124, 72);
             btnZoomOut.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnZoomOut.Name = "btnZoomOut";
             btnZoomOut.Size = new System.Drawing.Size(38, 27);
@@ -590,7 +541,7 @@ namespace LiveView.Forms
             // 
             btnZoomIn.Enabled = false;
             btnZoomIn.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold);
-            btnZoomIn.Location = new System.Drawing.Point(74, 3);
+            btnZoomIn.Location = new System.Drawing.Point(124, 19);
             btnZoomIn.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnZoomIn.Name = "btnZoomIn";
             btnZoomIn.Size = new System.Drawing.Size(38, 27);
@@ -600,88 +551,11 @@ namespace LiveView.Forms
             btnZoomIn.MouseDown += BtnZoomIn_MouseDown;
             btnZoomIn.MouseUp += BtnZoomIn_MouseUp;
             // 
-            // btnCalibrate
-            // 
-            btnCalibrate.Enabled = false;
-            btnCalibrate.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
-            btnCalibrate.Location = new System.Drawing.Point(74, 33);
-            btnCalibrate.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            btnCalibrate.Name = "btnCalibrate";
-            btnCalibrate.Size = new System.Drawing.Size(88, 27);
-            btnCalibrate.TabIndex = 59;
-            btnCalibrate.Text = "Calibrate";
-            btnCalibrate.UseVisualStyleBackColor = true;
-            btnCalibrate.Click += BtnCalibrate_Click;
-            // 
-            // lblX
-            // 
-            lblX.AutoSize = true;
-            lblX.Location = new System.Drawing.Point(2, 1);
-            lblX.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblX.Name = "lblX";
-            lblX.Size = new System.Drawing.Size(34, 15);
-            lblX.TabIndex = 56;
-            lblX.Text = "X = 0";
-            // 
-            // lblY
-            // 
-            lblY.AutoSize = true;
-            lblY.Location = new System.Drawing.Point(2, 23);
-            lblY.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblY.Name = "lblY";
-            lblY.Size = new System.Drawing.Size(34, 15);
-            lblY.TabIndex = 57;
-            lblY.Text = "Y = 0";
-            // 
-            // lblZ
-            // 
-            lblZ.AutoSize = true;
-            lblZ.Location = new System.Drawing.Point(2, 45);
-            lblZ.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblZ.Name = "lblZ";
-            lblZ.Size = new System.Drawing.Size(34, 15);
-            lblZ.TabIndex = 58;
-            lblZ.Text = "Z = 0";
-            // 
-            // lblStyle
-            // 
-            lblStyle.AutoSize = true;
-            lblStyle.Location = new System.Drawing.Point(4, 18);
-            lblStyle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
-            lblStyle.Name = "lblStyle";
-            lblStyle.Size = new System.Drawing.Size(32, 15);
-            lblStyle.TabIndex = 80;
-            lblStyle.Text = "Style";
-            // 
-            // rbNoFrames
-            // 
-            rbNoFrames.AutoSize = true;
-            rbNoFrames.Location = new System.Drawing.Point(138, 37);
-            rbNoFrames.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            rbNoFrames.Name = "rbNoFrames";
-            rbNoFrames.Size = new System.Drawing.Size(80, 19);
-            rbNoFrames.TabIndex = 79;
-            rbNoFrames.Text = "No frames";
-            rbNoFrames.UseVisualStyleBackColor = true;
-            // 
-            // rbDefaultStyle
-            // 
-            rbDefaultStyle.AutoSize = true;
-            rbDefaultStyle.Checked = true;
-            rbDefaultStyle.Location = new System.Drawing.Point(7, 37);
-            rbDefaultStyle.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            rbDefaultStyle.Name = "rbDefaultStyle";
-            rbDefaultStyle.Size = new System.Drawing.Size(63, 19);
-            rbDefaultStyle.TabIndex = 78;
-            rbDefaultStyle.TabStop = true;
-            rbDefaultStyle.Text = "Default";
-            rbDefaultStyle.UseVisualStyleBackColor = true;
-            // 
             // btnMoveCameraSouthWest
             // 
             btnMoveCameraSouthWest.Enabled = false;
             btnMoveCameraSouthWest.Image = Properties.Resources.sw;
-            btnMoveCameraSouthWest.Location = new System.Drawing.Point(178, 121);
+            btnMoveCameraSouthWest.Location = new System.Drawing.Point(178, 72);
             btnMoveCameraSouthWest.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraSouthWest.Name = "btnMoveCameraSouthWest";
             btnMoveCameraSouthWest.Size = new System.Drawing.Size(48, 27);
@@ -694,7 +568,7 @@ namespace LiveView.Forms
             // 
             btnMoveCameraSouthEast.Enabled = false;
             btnMoveCameraSouthEast.Image = Properties.Resources.se;
-            btnMoveCameraSouthEast.Location = new System.Drawing.Point(274, 121);
+            btnMoveCameraSouthEast.Location = new System.Drawing.Point(274, 72);
             btnMoveCameraSouthEast.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraSouthEast.Name = "btnMoveCameraSouthEast";
             btnMoveCameraSouthEast.Size = new System.Drawing.Size(48, 27);
@@ -707,7 +581,7 @@ namespace LiveView.Forms
             // 
             btnMoveCameraSouth.Enabled = false;
             btnMoveCameraSouth.Image = Properties.Resources.arrow_down;
-            btnMoveCameraSouth.Location = new System.Drawing.Point(226, 121);
+            btnMoveCameraSouth.Location = new System.Drawing.Point(226, 72);
             btnMoveCameraSouth.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraSouth.Name = "btnMoveCameraSouth";
             btnMoveCameraSouth.Size = new System.Drawing.Size(48, 27);
@@ -720,7 +594,7 @@ namespace LiveView.Forms
             // 
             btnMoveCameraWest.Enabled = false;
             btnMoveCameraWest.Image = Properties.Resources.arrow_left;
-            btnMoveCameraWest.Location = new System.Drawing.Point(178, 95);
+            btnMoveCameraWest.Location = new System.Drawing.Point(178, 46);
             btnMoveCameraWest.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraWest.Name = "btnMoveCameraWest";
             btnMoveCameraWest.Size = new System.Drawing.Size(48, 27);
@@ -733,7 +607,7 @@ namespace LiveView.Forms
             // 
             btnMoveCameraEast.Enabled = false;
             btnMoveCameraEast.Image = Properties.Resources.arrow_right;
-            btnMoveCameraEast.Location = new System.Drawing.Point(274, 95);
+            btnMoveCameraEast.Location = new System.Drawing.Point(274, 46);
             btnMoveCameraEast.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraEast.Name = "btnMoveCameraEast";
             btnMoveCameraEast.Size = new System.Drawing.Size(48, 27);
@@ -746,7 +620,7 @@ namespace LiveView.Forms
             // 
             btnMoveCameraToPresetZero.Enabled = false;
             btnMoveCameraToPresetZero.Image = Properties.Resources.house;
-            btnMoveCameraToPresetZero.Location = new System.Drawing.Point(226, 95);
+            btnMoveCameraToPresetZero.Location = new System.Drawing.Point(226, 46);
             btnMoveCameraToPresetZero.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraToPresetZero.Name = "btnMoveCameraToPresetZero";
             btnMoveCameraToPresetZero.Size = new System.Drawing.Size(48, 27);
@@ -758,7 +632,7 @@ namespace LiveView.Forms
             // 
             btnMoveCameraNorthWest.Enabled = false;
             btnMoveCameraNorthWest.Image = Properties.Resources.nw;
-            btnMoveCameraNorthWest.Location = new System.Drawing.Point(178, 68);
+            btnMoveCameraNorthWest.Location = new System.Drawing.Point(178, 19);
             btnMoveCameraNorthWest.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraNorthWest.Name = "btnMoveCameraNorthWest";
             btnMoveCameraNorthWest.Size = new System.Drawing.Size(48, 27);
@@ -771,7 +645,7 @@ namespace LiveView.Forms
             // 
             btnMoveCameraNorthEast.Enabled = false;
             btnMoveCameraNorthEast.Image = Properties.Resources.ne;
-            btnMoveCameraNorthEast.Location = new System.Drawing.Point(274, 68);
+            btnMoveCameraNorthEast.Location = new System.Drawing.Point(274, 19);
             btnMoveCameraNorthEast.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraNorthEast.Name = "btnMoveCameraNorthEast";
             btnMoveCameraNorthEast.Size = new System.Drawing.Size(48, 27);
@@ -784,7 +658,7 @@ namespace LiveView.Forms
             // 
             btnMoveCameraNorth.Enabled = false;
             btnMoveCameraNorth.Image = Properties.Resources.arrow_up;
-            btnMoveCameraNorth.Location = new System.Drawing.Point(226, 68);
+            btnMoveCameraNorth.Location = new System.Drawing.Point(226, 19);
             btnMoveCameraNorth.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnMoveCameraNorth.Name = "btnMoveCameraNorth";
             btnMoveCameraNorth.Size = new System.Drawing.Size(48, 27);
@@ -797,7 +671,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraSouthEast.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraSouthEast.Enabled = false;
-            pMoveCameraSouthEast.Location = new System.Drawing.Point(274, 122);
+            pMoveCameraSouthEast.Location = new System.Drawing.Point(274, 73);
             pMoveCameraSouthEast.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraSouthEast.Name = "pMoveCameraSouthEast";
             pMoveCameraSouthEast.Size = new System.Drawing.Size(21, 23);
@@ -808,7 +682,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraEast.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraEast.Enabled = false;
-            pMoveCameraEast.Location = new System.Drawing.Point(274, 95);
+            pMoveCameraEast.Location = new System.Drawing.Point(274, 46);
             pMoveCameraEast.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraEast.Name = "pMoveCameraEast";
             pMoveCameraEast.Size = new System.Drawing.Size(48, 28);
@@ -819,7 +693,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraSouth.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraSouth.Enabled = false;
-            pMoveCameraSouth.Location = new System.Drawing.Point(226, 122);
+            pMoveCameraSouth.Location = new System.Drawing.Point(226, 73);
             pMoveCameraSouth.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraSouth.Name = "pMoveCameraSouth";
             pMoveCameraSouth.Size = new System.Drawing.Size(48, 28);
@@ -830,7 +704,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraNorthEast.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraNorthEast.Enabled = false;
-            pMoveCameraNorthEast.Location = new System.Drawing.Point(274, 72);
+            pMoveCameraNorthEast.Location = new System.Drawing.Point(274, 23);
             pMoveCameraNorthEast.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraNorthEast.Name = "pMoveCameraNorthEast";
             pMoveCameraNorthEast.Size = new System.Drawing.Size(21, 23);
@@ -841,7 +715,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraSouthWest.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraSouthWest.Enabled = false;
-            pMoveCameraSouthWest.Location = new System.Drawing.Point(205, 122);
+            pMoveCameraSouthWest.Location = new System.Drawing.Point(205, 73);
             pMoveCameraSouthWest.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraSouthWest.Name = "pMoveCameraSouthWest";
             pMoveCameraSouthWest.Size = new System.Drawing.Size(21, 23);
@@ -852,7 +726,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraToPresetZero.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraToPresetZero.Enabled = false;
-            pMoveCameraToPresetZero.Location = new System.Drawing.Point(226, 95);
+            pMoveCameraToPresetZero.Location = new System.Drawing.Point(226, 46);
             pMoveCameraToPresetZero.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraToPresetZero.Name = "pMoveCameraToPresetZero";
             pMoveCameraToPresetZero.Size = new System.Drawing.Size(48, 28);
@@ -863,7 +737,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraNorth.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraNorth.Enabled = false;
-            pMoveCameraNorth.Location = new System.Drawing.Point(226, 67);
+            pMoveCameraNorth.Location = new System.Drawing.Point(226, 18);
             pMoveCameraNorth.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraNorth.Name = "pMoveCameraNorth";
             pMoveCameraNorth.Size = new System.Drawing.Size(48, 28);
@@ -874,7 +748,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraWest.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraWest.Enabled = false;
-            pMoveCameraWest.Location = new System.Drawing.Point(178, 95);
+            pMoveCameraWest.Location = new System.Drawing.Point(178, 46);
             pMoveCameraWest.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraWest.Name = "pMoveCameraWest";
             pMoveCameraWest.Size = new System.Drawing.Size(48, 28);
@@ -885,7 +759,7 @@ namespace LiveView.Forms
             // 
             pMoveCameraNorthWest.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
             pMoveCameraNorthWest.Enabled = false;
-            pMoveCameraNorthWest.Location = new System.Drawing.Point(205, 72);
+            pMoveCameraNorthWest.Location = new System.Drawing.Point(205, 23);
             pMoveCameraNorthWest.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             pMoveCameraNorthWest.Name = "pMoveCameraNorthWest";
             pMoveCameraNorthWest.Size = new System.Drawing.Size(21, 23);
@@ -1121,8 +995,6 @@ namespace LiveView.Forms
             pFullScreenCameraController.ResumeLayout(false);
             gbFullScreenCameraController.ResumeLayout(false);
             gbFullScreenCameraController.PerformLayout();
-            pJoystick.ResumeLayout(false);
-            pJoystick.PerformLayout();
             gbSequences.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)pbSziltechLogo).EndInit();
             pCameras.ResumeLayout(false);
@@ -1170,18 +1042,8 @@ namespace LiveView.Forms
         private System.Windows.Forms.Splitter splitter4;
         private System.Windows.Forms.Panel pFullScreenCameraController;
         private System.Windows.Forms.GroupBox gbFullScreenCameraController;
-        private System.Windows.Forms.Label lblSeparator;
-        private System.Windows.Forms.Label lblJoystickCoordinates;
-        private System.Windows.Forms.Panel pJoystick;
         private System.Windows.Forms.Button btnZoomOut;
         private System.Windows.Forms.Button btnZoomIn;
-        private System.Windows.Forms.Button btnCalibrate;
-        private System.Windows.Forms.Label lblX;
-        private System.Windows.Forms.Label lblY;
-        private System.Windows.Forms.Label lblZ;
-        private System.Windows.Forms.Label lblStyle;
-        private System.Windows.Forms.RadioButton rbNoFrames;
-        private System.Windows.Forms.RadioButton rbDefaultStyle;
         private System.Windows.Forms.Button btnMoveCameraSouthWest;
         private System.Windows.Forms.ImageList ilCameraImages;
         private System.Windows.Forms.Button btnMoveCameraSouthEast;

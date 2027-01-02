@@ -102,7 +102,7 @@ namespace LiveView.Tests.Controls
 
         [TestCase(false, true, "http://192.0.2.1/video.cgi", Description = "The user may not change cameras.")]
         [TestCase(true, false, "http://192.0.2.1/video.cgi", Description = "An older recorder.")]
-        [TestCase(true, true, "rtsp://192.0.2.1/stream", Description = "It cannot be recorded.")]
+        [TestCase(true, true, "mms://192.0.2.1/stream", Description = "It cannot be recorded.")]
         public void TheSwitchesAreDisabledWhenTheyCannotBeUsed(bool mayChange, bool canChangeCameras, string url)
         {
             status.CanChangeCameras = canChangeCameras;

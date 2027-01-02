@@ -36,6 +36,7 @@ namespace LiveView.Recording
         private readonly Func<MotionRecordingOptions, IMotionMeter> motionMeterFactory;
         private readonly ILogger logger;
         private readonly CameraStreamServer streamServer;
+        private readonly Func<IKinectCamera> kinectFactory;
         private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
         private readonly object sync = new object();
         private readonly Dictionary<int, RunningStream> running = new Dictionary<int, RunningStream>();
@@ -44,11 +45,13 @@ namespace LiveView.Recording
         private bool started;
 
         /// <param name="streamServer">Serves the streams to the camera windows; null: only recording.</param>
-        public MotionRecordingService(Func<MotionRecordingOptions, IMotionMeter> motionMeterFactory, ILogger logger, CameraStreamServer streamServer = null)
+        /// <param name="kinectFactory">For the camera with the URL <see cref="KinectCamera.Url"/>; null: it cannot be read.</param>
+        public MotionRecordingService(Func<MotionRecordingOptions, IMotionMeter> motionMeterFactory, ILogger logger, CameraStreamServer streamServer = null, Func<IKinectCamera> kinectFactory = null)
         {
             this.motionMeterFactory = motionMeterFactory ?? throw new ArgumentNullException(nameof(motionMeterFactory));
             this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
             this.streamServer = streamServer;
+            this.kinectFactory = kinectFactory;
         }
 
         /// <summary>The streams read now: the recorded cameras and the ones with viewers.</summary>
@@ -123,12 +126,12 @@ namespace LiveView.Recording
                 }
 
                 options = newOptions;
-                foreach (var camera in settings.Cameras.Where(camera => !CameraStreamReader.IsMjpegStream(camera.Url)))
+                foreach (var camera in settings.Cameras.Where(camera => !CameraStreamReader.CanRead(camera.Url)))
                 {
-                    logger.LogWarning($"Camera {camera.Description} is skipped: its URL is not an HTTP(S) MJPEG stream."); // The URL may contain a password.
+                    logger.LogWarning($"Camera {camera.Description} is skipped: its URL is not an HTTP(S) MJPEG or an RTSP stream."); // The URL may contain a password.
                 }
 
-                var newCameras = settings.Cameras.Where(camera => CameraStreamReader.IsMjpegStream(camera.Url)).ToDictionary(camera => camera.Id);
+                var newCameras = settings.Cameras.Where(camera => CameraStreamReader.CanRead(camera.Url)).ToDictionary(camera => camera.Id);
                 var changes = 0;
                 foreach (var item in running.ToList())
                 {
@@ -279,8 +282,14 @@ namespace LiveView.Recording
                 logger.LogWarning($"Camera {camera.Description} has Tracking, but it is not recorded (Record is false): it does not move.");
             }
 
-            var soundReader = recorder != null && camera.Sound ? CameraSoundReader.Create(camera, recorder.AddSound, logger) : null;
-            var reader = new CameraStreamReader(camera, logger, streamServer, recorder);
+            var hasSound = CameraStreamReader.IsMjpegStream(camera.Url);
+            if (recorder != null && camera.Sound && !hasSound)
+            {
+                logger.LogWarning($"The sound of camera {camera.Description} is not recorded: the recorder cannot read the sound of an RTSP stream or of a Kinect.");
+            }
+
+            var soundReader = recorder != null && camera.Sound && hasSound ? CameraSoundReader.Create(camera, recorder.AddSound, logger) : null;
+            var reader = new CameraStreamReader(camera, logger, streamServer, recorder, kinectFactory);
             var cancellationToken = streamCancellation.Token;
             var task = Task.Run(async () =>
             {

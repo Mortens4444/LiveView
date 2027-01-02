@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace CameraForms.Services
@@ -31,6 +32,7 @@ namespace CameraForms.Services
         private readonly List<CameraFunction> cameraFunctions = new List<CameraFunction>();
         private volatile int runningPattern;
         private volatile int disposed;
+        private string shownCommandError;
 
         public CameraFunction PtzStop { get; }
 
@@ -83,6 +85,7 @@ namespace CameraForms.Services
 
             fullScreenCameraCommandFactory = new FullScreenCameraCommandFactory(form, this);
             kbd300APtz = new Kbd300APtz(ExecuteCommands, GoToPreset, TogglePattern);
+            CameraCommandQueue.Default.Failed += ShowCommandError;
         }
 
         public FullScreenCameraMessageHandler(long userId, string serverIp, string videoCaptureSource, Form form, DisplayDto display, CameraMode cameraMode, ICameraFunctionRepository cameraFunctionRepository, ICameraRegister cameraRegister)
@@ -111,6 +114,7 @@ namespace CameraForms.Services
                 return;
             }
 
+            CameraCommandQueue.Default.Failed -= ShowCommandError;
             if (disposing)
             {
                 client?.Dispose();
@@ -129,6 +133,15 @@ namespace CameraForms.Services
                 Console.Error.WriteLine($"Execution of a KBD300A message failed in full screen camera: {ex}.");
                 DebugErrorBox.Show(ex);
                 return true;
+            }
+        }
+
+        /// <summary>Every error once: a button or a joystick sends many commands, and all of them fail for the same reason.</summary>
+        private void ShowCommandError(string error)
+        {
+            if (Interlocked.Exchange(ref shownCommandError, error) != error)
+            {
+                _ = Task.Run(() => ErrorBox.Show(Lng.Elem("General error"), Lng.Elem(error)));
             }
         }
 

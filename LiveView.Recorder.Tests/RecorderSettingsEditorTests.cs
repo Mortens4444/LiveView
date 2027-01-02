@@ -75,7 +75,7 @@ namespace LiveView.Recorder.Tests
         [TestCase("{ \"Cameras\": [ { \"Id\": 1 } ]", 1, "http://192.0.2.1/")]
         [TestCase("{ \"Cameras\": [ { \"Id\": 1 }, { \"Id\": 1 } ] }", 1, "http://192.0.2.1/")]
         [TestCase("{}", 1, null, Description = "The recorder does not know the camera, and nobody told its URL.")]
-        [TestCase("{}", 1, "rtsp://192.0.2.1/")]
+        [TestCase("{}", 1, "mms://192.0.2.1/")]
         public void AnInvalidChangeIsRefused(string json, int id, string url)
         {
             Assert.That(() => RecorderSettingsEditor.SetCamera(json, id, new RecorderCameraSettings { Record = true, Url = url }), Throws.TypeOf<InvalidDataException>());

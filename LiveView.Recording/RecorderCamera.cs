@@ -18,7 +18,7 @@ namespace LiveView.Recording
         /// <summary>Shown in the log and in the status; it names the folder of the images when the camera has no own <see cref="Folder"/>.</summary>
         public string Name { get; set; }
 
-        /// <summary>HTTP(S) MJPEG stream of the camera, e.g. http://192.168.0.10/videostream.cgi. Credentials may be in it (user:password@host) too.</summary>
+        /// <summary>HTTP(S) MJPEG stream of the camera, e.g. http://192.168.0.10/videostream.cgi. Or an RTSP stream, e.g. rtsp://192.168.0.10:554/stream (see <see cref="RtspStream"/>). Credentials may be in it (user:password@host) too. <see cref="KinectCamera.Url"/>: the Kinect of this computer.</summary>
         public string Url { get; set; }
 
         public string UserName { get; set; }

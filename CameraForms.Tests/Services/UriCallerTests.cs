@@ -80,6 +80,21 @@ namespace CameraForms.Tests.Services
             }
         }
 
+        [Test]
+        public void ARefusedCommandIsReported()
+        {
+            var errors = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            var queue = new CameraCommandQueue(url => url == "left" ? "The camera refuses the username or the password." : throw new InvalidOperationException("broken"));
+            queue.Failed += errors.Enqueue;
+
+            queue.Send("left");
+            Assert.That(queue.Current.Wait(5000), Is.True);
+            queue.Send("right");
+            Assert.That(queue.Current.Wait(5000), Is.True);
+
+            Assert.That(errors, Is.EqualTo(new[] { "The camera refuses the username or the password.", "broken" }));
+        }
+
         [TestCase(null)]
         [TestCase("")]
         [TestCase("rtsp://camera/stream")]

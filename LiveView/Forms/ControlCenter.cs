@@ -178,13 +178,6 @@ namespace LiveView.Forms
             presenter.IdentifyDisplays();
         }
 
-        [RequirePermission(JoystickManagementPermissions.Calibrate)]
-        private void BtnCalibrate_Click(object sender, EventArgs e)
-        {
-            permissionManager.EnsurePermissions();
-            ControlCenterPresenter.CalibrateJoystick();
-        }
-
         [RequirePermission(GridManagementPermissions.Navigate)]
         private void BtnShowPreviousGrid_Click(object sender, EventArgs e)
         {

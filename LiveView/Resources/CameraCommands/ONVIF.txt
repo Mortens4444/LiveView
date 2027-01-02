@@ -1,0 +1,31 @@
+# Cameras that understand ONVIF on port 8000 (Arenti, CloudEdge and other cameras of Meari, Hikvision...). For another port, correct the number in the commands.
+# LiveView.Recording/OnvifPtz.cs sends them.
+Detect|onvif://{ip_address}:8000
+PTZ_Stop|onvif://{username}:{password}@{ip_address}:8000/ptz/stop
+PTZ_Up|onvif://{username}:{password}@{ip_address}:8000/ptz/up
+PTZ_Down|onvif://{username}:{password}@{ip_address}:8000/ptz/down
+PTZ_Left|onvif://{username}:{password}@{ip_address}:8000/ptz/left
+PTZ_Right|onvif://{username}:{password}@{ip_address}:8000/ptz/right
+PTZ_Up_And_Left|onvif://{username}:{password}@{ip_address}:8000/ptz/up-left
+PTZ_Up_And_Right|onvif://{username}:{password}@{ip_address}:8000/ptz/up-right
+PTZ_Down_And_Left|onvif://{username}:{password}@{ip_address}:8000/ptz/down-left
+PTZ_Down_And_Right|onvif://{username}:{password}@{ip_address}:8000/ptz/down-right
+PTZ_Save_Preset_1|onvif://{username}:{password}@{ip_address}:8000/ptz/save/1
+PTZ_Save_Preset_2|onvif://{username}:{password}@{ip_address}:8000/ptz/save/2
+PTZ_Save_Preset_3|onvif://{username}:{password}@{ip_address}:8000/ptz/save/3
+PTZ_Save_Preset_4|onvif://{username}:{password}@{ip_address}:8000/ptz/save/4
+PTZ_Save_Preset_5|onvif://{username}:{password}@{ip_address}:8000/ptz/save/5
+PTZ_Save_Preset_6|onvif://{username}:{password}@{ip_address}:8000/ptz/save/6
+PTZ_Save_Preset_7|onvif://{username}:{password}@{ip_address}:8000/ptz/save/7
+PTZ_Save_Preset_8|onvif://{username}:{password}@{ip_address}:8000/ptz/save/8
+PTZ_Load_Preset_1|onvif://{username}:{password}@{ip_address}:8000/ptz/preset/1
+PTZ_Load_Preset_2|onvif://{username}:{password}@{ip_address}:8000/ptz/preset/2
+PTZ_Load_Preset_3|onvif://{username}:{password}@{ip_address}:8000/ptz/preset/3
+PTZ_Load_Preset_4|onvif://{username}:{password}@{ip_address}:8000/ptz/preset/4
+PTZ_Load_Preset_5|onvif://{username}:{password}@{ip_address}:8000/ptz/preset/5
+PTZ_Load_Preset_6|onvif://{username}:{password}@{ip_address}:8000/ptz/preset/6
+PTZ_Load_Preset_7|onvif://{username}:{password}@{ip_address}:8000/ptz/preset/7
+PTZ_Load_Preset_8|onvif://{username}:{password}@{ip_address}:8000/ptz/preset/8
+PTZ_Go_To_Home|onvif://{username}:{password}@{ip_address}:8000/ptz/home
+PTZ_Zoom_In|onvif://{username}:{password}@{ip_address}:8000/ptz/zoom-in
+PTZ_Zoom_Out|onvif://{username}:{password}@{ip_address}:8000/ptz/zoom-out

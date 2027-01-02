@@ -705,19 +705,28 @@ namespace LiveView.Presenters
             }
         }
 
-        public static void SendMessageToFullScreenCamera(string message)
+        /// <summary>Returns false when no camera is shown in full screen.</summary>
+        public static bool SendToFullScreenCamera(string message)
         {
             if (Globals.HardwareKey.LiveViewEdition == LiveViewEdition.Basic &&
                 PtzCommands.Any(cmd => message.StartsWith(cmd.ToString())))
             {
-                return;
+                return true;
             }
 
             var info = GetFullScreenInfo();
-            if (info.Key != null)
+            if (info.Key == null)
             {
-                _ = Globals.SendMessage(info.Key, message);
+                return false;
             }
+
+            _ = Globals.SendMessage(info.Key, message);
+            return true;
+        }
+
+        public static void SendMessageToFullScreenCamera(string message)
+        {
+            _ = SendToFullScreenCamera(message);
         }
 
         private static KeyValuePair<Socket, CameraProcessInfo> GetFullScreenInfo()

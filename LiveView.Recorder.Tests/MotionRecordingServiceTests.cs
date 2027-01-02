@@ -26,16 +26,17 @@ namespace LiveView.Recorder.Tests
         }
 
         [Test]
-        public void OnlyTheRecordedMjpegCamerasWithAFolderAreRead()
+        public void OnlyTheRecordedCamerasWithAKnownStreamAndAFolderAreRead()
         {
             service.Start(Settings(
                 Camera(1, record: true),
                 Camera(2, record: false),
-                Camera(3, record: true, url: "rtsp://192.0.2.3/stream"),
-                Camera(4, record: true, folder: null)));
+                Camera(3, record: true, url: "mms://192.0.2.3/stream"),
+                Camera(4, record: true, folder: null),
+                Camera(5, record: true, url: "rtsp://127.0.0.1:9/stream")));
 
-            Assert.That(service.Streams.Select(reader => reader.Camera.Id), Is.EquivalentTo(new[] { 1 }));
-            Assert.That(service.Streams.Single().Recorder, Is.Not.Null);
+            Assert.That(service.Streams.Select(reader => reader.Camera.Id), Is.EquivalentTo(new[] { 1, 5 }));
+            Assert.That(service.Streams.Select(reader => reader.Recorder), Has.All.Not.Null);
         }
 
         [Test]

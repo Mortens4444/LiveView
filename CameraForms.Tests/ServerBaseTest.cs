@@ -9,7 +9,8 @@ namespace CameraForms.Tests
 
         static ServerBaseTest()
         {
-            Server = new Server(listenerPort: 4444);
+            // A free port: a running LiveView listens on 4444.
+            Server = new Server();
             Server.Start();
         }
 

@@ -171,7 +171,7 @@ namespace LiveView.Tests.Services
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(commandSets.Select(commandSet => commandSet.Name), Is.EquivalentTo(new[] { "Netwave", "Foscam HD", "Hi3510" }));
+                Assert.That(commandSets.Select(commandSet => commandSet.Name), Is.EquivalentTo(new[] { "Netwave", "Foscam HD", "Hi3510", "ONVIF" }));
                 foreach (var commandSet in commandSets)
                 {
                     var functions = commandSet.Commands.Select(command => command.Key).ToList();

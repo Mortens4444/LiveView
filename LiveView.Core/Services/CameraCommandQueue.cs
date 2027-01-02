@@ -23,6 +23,9 @@ namespace LiveView.Core.Services
             this.send = send ?? throw new ArgumentNullException(nameof(send));
         }
 
+        /// <summary>A command did not reach the camera or was refused, with the reason (without the URL). It comes on the thread of the sending, a subscriber must not block it.</summary>
+        public event Action<string> Failed;
+
         /// <summary>The task of the current sending (for tests); completed when nothing is being sent.</summary>
         public Task Current { get; private set; } = Task.CompletedTask;
 
@@ -61,17 +64,20 @@ namespace LiveView.Core.Services
                     }
                 }
 
+                string error;
                 try
                 {
-                    var error = send(url);
-                    if (error != null)
-                    {
-                        Console.Error.WriteLine($"PTZ command not accepted by the camera: {error}");
-                    }
+                    error = send(url);
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"PTZ command cannot be sent: {ex.GetBaseException().Message}");
+                    error = ex.GetBaseException().Message;
+                }
+
+                if (error != null)
+                {
+                    Console.Error.WriteLine($"PTZ command not accepted by the camera: {error}");
+                    Failed?.Invoke(error);
                 }
             }
         }

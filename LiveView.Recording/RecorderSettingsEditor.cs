@@ -15,14 +15,14 @@ namespace LiveView.Recording
         private const string CameraIndent = "    ";
 
         /// <summary>Sets the switches of the camera, or adds the camera when it is not in the file. Returns the new text.</summary>
-        /// <exception cref="InvalidDataException">The text is not valid, or a new camera has no MJPEG stream.</exception>
+        /// <exception cref="InvalidDataException">The text is not valid, or a new camera has no stream that can be recorded.</exception>
         public static string SetCamera(string json, int id, RecorderCameraSettings settings)
         {
             // It has to be valid before too: an error of the file is not the fault of the change.
             var isKnown = RecorderSettings.Parse(json).Cameras.Any(camera => camera.Id == id);
-            if (!isKnown && !CameraStreamReader.IsMjpegStream(settings.Url))
+            if (!isKnown && !CameraStreamReader.CanRead(settings.Url))
             {
-                throw new InvalidDataException("The recorder can only record a camera with an HTTP(S) MJPEG stream.");
+                throw new InvalidDataException("The recorder can only record a camera with an HTTP(S) MJPEG or an RTSP stream.");
             }
 
             var text = Encoding.UTF8.GetBytes(json);

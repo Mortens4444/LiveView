@@ -2,6 +2,7 @@ using Database.Enums;
 using Database.Models;
 using Database.Services;
 using LiveView.Core.Services;
+using LiveView.Recording;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,6 +14,7 @@ namespace LiveView.Services
     /// <summary>
     /// The custom commands (URLs) that a kind of cameras knows, from a file of Resources/CameraCommands. The lines of a file:
     /// <para>Detect|URL|text: the camera is of this kind when its answer to the URL contains the text (the URL must not change anything in the camera).</para>
+    /// <para>Detect|onvif://address: the camera says that it can be moved with ONVIF.</para>
     /// <para>StreamUrl|text: for a camera that cannot be asked, its stream URL contains the text.</para>
     /// <para>PTZ_Up|URL: a command, the name of a <see cref="CameraFunctionType"/>.</para>
     /// </summary>
@@ -49,6 +51,11 @@ namespace LiveView.Services
 
         private bool IsKnownBy(Camera camera)
         {
+            if (OnvifPtz.IsCommand(detectUrl.Replace(CameraUrl.IpAddressPlaceholder, "camera", StringComparison.Ordinal)))
+            {
+                return OnvifPtz.IsSupportedAsync(CameraUrl.Resolve(detectUrl, camera), TimeSpan.FromMilliseconds(TimeoutMs)).GetAwaiter().GetResult();
+            }
+
             return !String.IsNullOrWhiteSpace(camera.IpAddress) && UriCaller.GetText(CameraUrl.Resolve(detectUrl, camera), TimeoutMs)?.Contains(detectText) == true;
         }
 
@@ -62,7 +69,7 @@ namespace LiveView.Services
                 {
                     case "Detect":
                         result.detectUrl = columns[1];
-                        result.detectText = columns[2];
+                        result.detectText = columns.ElementAtOrDefault(2);
                         break;
                     case "StreamUrl":
                         result.streamUrlParts.Add(columns[1]);
