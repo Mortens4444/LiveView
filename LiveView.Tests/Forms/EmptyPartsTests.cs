@@ -164,6 +164,29 @@ namespace LiveView.Tests.Forms
             }
         }
 
+        [Test]
+        public void TheHeaderOfAListStaysDark()
+        {
+            using (var form = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-9000, -9000), ShowInTaskbar = false, FormBorderStyle = FormBorderStyle.None })
+            using (var bitmap = new Bitmap(200, 100))
+            {
+                var list = new MtfListView { Dock = DockStyle.Fill, View = View.Details };
+                list.Columns.Add("Name", 100);
+                form.Controls.Add(list);
+                form.Load += (sender, e) => DarkMode.Colorize(form);
+                form.Show();
+                Application.DoEvents();
+
+                // Windows Forms does not keep a NativeWindow alive, so nothing else would do it either.
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                Application.DoEvents();
+                list.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
+
+                Assert.That(bitmap.GetPixel(150, 10).ToArgb(), Is.EqualTo(DarkListViewHeader.Background.ToArgb()));
+            }
+        }
+
         private static (bool IsAvailable, string User) GetLogout(Form form)
         {
             var item = form.Controls.Find("msMenu", true).OfType<MenuStrip>().Single().Items["tsmiLogout"];

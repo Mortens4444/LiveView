@@ -31,10 +31,13 @@ namespace LiveView.Services.Coloring
         public static void Attach(ListView listView)
         {
             ArgumentNullException.ThrowIfNull(listView);
-            listView.HandleCreated += (sender, e) => listView.BeginInvoke(new Action(() => AttachToHandle(listView)));
+
+            // The event handler keeps the object: nothing else refers to a NativeWindow, the garbage collector would take it from the header.
+            var darkHeader = new DarkListViewHeader(listView);
+            listView.HandleCreated += (sender, e) => listView.BeginInvoke(new Action(darkHeader.AttachToHeader));
             if (listView.IsHandleCreated)
             {
-                AttachToHandle(listView);
+                darkHeader.AttachToHeader();
             }
         }
 
@@ -57,12 +60,13 @@ namespace LiveView.Services.Coloring
             }
         }
 
-        private static void AttachToHandle(ListView listView)
+        private void AttachToHeader()
         {
             var header = SendMessage(listView.Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
-            if (header != IntPtr.Zero)
+            if (header != IntPtr.Zero && header != Handle)
             {
-                new DarkListViewHeader(listView).AssignHandle(header);
+                ReleaseHandle();
+                AssignHandle(header);
                 _ = InvalidateRect(header, IntPtr.Zero, true);
             }
         }
