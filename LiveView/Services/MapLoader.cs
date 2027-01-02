@@ -5,6 +5,7 @@ using LiveView.CustomEventArgs;
 using LiveView.Dto;
 using LiveView.Interfaces;
 using LiveView.Models.Dependencies;
+using LiveView.Services.Coloring;
 using Mtf.Controls;
 using Mtf.LanguageService;
 using System;
@@ -40,6 +41,9 @@ namespace LiveView.Services
         private readonly List<CameraPictureSource> modelPictures = new List<CameraPictureSource>();
         private IMap3DView map3DView;
         private MapDto shownMap;
+
+        /// <summary>The picture of the map in the dark mode, null: the map shows its own picture.</summary>
+        private Bitmap darkPicture;
 
         public MapLoader(Control mapContainer, ToolTip toolTip, MapLoaderDependencies mapLoaderDependencies)
         {
@@ -114,16 +118,20 @@ namespace LiveView.Services
             shownMap = map;
             mapContainer.SuspendLayout();
             var originalSize = new Size(map.OriginalWidth, map.OriginalHeight);
+            var previousPicture = darkPicture;
+            darkPicture = DarkMode.IsOn ? DarkPicture.Create(map.MapImage, SystemColors.Control) : null;
             if (mapContainer is MtfPictureBox pictureBox)
             {
-                pictureBox.Image = map.MapImage;
+                pictureBox.Image = darkPicture ?? map.MapImage;
                 pictureBox.OriginalSize = originalSize;
             }
             else
             {
-                mapContainer.BackgroundImage = map.MapImage;
+                mapContainer.BackgroundImage = darkPicture ?? map.MapImage;
                 // Need Resize event handler
             }
+
+            previousPicture?.Dispose();
 
             var mapObjects = map.MapObjects.Where(mapObject => mapObject.Position == null).ToList();
             foreach (var mapObject in mapObjects)
