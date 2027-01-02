@@ -188,6 +188,43 @@ namespace LiveView.Tests.Presenters
         }
 
         [Test]
+        public void TheMapIsSeenBehindTheIcons()
+        {
+            byte[] icon;
+            using (var image = new Bitmap(10, 10))
+            {
+                image.SetPixel(5, 5, Color.Red);
+                icon = LiveView.Services.ImageConverter.ImageToByteArray(image, System.Drawing.Imaging.ImageFormat.Png);
+            }
+
+            var mapId = SaveMap("Picture", false,
+                new ActionObject { Comment = "icon", X = 0, Y = 0, Width = 10, Height = 10, Image = icon },
+                new ActionObject { Comment = "camera", X = 15, Y = 0, Width = 10, Height = 10, ActionType = MapActionType.OpenCamera, ActionReferencedId = 8 },
+                new ActionObject { Comment = "nothing", X = 30, Y = 0, Width = 10, Height = 10 });
+            var container = Track(new MtfPictureBox { Size = new Size(40, 30), SizeMode = PictureBoxSizeMode.Zoom, RepositioningAndResizingControlsOnResize = true });
+            var loader = new TestMapLoader(container, Track(new ToolTip()), new MapLoaderDependencies(mapRepository, Substitute.For<ICameraRepository>(),
+                Substitute.For<IVideoSourceRepository>(), Substitute.For<IAgentRepository>(), actionObjectRepository, null), map3DView);
+            var map = MapDto.FromModel(mapRepository.Select(mapId), actionObjectRepository);
+            map.MapImage = Track(new Bitmap(40, 30));
+            using (var graphics = Graphics.FromImage(map.MapImage))
+            {
+                graphics.Clear(Color.Blue);
+            }
+
+            loader.LoadMap(map);
+
+            using (var screen = new Bitmap(40, 30))
+            {
+                container.DrawToBitmap(screen, container.ClientRectangle);
+                Assert.That(screen.GetPixel(1, 1).ToArgb(), Is.EqualTo(Color.Blue.ToArgb()), "the transparent part of the icon");
+                Assert.That(screen.GetPixel(5, 5).R, Is.GreaterThan(100), "the icon itself");
+                Assert.That(screen.GetPixel(15, 0).ToArgb(), Is.EqualTo(Color.Blue.ToArgb()), "around the icon of a camera without an image");
+                Assert.That(container.Controls.Cast<Control>().Select(control => control.BackgroundImage != null), Is.EqualTo(new[] { true, true, false }));
+                Assert.That(screen.GetPixel(35, 5).ToArgb(), Is.EqualTo(Color.Black.ToArgb()), "an object that could not be seen otherwise");
+            }
+        }
+
+        [Test]
         public void ThePicturesOfEveryCameraCanBeTurnedOnAndOff()
         {
             var pictures = Substitute.For<MapObjectPictures>(new MapObjectPicturesDependencies(null, null, null, null, null));

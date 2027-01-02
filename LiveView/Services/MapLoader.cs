@@ -19,6 +19,8 @@ namespace LiveView.Services
 {
     public class MapLoader
     {
+        private static readonly Image cameraIcon = Properties.Resources.camera;
+
         private readonly Control mapContainer;
         private readonly ToolTip toolTip;
 
@@ -139,16 +141,14 @@ namespace LiveView.Services
                 var mapObjectPanel = new TransparentPanel
                 {
                     Location = mapObject.Location,
-                    Size = mapObject.Size,
-                    BackColor = Color.Black
+                    Size = mapObject.Size
                 };
 
-                var image = (Bitmap)mapObject.Image;
-                if (image != null)
-                {
-                    mapObjectPanel.BackgroundImage = image;
-                }
-
+                // A camera without an image gets the camera icon; the other objects without one stay black: nobody would find them on the map.
+                var image = mapObject.Image ?? (OpensCamera(mapObject) ? cameraIcon : null);
+                mapObjectPanel.BackgroundImage = image;
+                mapObjectPanel.BackColor = image == null ? Color.Black : Color.Transparent;
+                mapObjectPanel.Move += (sender, e) => mapObjectPanel.Invalidate(); // Another part of the map is behind it.
                 mapObjectPanel.BackgroundImageLayout = ImageLayout.Zoom;
                 mapObjectPanel.MouseEnter += MapObjectPanel_MouseEnter;
                 mapObjectPanel.Click += MapObjectPanel_Click;
